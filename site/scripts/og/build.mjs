@@ -55,6 +55,8 @@ const IMAGES = [
   { name: "story", el: T.story },
   { name: "changelog", el: () => T.changelog(releases()) },
   { name: "tracing", el: T.tracing },
+  { name: "install", el: T.install },
+  { name: "free", el: T.free },
   { name: "cloud", el: T.cloud },
   { name: "pricing", el: T.pricing },
   { name: "docs-contract", el: () => T.doc({ title: "Wire contract", description: "The wire format every WizeLens add-on, the hub, and the cloud follow.", path: "/docs/contract/", code: null }) },

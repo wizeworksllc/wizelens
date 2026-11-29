@@ -24,7 +24,7 @@ const FEATURES: MenuItem[] = [
   { href: "/tracing/", label: "Tracing", note: "One request, from the click to the SQL" },
   { href: "/insights/", label: "Insights", note: "N+1s, slow queries, and waits, ranked" },
   { href: "/observability/", label: "Observability", note: "Errors, logs, metrics, hosts, and uptime" },
-  { href: "/#ai", label: "AI access", note: "Read-only access for Claude and other agents" },
+  { href: "/ai/", label: "AI access", note: "Read-only access for Claude and other agents" },
 ];
 
 const BEFORE = [{ href: "/#journey", label: "How it works" }];

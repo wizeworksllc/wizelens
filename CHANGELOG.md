@@ -144,6 +144,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 - **The Cloud page shows the real thing.** Two screens from WizeWorks' own organization: nine products on one
   Services list, and the month's bill in gigabytes.
+- **A page for AI access.** wizelens.com/ai/ replays a real Claude session against production, then shows the audit
+  log of those calls, how to connect, the 18 tools, and what an agent can never do. The menus link to it.
 - **A page for Observability.** wizelens.com/observability/ shows errors, logs, uptime, services, and hosts from real
   production screens, with what each one does. The top menu groups Tracing, Insights, Observability, and AI access
   under Features.

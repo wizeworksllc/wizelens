@@ -32,8 +32,8 @@ export function Head({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-// The top of a feature page: two headline lines, the lede and buttons, then a real screenshot.
-export function FeatureHero({ lines, lede, primary, secondary, shot }: { lines: string[]; lede: string; primary: Cta; secondary: Cta; shot: ShotData }) {
+// The top of a feature page: two headline lines, the lede and buttons, then a real screenshot or a demo.
+export function FeatureHero({ lines, lede, primary, secondary, shot, children }: { lines: string[]; lede: string; primary: Cta; secondary: Cta; shot?: ShotData; children?: ReactNode }) {
   return (
     <section className="wl-ft-hero">
       <div className="wl-wrap">
@@ -44,7 +44,7 @@ export function FeatureHero({ lines, lede, primary, secondary, shot }: { lines: 
             <Ctas primary={primary} secondary={secondary} />
           </div>
         </div>
-        <div className="wl-rise" style={riseDelay(0.5)}><Shot shot={shot} eager /></div>
+        <div className="wl-rise" style={riseDelay(0.5)}>{shot ? <Shot shot={shot} eager /> : children}</div>
       </div>
     </section>
   );

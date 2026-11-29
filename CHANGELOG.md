@@ -128,6 +128,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **A page for Observability.** wizelens.com/observability/ shows errors, logs, uptime, services, and hosts from real
+  production screens, with what each one does. The top menu groups Tracing, Insights, Observability, and AI access
+  under Features.
 - **A page for Insights.** wizelens.com/insights/ shows a real N+1 that WizeLens found in production: eight calls
   to LinkedIn, one after another, with the rules behind each insight, how to track one like a bug, and Problems.
   The footer and the top menu link to it.

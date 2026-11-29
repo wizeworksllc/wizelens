@@ -56,6 +56,7 @@ const IMAGES = [
   { name: "changelog", el: () => T.changelog(releases()) },
   { name: "tracing", el: T.tracing },
   { name: "insights", el: T.insights },
+  { name: "observability", el: T.observability },
   { name: "install", el: T.install },
   { name: "free", el: T.free },
   { name: "cloud", el: T.cloud },

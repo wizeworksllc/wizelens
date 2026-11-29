@@ -20,12 +20,16 @@ const PLATFORMS: MenuItem[] = [
   { href: "/go/", label: "Go", note: "net/http, database/sql, and slog" },
 ];
 
+const FEATURES: MenuItem[] = [
+  { href: "/tracing/", label: "Tracing", note: "One request, from the click to the SQL" },
+  { href: "/insights/", label: "Insights", note: "N+1s, slow queries, and waits, ranked" },
+  { href: "/observability/", label: "Observability", note: "Errors, logs, metrics, hosts, and uptime" },
+  { href: "/#ai", label: "AI access", note: "Read-only access for Claude and other agents" },
+];
+
 const BEFORE = [{ href: "/#journey", label: "How it works" }];
 
 const AFTER = [
-  { href: "/tracing/", label: "Tracing" },
-  { href: "/insights/", label: "Insights" },
-  { href: "/#ai", label: "AI access" },
   { href: "/cloud/", label: "Cloud" },
   { href: "/pricing/", label: "Pricing" },
   { href: LINKS.docs, label: "Docs" },
@@ -59,6 +63,7 @@ export function Nav() {
         </a>
         <nav className="wl-nav-links" aria-label="Main">
           {BEFORE.map((item) => <a key={item.label} href={item.href} onClick={() => setOpen(false)}>{item.label}</a>)}
+          <NavMenu label="Features" items={FEATURES} onPick={() => setOpen(false)} />
           <NavMenu label="Platforms" items={PLATFORMS} onPick={() => setOpen(false)} />
           {AFTER.map((item) => <a key={item.label} href={item.href} onClick={() => setOpen(false)}>{item.label}</a>)}
         </nav>

@@ -6,6 +6,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The site builds every time.** The site and the Next.js sample move to Next.js 16.4.6. Next.js 16.4.4 and older
+  have two cache advisories (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8), and the build stopped on them. Neither app
+  uses `"use cache"`, the feature they are about.
 - **New SLO opens in a window.** New SLO and Edit open over the page like a new alert, with the project first and the
   fields in two even columns. Under Target, a line says what the target allows ("about 43 min of full outage in 30
   days"). Every form in a window now has the same space between its rows.

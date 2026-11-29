@@ -6,6 +6,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The audit log names the tool an AI agent called.** Each "AI agent read data" row now says which tool it was,
+  such as get_trace, next to the app and the project.
 - **One cause is one error group, even when its message carries a new id each time.** An id that mixes letters and
   digits (`98e67ed59e1d1-3b41cfc74bcsm8501403a91`) split groups before, so one Gmail "421 Try again later" became 7
   groups. Now a word with 3 or more separate runs of digits is an id, and `utf8`, `sha256`, and `v1beta1` stay words.

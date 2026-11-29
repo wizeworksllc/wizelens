@@ -6,6 +6,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The audit log names the tool an AI agent called.** Each "AI agent read data" row now says which tool it was,
+  such as get_trace, next to the app and the project.
 - **The site builds every time.** The site and the Next.js sample move to Next.js 16.4.6. Next.js 16.4.4 and older
   have two cache advisories (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8), and the build stopped on them. Neither app
   uses `"use cache"`, the feature they are about.

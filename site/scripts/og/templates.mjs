@@ -67,6 +67,18 @@ export function insights() {
     traceRows(rows, 2360, 520, 220)) });
 }
 
+// The log line from the page: a browser error that links to its page view.
+export function observability() {
+  const line = (lvl, c, svc, msg, req) => box({ flexDirection: "column", gap: 6, padding: "16px 20px", borderRadius: 16, background: C.white, color: C.charcoal },
+    box({ alignItems: "center", gap: 10, fontSize: 17 }, box({ padding: "2px 10px", borderRadius: 8, background: c, color: C.white, fontWeight: 700 }, lvl), box({ color: C.slate }, svc)),
+    box({ fontSize: 20, fontWeight: 700 }, msg), box({ fontSize: 17, color: req.startsWith("Outside") ? C.slate : C.blue }, req));
+  return frame({ dark: true, path: "/observability/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 500 }, title("Your users’ browsers write logs too.", 76, true, 500), sub("Errors, logs, metrics, hosts, and uptime, next to their traces.", true, 470, 26)),
+    box({ flexDirection: "column", gap: 14, width: 500 },
+      line("Error", C.red, "Web App · browser", "Server Action was not found on the server", "pageview /app/{}/create"),
+      line("Info", C.slate, "rocketease-worker", "job done: insights.ingest", "Outside a request"))) });
+}
+
 export function install() {
   const code = "using WizeLens;\n\nbuilder.Services.AddWizeLens();\nvar app = builder.Build();\napp.UseWizeLens();";
   return frame({ dark: false, path: "/install/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },

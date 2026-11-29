@@ -13,6 +13,17 @@ helm upgrade --install wl "$ROOT/deploy/inject/chart" --namespace wizelens --cre
   --set image.repository=wizelens-inject --set image.tag=ci --set image.pullPolicy=Never --set dashboard=true
 
 kubectl create namespace shop --dry-run=client -o yaml | kubectl apply -f -
+
+# Ready pods are not a ready webhook, and failurePolicy Ignore lets pods through uninjected, so ask it with a dry run first.
+got=""
+for _ in $(seq 1 45); do
+  got=$(kubectl -n shop run wl-ready --image=wizelens-sample-node:ci --labels=wizelens.dev/inject=node --restart=Never \
+    --dry-run=server -o jsonpath='{.metadata.annotations.wizelens\.dev/injected}' 2>/dev/null || true)
+  [ -n "$got" ] && break
+  sleep 2
+done
+[ -n "$got" ] || { echo "FAIL: the webhook never answered"; kubectl -n wizelens logs deploy/wl-wizelens-inject; exit 1; }
+
 kubectl -n shop apply -f "$ROOT/deploy/inject/test/samples.yaml"
 if ! kubectl -n shop rollout status deploy/auto-node --timeout=4m || ! kubectl -n shop rollout status deploy/auto-dotnet --timeout=4m; then
   kubectl -n shop describe pods; kubectl -n wizelens logs deploy/wl-wizelens-inject; exit 1

@@ -75,3 +75,12 @@
 .wl-fr-table thead th:first-child, .wl-fr-table tbody th { width: 16%; }
 .wl-fr-table thead th { color: var(--wl-fg); font-size: 15px; font-weight: 650; }
 .wl-fr-table thead th:nth-child(n+2) { width: 28%; }
+@media (max-width: 640px) {
+  .wl-ft-stack .wl-ft-table { min-width: 0; }
+  .wl-ft-stack thead { display: none; }
+  .wl-ft-stack tr, .wl-ft-stack tbody th, .wl-ft-stack td { display: block; width: auto; white-space: normal; }
+  .wl-ft-stack tr { border-bottom: 1px solid var(--wl-line); padding: 6px 0; }
+  .wl-ft-stack tr:last-child { border-bottom: 0; }
+  .wl-ft-stack tbody th, .wl-ft-stack td { border-bottom: 0; padding: 8px 18px; }
+  .wl-ft-stack td::before { content: attr(data-label); display: block; color: var(--wl-muted); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+}

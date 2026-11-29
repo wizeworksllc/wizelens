@@ -26,6 +26,7 @@ export function allRoutes(): Route[] {
     { path: "/python/", source: "src/sections/stacks/data/python.ts", priority: 0.9, change: "monthly" },
     { path: "/go/", source: "src/sections/stacks/data/go.ts", priority: 0.9, change: "monthly" },
     { path: "/tracing/", source: ["src/sections/tracing/Tracing.tsx", "src/sections/tracing/data.ts"], priority: 0.8, change: "monthly" },
+    { path: "/insights/", source: ["src/sections/insights-page/InsightsPage.tsx", "src/sections/insights-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/install/", source: ["src/sections/install-page/InstallPage.tsx", "src/sections/install-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/free/", source: ["src/sections/free/Free.tsx", "src/sections/free/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/cloud/", source: "src/sections/cloud/Cloud.tsx", priority: 0.8, change: "monthly" },

@@ -21,8 +21,8 @@
 .wl-tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 20px; }
 .wl-tr-body > div { display: grid; min-width: 0; }
 .wl-tr-ask { justify-self: end; max-width: 85%; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: var(--wl-blue); color: var(--wl-white); }
-.wl-tr-call { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--wl-night-line); font-size: 13px; }
-.wl-tr-call code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--wl-night-muted); }
+.wl-tr-call { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--wl-night-line); font-size: 13px; }
+.wl-tr-call code { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--wl-night-muted); }
 .wl-tr-call b { color: var(--wl-night-fg); font-weight: 600; }
 .wl-tr-state { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
 .wl-tr-state i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--wl-night-line); border-top-color: var(--wl-blue); animation: wl-spin 0.8s linear infinite; }

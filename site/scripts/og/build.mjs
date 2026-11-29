@@ -57,6 +57,7 @@ const IMAGES = [
   { name: "tracing", el: T.tracing },
   { name: "insights", el: T.insights },
   { name: "observability", el: T.observability },
+  { name: "ai", el: T.ai },
   { name: "install", el: T.install },
   { name: "free", el: T.free },
   { name: "cloud", el: T.cloud },

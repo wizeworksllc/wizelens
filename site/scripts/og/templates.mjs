@@ -79,6 +79,17 @@ export function observability() {
       line("Info", C.slate, "rocketease-worker", "job done: insights.ingest", "Outside a request"))) });
 }
 
+// The real session from the page: one question, three read-only calls.
+export function ai() {
+  const call = (t) => box({ alignItems: "center", gap: 12, padding: "14px 18px", borderRadius: 14, border: "1px solid #3a3a3a", fontFamily: "Mono", fontSize: 21 },
+    box({ width: 14, height: 14, borderRadius: 7, background: C.green }), t);
+  return frame({ dark: true, path: "/ai/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 500 }, title("Ask your agent what broke.", 84, true, 500), sub("Read-only MCP for Claude and any agent, with every call audited.", true, 470, 26)),
+    box({ flexDirection: "column", gap: 12, width: 480 },
+      box({ alignSelf: "flex-end", padding: "14px 20px", borderRadius: 18, background: C.blue, color: C.white, fontSize: 21 }, "What should I fix first this week?"),
+      call("get_overview"), call("find_n_plus_one"), call("get_trace"))) });
+}
+
 export function install() {
   const code = "using WizeLens;\n\nbuilder.Services.AddWizeLens();\nvar app = builder.Build();\napp.UseWizeLens();";
   return frame({ dark: false, path: "/install/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },

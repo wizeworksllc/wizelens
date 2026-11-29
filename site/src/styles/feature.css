@@ -84,3 +84,6 @@
   .wl-ft-stack tbody th, .wl-ft-stack td { border-bottom: 0; padding: 8px 18px; }
   .wl-ft-stack td::before { content: attr(data-label); display: block; color: var(--wl-muted); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
 }
+.wl-ai-session { max-width: 880px; margin: 0 auto; }
+.wl-ai-session .wl-tr { min-height: 0; }
+.wl-ft-figure + .wl-ft-figure { margin-top: 56px; }

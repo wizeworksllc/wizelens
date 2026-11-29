@@ -9,7 +9,7 @@ const COLUMNS = [
       { label: "Tracing", href: "/tracing/" },
       { label: "Insights", href: "/insights/" },
       { label: "Observability", href: "/observability/" },
-      { label: "AI access", href: "/#ai" },
+      { label: "AI access", href: "/ai/" },
       { label: "Install", href: "/install/" },
       { label: "Free", href: "/free/" },
       { label: "Cloud", href: "/cloud/" },

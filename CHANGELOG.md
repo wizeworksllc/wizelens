@@ -6,6 +6,13 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **One cause is one error group, even when its message carries a new id each time.** An id that mixes letters and
+  digits (`98e67ed59e1d1-3b41cfc74bcsm8501403a91`) split groups before, so one Gmail "421 Try again later" became 7
+  groups. Now a word with 3 or more separate runs of digits is an id, and `utf8`, `sha256`, and `v1beta1` stay words.
+  Stats rebuild once. A group you resolved, ignored, or assigned under an old key keeps that state.
+- **A metric chart in seconds or bytes says its unit on every label.** The axis said "Values in s" while its numbers
+  were in ms, so a `nodejs.eventloop.delay.max` line at 150 ms read as 150 s. Now each axis label carries its own unit,
+  as the list does.
 - **The Kubernetes page no longer stops the cloud.** A cluster that runs CronJobs makes a new Job and a new pod
   for each run, so a day can hold thousands of each. The page counted the pods of each workload and node by
   reading every pod again, and 17,400 pods took 14 s. In that time the cloud answered nothing, not even its

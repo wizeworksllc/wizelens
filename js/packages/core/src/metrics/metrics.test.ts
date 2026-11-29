@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtMetric, metricAreaOf } from "./format.js";
+import { fmtMetric, metricAreaOf, metricAxis } from "./format.js";
 import { metricsModel } from "./model.js";
 import { histogramPercentile } from "./series.js";
 import { type MetricPoint, sanitizeMetricPoint } from "./types.js";
@@ -84,6 +84,15 @@ describe("inputs and format", () => {
     expect([fmtMetric(0.256, "1"), fmtMetric(1536, "By/s"), fmtMetric(0.0042, "s"), fmtMetric(12, "{request}/s"), fmtMetric(null, "s"), fmtMetric(3, "{work_item}")]).toEqual(["25.6%", "1.50 KB/s", "4.20 ms", "12 requests/s", "–", "3 work items"]);
     expect([fmtMetric(1, "{thread}"), fmtMetric(0.012, "{match_attempt}/s"), fmtMetric(2.5, "{bytes}"), fmtMetric(4, "{cpu}"), fmtMetric(50, "Hz")]).toEqual(["1 thread", "0.012 match attempts/s", "2.50 bytes", "4 cpus", "50 Hz"]);
     expect([metricAreaOf("dotnet.gc.collections"), metricAreaOf("kestrel.active_connections"), metricAreaOf("orders.placed")]).toEqual(["runtime", "http", "custom"]);
+  });
+
+  it("names an axis unit only when every label would carry the same one", () => {
+    // nodejs.eventloop.delay.max is in seconds: 0.15 reads 150 ms, so an axis of "150" in "s" was wrong.
+    for (const unit of ["s", "ms", "us", "ns", "By", "By/s"]) expect(metricAxis(unit)).toBeNull();
+    expect(metricAxis("1")).toBeNull();
+    const axis = metricAxis("{collection}/s");
+    expect(axis?.unit).toBe("collections/s");
+    expect(axis?.format(12)).toBe("12");
   });
 
   it("shows a plain count in unit 1 as a number and a named share as percent", () => {

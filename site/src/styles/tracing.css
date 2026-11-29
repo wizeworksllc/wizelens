@@ -1,0 +1,80 @@
+/* /tracing: real screenshots in browser frames, a scroll zoom onto one row, and the timeline walk. */
+.wl-tr-hero { padding: clamp(120px, 14vw, 176px) 0 clamp(88px, 12vw, 160px); }
+.wl-tr-hero-head { margin-bottom: clamp(48px, 6vw, 80px); }
+.wl-tr-hero-head .wl-display { max-width: 11ch; }
+.wl-tr-hero-sub { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; margin-top: clamp(28px, 3vw, 40px); }
+.wl-tr-h2 { max-width: 15ch; text-wrap: balance; }
+
+/* Screenshot in a browser frame, caption row under it */
+.wl-tr-figure { margin: 0; }
+.wl-tr-frame { border-radius: 14px; overflow: hidden; border: 1px solid var(--wl-line); box-shadow: var(--wl-shadow-pop); background: var(--wl-surface); }
+.wl-tr-bar { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--wl-line); background: var(--wl-surface-2); }
+.wl-tr-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--wl-line-strong); flex: none; }
+.wl-tr-bar span { margin-left: 12px; min-width: 0; font: 12.5px var(--wl-mono); color: var(--wl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-tr-img { position: relative; overflow: hidden; }
+.wl-tr-layer { position: relative; transform-origin: 0 0; }
+.wl-tr-layer img { width: 100%; height: auto; }
+.wl-tr-figure figcaption { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px 32px; padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--wl-line); }
+.wl-tr-src { font: 13px/1.6 var(--wl-mono); color: var(--wl-muted); }
+.wl-tr-figure figcaption p { font-size: 15.5px; color: var(--wl-fg-2); max-width: 62ch; }
+
+/* Scroll zoom: the outline and the dimming move with the picture, so they always sit on the right row. */
+.wl-tr-zoom .wl-tr-layer { will-change: transform; }
+.wl-tr-ring { position: absolute; border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 1.5px var(--wl-accent), 0 0 0 4px color-mix(in srgb, var(--wl-accent) 22%, transparent), 0 0 0 100vmax rgb(12 14 20 / 0.26); }
+.wl-tr-tag { position: absolute; left: 16px; bottom: 16px; padding: 7px 14px; border-radius: 999px; background: var(--wl-ink); color: var(--wl-on-ink); font-size: 14px; font-weight: 600; pointer-events: none; }
+
+/* The walk beside the timeline: pointing at a step outlines its rows */
+.wl-tr-walk { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 56px; align-items: start; }
+.wl-tr-steps { list-style: none; margin: 0; padding: 0; }
+.wl-tr-steps li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--wl-line); cursor: default; outline-offset: 4px; }
+.wl-tr-steps li:first-child { border-top: 1px solid var(--wl-line); }
+.wl-tr-steps h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; transition: color 0.18s var(--wl-ease); }
+.wl-tr-steps li:is(:hover, :focus-visible, :focus) h3 { color: var(--wl-accent-text); }
+.wl-tr-steps p { margin-top: 3px; font-size: 15px; color: var(--wl-fg-2); }
+.wl-tr-steps code, .wl-tr-join code { font-size: 0.86em; padding: 1px 5px; border-radius: 5px; background: var(--wl-surface-2); }
+.wl-tr-time { display: block; margin-top: 4px; font: 12.5px var(--wl-mono); color: var(--wl-muted); }
+.wl-tr-key { width: 10px; height: 10px; margin-top: 7px; border-radius: 3px; }
+.wl-tr-key-net { background: var(--wl-k-net); }
+.wl-tr-key-server { background: var(--wl-k-server); }
+.wl-tr-key-db { background: var(--wl-k-db); }
+.wl-tr-key-other { background: var(--wl-k-other); }
+.wl-tr-hint { margin-top: 16px; font-size: 13.5px; color: var(--wl-muted); }
+.wl-tr-band { position: absolute; left: 0; right: 0; border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity 0.18s var(--wl-ease);
+  background: color-mix(in srgb, var(--wl-accent) 9%, transparent); box-shadow: inset 0 0 0 2px var(--wl-accent); }
+.wl-tr-walk:has(li[data-step="click"]:is(:hover, :focus)) .wl-tr-band[data-step="click"],
+.wl-tr-walk:has(li[data-step="server"]:is(:hover, :focus)) .wl-tr-band[data-step="server"],
+.wl-tr-walk:has(li[data-step="db"]:is(:hover, :focus)) .wl-tr-band[data-step="db"],
+.wl-tr-walk:has(li[data-step="ai"]:is(:hover, :focus)) .wl-tr-band[data-step="ai"],
+.wl-tr-walk:has(li[data-step="saved"]:is(:hover, :focus)) .wl-tr-band[data-step="saved"] { opacity: 1; }
+
+/* How the services join, in four plain columns */
+.wl-tr-join { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: clamp(48px, 6vw, 72px); }
+.wl-tr-join h3 { padding-top: 16px; border-top: 1px solid var(--wl-line-strong); font-size: 18px; font-weight: 650; letter-spacing: -0.015em; }
+.wl-tr-join p { margin-top: 8px; font-size: 15.5px; color: var(--wl-fg-2); }
+
+/* What each add-on records */
+.wl-tr-table-wrap { overflow-x: auto; border: 1px solid var(--wl-line); border-radius: 14px; background: var(--wl-surface); }
+.wl-tr-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 15px; }
+.wl-tr-table th, .wl-tr-table td { padding: 16px 20px; border-bottom: 1px solid var(--wl-line); text-align: left; vertical-align: top; color: var(--wl-fg-2); }
+.wl-tr-table tr:last-child > * { border-bottom: 0; }
+.wl-tr-table thead th { background: var(--wl-surface-2); color: var(--wl-muted); font-size: 13px; font-weight: 600; }
+.wl-tr-table thead th:nth-child(2) { width: 40%; }
+.wl-tr-table tbody th { width: 1%; white-space: nowrap; color: var(--wl-fg); font-weight: 600; }
+.wl-tr-after { margin-top: 18px; font-size: 15px; color: var(--wl-muted); }
+.wl-tr-after a { color: var(--wl-accent-text); }
+.wl-tr-close { margin-bottom: 0; }
+.wl-tr-close .wl-hero-cta { margin-top: 28px; }
+
+@media (max-width: 900px) {
+  .wl-tr-walk { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .wl-tr-join { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* On a phone the timeline keeps a readable size and scrolls sideways inside its frame. */
+@media (max-width: 720px) {
+  .wl-tr-wide { overflow-x: auto; }
+  .wl-tr-wide .wl-tr-layer { width: 760px; }
+  .wl-tr-figure figcaption { grid-template-columns: minmax(0, 1fr); }
+  .wl-tr-tag { left: 10px; bottom: 10px; padding: 4px 10px; font-size: 12px; }
+}
+@media (max-width: 520px) { .wl-tr-join { grid-template-columns: minmax(0, 1fr); } }

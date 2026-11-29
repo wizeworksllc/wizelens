@@ -124,6 +124,20 @@
       ]
     },
     {
+      "name": "a webhook subscription check's verify token is the protocol's, not a secret in the URL",
+      "spans": [
+        { "spanId": "s1", "category": "http.server", "attributes": { "http.request.method": "GET", "url.path": "/api/webhooks/meta", "url.query": "hub.mode=subscribe&hub.verify_token=[redacted]&hub.challenge=1158201444", "http.route": "/api/webhooks/[provider]", "http.response.status_code": 200, "http.response.header.x-content-type-options": "nosniff" } }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a verify token outside the subscription check is still a secret in the URL",
+      "spans": [
+        { "spanId": "s1", "category": "http.server", "attributes": { "http.request.method": "GET", "url.path": "/api/webhooks/meta", "url.query": "hub.verify_token=[redacted]&id=5", "http.route": "/api/webhooks/[provider]", "http.response.status_code": 200, "http.response.header.x-content-type-options": "nosniff" } }
+      ],
+      "findings": [{ "kind": "secret-in-url", "severity": "warning", "shape": "GET /api/webhooks/[provider]?hub.verify_token={}", "count": 1, "spanIds": ["s1"] }]
+    },
+    {
       "name": "plain HTTP to a public host only",
       "spans": [
         { "spanId": "c1", "category": "http.client", "attributes": { "http.request.method": "POST", "url.full": "http://api.partner.com/charge" } },

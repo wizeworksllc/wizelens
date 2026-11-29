@@ -32,7 +32,7 @@ tabs), in Ctrl+K, and through the MCP tool [`find_security_issues`](/docs/ai-acc
 | A03 Software Supply Chain Failures | Vulnerable package | A package a service runs has a published advisory ([OSV](https://osv.dev)) |
 | A04 Cryptographic Failures | Cookie flags | A cookie without `Secure` over HTTPS or with `SameSite=None`, or a session cookie without `HttpOnly` |
 | A04 Cryptographic Failures | Plain HTTP | An outgoing call to a public host over `http://` |
-| A04 Cryptographic Failures | Secret in URL | A `token`, `password`, `apikey`, or other secret key in a URL query |
+| A04 Cryptographic Failures | Secret in URL | A `token`, `password`, `apikey`, or other secret key in a URL query. A webhook subscription check (a GET with `hub.mode` and `hub.challenge`) keeps its `hub.verify_token` there by protocol, so it is not flagged |
 | A05 Injection | SQL injection | A value from the request appears as a literal inside the SQL text |
 | A07 Authentication Failures | Sign-in guessing | 10 or more failed sign-ins (401, 403) from one address on one endpoint; it says so when no 429 was seen |
 | A09 Security Logging and Alerting Failures | Secret leak | A JWT, cloud or API key, private key, or card number in logs, span data, or an answer |

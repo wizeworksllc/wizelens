@@ -90,6 +90,20 @@ export function ai() {
       call("get_overview"), call("find_n_plus_one"), call("get_trace"))) });
 }
 
+// Three of the RocketEase risks from the page, each marked Fixed.
+export function securityScanning() {
+  const risk = (sev, c, title, rule) => box({ alignItems: "center", gap: 14, padding: "16px 20px", borderRadius: 16, background: C.white, color: C.charcoal },
+    box({ padding: "2px 10px", borderRadius: 8, background: c, color: C.white, fontSize: 17, fontWeight: 700 }, sev),
+    box({ flexDirection: "column", flex: 1 }, box({ fontSize: 20, fontWeight: 700 }, title), box({ fontSize: 16, color: C.slate, marginTop: 2 }, rule)),
+    box({ padding: "2px 10px", borderRadius: 8, border: `1px solid ${C.green}`, color: C.green, fontSize: 16, fontWeight: 700 }, "Fixed"));
+  return frame({ dark: true, path: "/security-scanning/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 480 }, title("Find what your tests miss.", 84, true, 480), sub("OWASP Top 10 risks from real traffic, and every package checked against OSV.", true, 460, 24)),
+    box({ flexDirection: "column", gap: 12, width: 520 },
+      risk("High", C.red, "A secret was written where it is kept", "A09 · Secret leak"),
+      risk("Medium", "#b45309", "A secret is sent in the URL", "A04 · Secret in URL"),
+      risk("High", C.red, "A package has a known vulnerability", "A03 · Vulnerable package"))) });
+}
+
 export function install() {
   const code = "using WizeLens;\n\nbuilder.Services.AddWizeLens();\nvar app = builder.Build();\napp.UseWizeLens();";
   return frame({ dark: false, path: "/install/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },

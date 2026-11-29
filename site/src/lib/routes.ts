@@ -28,6 +28,7 @@ export function allRoutes(): Route[] {
     { path: "/tracing/", source: ["src/sections/tracing/Tracing.tsx", "src/sections/tracing/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/insights/", source: ["src/sections/insights-page/InsightsPage.tsx", "src/sections/insights-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/observability/", source: ["src/sections/observability-page/ObservabilityPage.tsx", "src/sections/observability-page/data.ts"], priority: 0.8, change: "monthly" },
+    { path: "/security-scanning/", source: ["src/sections/security-page/SecurityPage.tsx", "src/sections/security-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/ai/", source: ["src/sections/ai-page/AiPage.tsx", "src/sections/ai-page/data.ts", "src/sections/ai-page/beats.ts"], priority: 0.8, change: "monthly" },
     { path: "/install/", source: ["src/sections/install-page/InstallPage.tsx", "src/sections/install-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/free/", source: ["src/sections/free/Free.tsx", "src/sections/free/data.ts"], priority: 0.8, change: "monthly" },

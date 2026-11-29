@@ -27,8 +27,9 @@ public static partial class SecurityLeaks
     {
         foreach (var s in trace.Spans)
         {
-            var data = AttrMarkers(s.Attributes, true).Concat(s.Events.SelectMany(e => AttrMarkers(e.Attributes, false))).Concat(MarkersIn(s.StatusMessage));
-            foreach (var kind in data) yield return new Hit(kind, "in span data", s.SpanId);
+            var data = AttrMarkers(s.Attributes, true).Concat(s.Events.SelectMany(e => AttrMarkers(e.Attributes, false))).Concat(MarkersIn(s.StatusMessage)).ToList();
+            // The name repeats the path, so it adds only a kind the data does not already have.
+            foreach (var kind in data.Concat(MarkersIn(s.Name).Where(k => !data.Contains(k)).Distinct())) yield return new Hit(kind, "in span data", s.SpanId);
             if (s.Attributes.GetValueOrDefault("wizelens.response.body") is string body)
             {
                 foreach (var kind in MarkersIn(body).Where(k => k != "jwt")) yield return new Hit(kind, "in a response", s.SpanId);

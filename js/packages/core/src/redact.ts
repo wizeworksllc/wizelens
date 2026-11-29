@@ -47,6 +47,14 @@ export function redactUrl(url: string, keys: readonly string[] = DEFAULT_REDACT_
   return q < 0 ? url : url.slice(0, q + 1) + redactQueryString(url.slice(q + 1), keys);
 }
 
+/** A path-shaped word (`/m/a`, `host/a`, `https://host/a`) and the query or fragment after it. SQL's `?` has no path before it. */
+const NAME_QUERY = /(^|\s)((?:[a-z][\w+.-]*:\/\/)?[^\s/?#'"`]*\/[^\s?#]*)[?#]\S*/gi;
+
+/** A span name as stored: no query or fragment on a path, and secrets in it replaced by their marker. */
+export function redactSpanName(name: string): string {
+  return redactText(name.includes("?") || name.includes("#") ? name.replace(NAME_QUERY, "$1$2") : name);
+}
+
 /** Cookies in one `set-cookie` value: split at ", " before the next `name=`, so an Expires date stays whole. */
 export const splitSetCookie = (value: string): string[] => value.split(/,\s*(?=[^;,\s=]+=)/);
 

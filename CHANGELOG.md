@@ -6,6 +6,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **A span name no longer keeps a secret.** Redaction ran on span data but not on the span's name, so a name such
+  as `GET /m/<signed token>` or `GET /callback?access_token=…` was stored as it came. Now a name loses the query
+  and fragment after its path, and a token in it becomes its marker: `GET /m/[redacted:signed-token]`. This holds for
+  the Node and .NET SDKs, for spans a page or an add-on posts, and for OTLP spans from any OpenTelemetry SDK at the
+  hub and the cloud. The Security page still finds a secret that only the name held.
 - **The Cloud page no longer logs a React error.** Cloudflare hides email addresses in a page, so a demo line with
   one no longer matched what React drew. The demo lines name people instead.
 - **The audit log names the tool an AI agent called.** Each "AI agent read data" row now says which tool it was,

@@ -28,7 +28,7 @@ public class SecurityVectorTests
             TraceId = new string('0', 31) + "1",
             SpanId = v.GetProperty("spanId").GetString()!,
             ParentSpanId = v.TryGetProperty("parentSpanId", out var p) ? p.GetString() : null,
-            Name = $"span {i}",
+            Name = v.TryGetProperty("name", out var n) ? n.GetString()! : $"span {i}",
             Kind = category == SpanCategories.HttpServer ? SpanKinds.Server : SpanKinds.Client,
             Category = category,
             Service = "api",

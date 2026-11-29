@@ -72,8 +72,13 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
         return attributes;
     }
 
+    /// <summary>A span name as stored: no query or fragment on a path, and secrets in it replaced by their marker.</summary>
+    public static string RedactName(string name) =>
+        ValuePatterns.RedactText(name.Contains('?') || name.Contains('#') ? NameQuery().Replace(name, "$1$2") : name);
+
     public Span Redact(Span span)
     {
+        span.Name = RedactName(span.Name);
         Redact(span.Attributes);
         foreach (var e in span.Events) Redact(e.Attributes);
         if (span.StatusMessage is { } message) span.StatusMessage = ValuePatterns.RedactText(message);
@@ -89,4 +94,8 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
 
     [GeneratedRegex(@",\s*(?=[^;,\s=]+=)", RegexOptions.ECMAScript)]
     private static partial Regex CookieSplit();
+
+    /// <summary>A path-shaped word and the query or fragment after it; the same as core/src/redact.ts.</summary>
+    [GeneratedRegex(@"(^|\s)((?:[a-z][\w+.-]*://)?[^\s/?#'""`]*/[^\s?#]*)[?#]\S*", RegexOptions.ECMAScript | RegexOptions.IgnoreCase)]
+    private static partial Regex NameQuery();
 }

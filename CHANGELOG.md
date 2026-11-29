@@ -6,6 +6,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **A webhook subscription check is no longer a secret in the URL.** Meta, YouTube, and every WebSub hub send
+  `hub.verify_token` in the query of a GET with `hub.mode` and `hub.challenge`, and the app cannot move it. The
+  Secret in URL rule now skips that one key in that one request, in the Node and .NET rules alike. The value is still
+  redacted, and a `hub.verify_token` anywhere else is still flagged.
+
 - **A span name no longer keeps a secret.** Redaction ran on span data but not on the span's name, so a name such
   as `GET /m/<signed token>` or `GET /callback?access_token=…` was stored as it came. Now a name loses the query
   and fragment after its path, and a token in it becomes its marker: `GET /m/[redacted:signed-token]`. This holds for

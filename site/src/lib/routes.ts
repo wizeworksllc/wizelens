@@ -30,7 +30,7 @@ export function allRoutes(): Route[] {
     { path: "/observability/", source: ["src/sections/observability-page/ObservabilityPage.tsx", "src/sections/observability-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/install/", source: ["src/sections/install-page/InstallPage.tsx", "src/sections/install-page/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/free/", source: ["src/sections/free/Free.tsx", "src/sections/free/data.ts"], priority: 0.8, change: "monthly" },
-    { path: "/cloud/", source: "src/sections/cloud/Cloud.tsx", priority: 0.8, change: "monthly" },
+    { path: "/cloud/", source: ["src/sections/cloud/Cloud.tsx", "src/sections/cloud/RealScreens.tsx"], priority: 0.8, change: "monthly" },
     { path: "/pricing/", source: "src/sections/pricing/plans.ts", priority: 0.8, change: "monthly" },
     { path: "/story/", source: ["src/sections/story/scene.ts", "src/sections/story/Story.tsx", "src/app/story/page.tsx"], priority: 0.7, change: "yearly" },
     { path: "/changelog/", source: "../CHANGELOG.md", priority: 0.6, change: "weekly" },

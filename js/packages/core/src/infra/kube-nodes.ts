@@ -40,9 +40,21 @@ const isNodeSeries = (s: Series) => s.name.startsWith("k8s.node.");
 /** Node series by node name. */
 export const nodeSeries = (series: readonly Series[]): Map<string, Series[]> => groupBy(series.filter(isNodeSeries), (s) => attrOf(s, "k8s.node.name"));
 
-function nodeOf(name: string, list: readonly Series[], pods: readonly PodRow[], hosts: ReadonlySet<string>): NodeRow {
+/** Live pods by `keyOf`, in pod order; every key a pod has is present, even with no live pod. */
+function livePodsBy(pods: readonly PodRow[], keyOf: (p: PodRow) => string): Map<string, PodRow[]> {
+  const out = new Map<string, PodRow[]>();
+  for (const p of pods) {
+    const k = keyOf(p);
+    if (!k) continue;
+    const list = out.get(k) ?? [];
+    if (!out.has(k)) out.set(k, list);
+    if (isLive(p)) list.push(p);
+  }
+  return out;
+}
+
+function nodeOf(name: string, list: readonly Series[], mine: readonly PodRow[], hosts: ReadonlySet<string>): NodeRow {
   const ready = newestValue(named(list, KUBE.nodeReady));
-  const mine = pods.filter((p) => p.node === name && isLive(p));
   return {
     name,
     cluster: list.map((s) => attrOf(s, "k8s.cluster.name")).find(Boolean) ?? mine.find((p) => p.cluster)?.cluster ?? "",
@@ -63,7 +75,8 @@ function nodeOf(name: string, list: readonly Series[], pods: readonly PodRow[], 
 export function nodesOf(series: readonly Series[], pods: readonly PodRow[], hosts: ReadonlySet<string>): NodeRow[] {
   const byName = nodeSeries(series);
   for (const p of pods) if (p.node && !byName.has(p.node)) byName.set(p.node, []);
-  return [...byName].map(([name, list]) => nodeOf(name, list, pods, hosts)).sort((a, b) => a.name.localeCompare(b.name));
+  const live = livePodsBy(pods, (p) => p.node);
+  return [...byName].map(([name, list]) => nodeOf(name, list, live.get(name) ?? [], hosts)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const STATE: { kind: string; key: string; desired: string; ready: string }[] = [
@@ -89,14 +102,13 @@ function workloadState(series: readonly Series[]): Map<string, { desired: number
 /** Every workload: those k8s_cluster reports, and those pods name. */
 export function workloadsOf(series: readonly Series[], pods: readonly PodRow[]): WorkloadRow[] {
   const state = workloadState(series);
-  const keys = new Set([...state.keys(), ...pods.filter((p) => p.workload).map((p) => `${p.namespace}/${p.workload}`)]);
-  return [...keys]
-    .map((key) => {
-      const [namespace = "", kind = "", ...rest] = key.split("/");
-      const mine = pods.filter((p) => `${p.namespace}/${p.workload}` === key && isLive(p));
-      const s = state.get(key);
-      const sum = (f: (p: PodRow) => number) => sumOf(mine.map(f)) ?? 0;
-      return { key, namespace, kind, name: rest.join("/"), desired: s?.desired ?? null, ready: s?.ready ?? null, pods: mine.length, pending: mine.filter((p) => p.phase === "Pending").length, restartsNew: sum((p) => p.restartsNew), oomKills: sum((p) => p.oomKills) };
-    })
-    .sort((a, b) => a.key.localeCompare(b.key));
+  const live = livePodsBy(pods, (p) => (p.workload ? `${p.namespace}/${p.workload}` : ""));
+  const keys = new Set([...state.keys(), ...live.keys()]);
+  return [...keys].map((key) => workloadOf(key, live.get(key) ?? [], state.get(key))).sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function workloadOf(key: string, mine: readonly PodRow[], s: { desired: number | null; ready: number | null } | undefined): WorkloadRow {
+  const [namespace = "", kind = "", ...rest] = key.split("/");
+  const sum = (f: (p: PodRow) => number) => sumOf(mine.map(f)) ?? 0;
+  return { key, namespace, kind, name: rest.join("/"), desired: s?.desired ?? null, ready: s?.ready ?? null, pods: mine.length, pending: mine.filter((p) => p.phase === "Pending").length, restartsNew: sum((p) => p.restartsNew), oomKills: sum((p) => p.oomKills) };
 }

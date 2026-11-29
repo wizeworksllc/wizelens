@@ -13,6 +13,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 - **A metric chart in seconds or bytes says its unit on every label.** The axis said "Values in s" while its numbers
   were in ms, so a `nodejs.eventloop.delay.max` line at 150 ms read as 150 s. Now each axis label carries its own unit,
   as the list does.
+- **The Kubernetes page no longer stops the cloud.** A cluster that runs CronJobs makes a new Job and a new pod
+  for each run, so a day can hold thousands of each. The page counted the pods of each workload and node by
+  reading every pod again, and 17,400 pods took 14 s. In that time the cloud answered nothing, not even its
+  health check, so Kubernetes restarted it. The page now sorts the pods once, and the same day takes 0.2 s.
+  The numbers on the page do not change.
 - **The site builds every time.** The site and the Next.js sample move to Next.js 16.4.6. Next.js 16.4.4 and older
   have two cache advisories (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8), and the build stopped on them. Neither app
   uses `"use cache"`, the feature they are about.
@@ -135,6 +140,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **A page for Observability.** wizelens.com/observability/ shows errors, logs, uptime, services, and hosts from real
+  production screens, with what each one does. The top menu groups Tracing, Insights, Observability, and AI access
+  under Features.
 - **A page for Insights.** wizelens.com/insights/ shows a real N+1 that WizeLens found in production: eight calls
   to LinkedIn, one after another, with the rules behind each insight, how to track one like a bug, and Problems.
   The footer and the top menu link to it.

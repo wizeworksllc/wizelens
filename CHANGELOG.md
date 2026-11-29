@@ -6,6 +6,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The Cloud page no longer logs a React error.** Cloudflare hides email addresses in a page, so a demo line with
+  one no longer matched what React drew. The demo lines name people instead.
 - **The audit log names the tool an AI agent called.** Each "AI agent read data" row now says which tool it was,
   such as get_trace, next to the app and the project.
 - **One cause is one error group, even when its message carries a new id each time.** An id that mixes letters and

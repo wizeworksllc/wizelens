@@ -128,6 +128,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **A page for Insights.** wizelens.com/insights/ shows a real N+1 that WizeLens found in production: eight calls
+  to LinkedIn, one after another, with the rules behind each insight, how to track one like a bug, and Problems.
+  The footer and the top menu link to it.
 - **/install and /free pages on wizelens.com.** /install walks from nothing to a first trace (API, database, browser, dashboard),
   then the no-code options, every platform, what happens in production, and the local hub. /free compares the three free
   ways to run WizeLens (inside the app, the hub, Cloud Free), states the free plan's rules, and links the MIT code. Both

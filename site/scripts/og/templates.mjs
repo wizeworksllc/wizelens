@@ -58,6 +58,15 @@ export function tracing() {
     traceRows(rows, 2000, 490, 190)) });
 }
 
+// The LinkedIn N+1 from the page: eight calls to the same endpoint, each after the last.
+export function insights() {
+  const calls = [[909, 185], [1094, 125], [1219, 117], [1336, 228], [1564, 195], [1759, 183], [1942, 110], [2052, 223]];
+  const rows = [{ label: "POST /accounts", start: 0, dur: 2360, kind: "server" }, ...calls.map(([start, dur]) => ({ label: "GET /organizations", start, dur, kind: "net" }))];
+  return frame({ dark: true, path: "/insights/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 500 }, title("Eight calls. One would do.", 84, true, 500), sub("WizeLens finds it, ranks it, and says how to fix it.", true, 470, 26)),
+    traceRows(rows, 2360, 520, 220)) });
+}
+
 export function install() {
   const code = "using WizeLens;\n\nbuilder.Services.AddWizeLens();\nvar app = builder.Build();\napp.UseWizeLens();";
   return frame({ dark: false, path: "/install/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },

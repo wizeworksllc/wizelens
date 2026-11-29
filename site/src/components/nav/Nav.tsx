@@ -24,6 +24,7 @@ const BEFORE = [{ href: "/#journey", label: "How it works" }];
 
 const AFTER = [
   { href: "/tracing/", label: "Tracing" },
+  { href: "/insights/", label: "Insights" },
   { href: "/#ai", label: "AI access" },
   { href: "/cloud/", label: "Cloud" },
   { href: "/pricing/", label: "Pricing" },

@@ -26,10 +26,11 @@ export class Client {
     return [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
   }
 
+  // A new connection per call: PGlite can hold this process past the server's 5 s idle close, and a reused socket then resets.
   async call<T = unknown>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; body: T }> {
     const res = await fetch(`${this.base}/_wizelens/${path}`, {
       method,
-      headers: { "Content-Type": "application/json", "X-WizeLens-Client": "dashboard", Origin: this.base, Cookie: this.cookie, ...headers },
+      headers: { "Content-Type": "application/json", "X-WizeLens-Client": "dashboard", Origin: this.base, Cookie: this.cookie, Connection: "close", ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: "manual",
     });

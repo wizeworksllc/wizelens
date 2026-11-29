@@ -125,6 +125,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **A /tracing page on wizelens.com.** It shows one request from the browser click to the SQL with real screenshots
+  of a production app: the trace, the timeline, the service map, Insights, and the HUD. Each screenshot zooms onto the
+  row its text is about as you scroll.
 - **Connect says whether the hub takes the data.** "Sends to" shows "Sending · last batch …", or why nothing gets
   there (no key, a refused key, a limit, no answer) and what to change, for Node and .NET (`hubSend` in the info API).
 - **Single sign-on shows each person.** Under the provider, everyone who signs in with it, with what the last

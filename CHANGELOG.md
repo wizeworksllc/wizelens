@@ -6,6 +6,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The Kubernetes page no longer stops the cloud.** A cluster that runs CronJobs makes a new Job and a new pod
+  for each run, so a day can hold thousands of each. The page counted the pods of each workload and node by
+  reading every pod again, and 17,400 pods took 14 s. In that time the cloud answered nothing, not even its
+  health check, so Kubernetes restarted it. The page now sorts the pods once, and the same day takes 0.2 s.
+  The numbers on the page do not change.
 - **The site builds every time.** The site and the Next.js sample move to Next.js 16.4.6. Next.js 16.4.4 and older
   have two cache advisories (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8), and the build stopped on them. Neither app
   uses `"use cache"`, the feature they are about.

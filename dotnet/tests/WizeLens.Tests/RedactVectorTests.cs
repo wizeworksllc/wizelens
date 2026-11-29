@@ -44,6 +44,15 @@ public class RedactVectorTests
         }
     }
 
+    [Fact]
+    public void Keeps_no_query_and_no_secret_in_a_span_name()
+    {
+        foreach (var c in Vectors.Value.GetProperty("names").EnumerateArray())
+        {
+            Assert.Equal(c.GetProperty("out").GetString(), Redactor.RedactName(Text(c.GetProperty("in"))));
+        }
+    }
+
     /// <summary>The vector's parameters as (name, value); an array has no names, so it is stored as p0, p1….</summary>
     private static (string? Name, object? Value)[] Parameters(JsonElement e) => e.ValueKind == JsonValueKind.Array
         ? [.. e.EnumerateArray().Select(v => ((string?)null, ValueOf(v)))]

@@ -6,6 +6,7 @@ import { findSecurity } from "./index.js";
 interface VSpan {
   spanId: string;
   parentSpanId?: string;
+  name?: string;
   category: SpanCategory;
   attributes: Attributes;
 }
@@ -38,7 +39,7 @@ const spanOf = (v: VSpan, i: number): Span => ({
   traceId: TRACE,
   spanId: v.spanId,
   parentSpanId: v.parentSpanId ?? null,
-  name: `span ${i}`,
+  name: v.name ?? `span ${i}`,
   kind: v.category === "http.server" ? "server" : "client",
   category: v.category,
   service: "api",

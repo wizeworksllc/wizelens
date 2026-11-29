@@ -1,4 +1,4 @@
-import { type Attributes, isDbCall, redactAttributes, redactText, SPAN_RESOURCE_KEYS, type Span, stampVersion, type SpanCategory, type SpanKind } from "@wizeworks/lens-core";
+import { type Attributes, isDbCall, redactAttributes, redactSpanName, redactText, SPAN_RESOURCE_KEYS, type Span, stampVersion, type SpanCategory, type SpanKind } from "@wizeworks/lens-core";
 import type { HubWrite } from "../store.js";
 import { foldDbParams } from "./db-params.js";
 import { hideNestedDb } from "./nested.js";
@@ -76,7 +76,7 @@ export function toSpan(s: OtlpSpan, service: string, redactKeys: readonly string
     traceId,
     spanId,
     parentSpanId: hexId(s.parentSpanId, 16) ?? null,
-    name: category === "http.client" && attributes["url.full"] ? clientName(attributes, name) : name,
+    name: redactSpanName(category === "http.client" && attributes["url.full"] ? clientName(attributes, name) : name),
     kind,
     category,
     service,

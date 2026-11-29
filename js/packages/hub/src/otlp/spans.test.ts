@@ -16,6 +16,15 @@ describe("OTLP span category", () => {
   });
 });
 
+describe("OTLP span name", () => {
+  it("stores a name from any OpenTelemetry SDK with no query and no secret", () => {
+    const token = ["eyJib2FyZElkIjoiYi0xIn0", "c2lnbmF0dXJlLW9mLXRoZS10aWNrZXQ"].join(".");
+    const s = toSpan({ ...ids, name: `GET /m/${token}?hub.verify_token=x`, kind: 2 }, "py", []);
+    expect(s?.name).toBe("GET /m/[redacted:signed-token]");
+    expect(toSpan({ ...ids, name: "SELECT users", kind: 3 }, "go", [])?.name).toBe("SELECT users");
+  });
+});
+
 describe("OTLP service version", () => {
   it("puts the resource's service.version on every span that has none", () => {
     const resource = { attributes: [attr("service.name", "pay"), attr("service.version", "2.0.0")] };

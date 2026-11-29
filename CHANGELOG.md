@@ -149,7 +149,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
-- **The Cloud page shows the real thing.** Two screens from WizeWorks' own organization: nine products on one
+- **A page for security scanning.** wizelens.com/security-scanning/ shows the OWASP Top 10 rules, the package check, and
+  how secrets stay hidden, with one real day on RocketEase: the risks WizeLens found that morning, all fixed by night.- **The Cloud page shows the real thing.** Two screens from WizeWorks' own organization: nine products on one
   Services list, and the month's bill in gigabytes.
 - **A page for AI access.** wizelens.com/ai/ replays a real Claude session against production, then shows the audit
   log of those calls, how to connect, the 18 tools, and what an agent can never do. The menus link to it.

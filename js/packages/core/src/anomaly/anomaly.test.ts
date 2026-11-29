@@ -59,15 +59,16 @@ describe("problems page", () => {
   });
 
   it("selects a problem by id, or by a time and service from an alert link", () => {
-    const id = problems().problems[0]!.id;
-    const later = problems(undefined, {}, ANOMALY_NOW + 30_000).problems[0]!;
+    const traces = anomalyTraces();
+    const id = problems(traces).problems[0]!.id;
+    const later = problems(traces, {}, ANOMALY_NOW + 30_000).problems[0]!;
     expect([later.id, later.ongoing]).toEqual([id, true]);
-    expect(problems(undefined, { problem: id }).selected?.id).toBe(id);
-    expect(problems(undefined, { at: String(ANOMALY_NOW - 5 * MIN), focus: "pay" }).selected?.id).toBe(id);
-    expect(problems(undefined, { at: String(ANOMALY_NOW - 5 * MIN), focus: "nope" }).selected).toBeNull();
-    expect(problems(undefined, { problem: "nope" }).selected).toBeNull();
-    expect(problems(undefined, { service: "pay" }).problems.map((p) => p.id)).toEqual([id]);
-    expect(problems(undefined, { service: "nope" })).toMatchObject({ problems: [], total: 0, anomalies: 0 });
+    expect(problems(traces, { problem: id }).selected?.id).toBe(id);
+    expect(problems(traces, { at: String(ANOMALY_NOW - 5 * MIN), focus: "pay" }).selected?.id).toBe(id);
+    expect(problems(traces, { at: String(ANOMALY_NOW - 5 * MIN), focus: "nope" }).selected).toBeNull();
+    expect(problems(traces, { problem: "nope" }).selected).toBeNull();
+    expect(problems(traces, { service: "pay" }).problems.map((p) => p.id)).toEqual([id]);
+    expect(problems(traces, { service: "nope" })).toMatchObject({ problems: [], total: 0, anomalies: 0 });
   });
 
   it("learns until two earlier weeks have data, and uses days while weeks are missing", () => {

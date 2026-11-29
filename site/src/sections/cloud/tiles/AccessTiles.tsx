@@ -5,8 +5,8 @@ import { Num } from "@/components/ui/Num";
 import { useStep } from "./useStep";
 
 const SCIM = [
-  { at: 2, text: "SCIM added sara@fieldnote.test as member" },
-  { at: 3, text: "SCIM removed lee@fieldnote.test (deactivated)" },
+  { at: 2, text: "SCIM added Sara K. as member" },
+  { at: 3, text: "SCIM removed Lee P. (deactivated)" },
 ];
 
 /** An OIDC provider waits for DNS, the domain is proven, then SCIM adds and removes people. */

@@ -6,6 +6,7 @@ import { CopyCommand } from "@/components/ui/CopyCommand";
 import { ArrowRight } from "@/components/ui/icons";
 import { Compare } from "./Compare";
 import { OpsFeatures } from "./OpsFeatures";
+import { RealScreens } from "./RealScreens";
 import { TeamDemo } from "./TeamDemo";
 import { TeamFeatures } from "./TeamFeatures";
 import { START_URL } from "../pricing/plans";
@@ -75,6 +76,7 @@ export function Cloud() {
   return (
     <main>
       <Hero />
+      <RealScreens />
       <TeamFeatures />
       <OpsFeatures />
       <Compare />

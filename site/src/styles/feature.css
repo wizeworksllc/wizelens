@@ -1,0 +1,77 @@
+/* Feature pages (/tracing, /install, /free): a hero over a real screenshot, framed shots, a scroll zoom, and plain columns. */
+.wl-ft-hero { padding: clamp(120px, 14vw, 176px) 0 clamp(88px, 12vw, 160px); }
+.wl-ft-hero-head { margin-bottom: clamp(48px, 6vw, 80px); }
+.wl-ft-hero-head .wl-display { max-width: 11ch; }
+.wl-ft-hero-sub { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; margin-top: clamp(28px, 3vw, 40px); }
+.wl-ft-h2 { max-width: 15ch; text-wrap: balance; }
+
+/* Screenshot in a browser frame, caption row under it */
+.wl-ft-figure { margin: 0; }
+.wl-ft-frame { border-radius: 14px; overflow: hidden; border: 1px solid var(--wl-line); box-shadow: var(--wl-shadow-pop); background: var(--wl-surface); }
+.wl-ft-bar { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--wl-line); background: var(--wl-surface-2); }
+.wl-ft-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--wl-line-strong); flex: none; }
+.wl-ft-bar span { margin-left: 12px; min-width: 0; font: 12.5px var(--wl-mono); color: var(--wl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-ft-img { position: relative; overflow: hidden; }
+.wl-ft-layer { position: relative; transform-origin: 0 0; }
+.wl-ft-layer img { width: 100%; height: auto; }
+.wl-ft-figure figcaption { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px 32px; padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--wl-line); }
+.wl-ft-src { font: 13px/1.6 var(--wl-mono); color: var(--wl-muted); }
+.wl-ft-figure figcaption p { font-size: 15.5px; color: var(--wl-fg-2); max-width: 62ch; }
+
+/* Scroll zoom: the outline and the dimming move with the picture, so they always sit on the right row. */
+.wl-ft-zoom .wl-ft-layer { will-change: transform; }
+.wl-ft-ring { position: absolute; border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 1.5px var(--wl-accent), 0 0 0 4px color-mix(in srgb, var(--wl-accent) 22%, transparent), 0 0 0 100vmax rgb(12 14 20 / 0.26); }
+.wl-ft-tag { position: absolute; left: 16px; bottom: 16px; padding: 7px 14px; border-radius: 999px; background: var(--wl-ink); color: var(--wl-on-ink); font-size: 14px; font-weight: 600; pointer-events: none; }
+
+/* Plain text columns, four across */
+.wl-ft-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: clamp(48px, 6vw, 72px); }
+.wl-ft-cols h3 { padding-top: 16px; border-top: 1px solid var(--wl-line-strong); font-size: 18px; font-weight: 650; letter-spacing: -0.015em; }
+.wl-ft-cols p { margin-top: 8px; font-size: 15.5px; color: var(--wl-fg-2); }
+.wl-ft-cols code { font-size: 0.86em; padding: 1px 5px; border-radius: 5px; background: var(--wl-surface-2); }
+
+/* What each add-on records */
+.wl-ft-table-wrap { overflow-x: auto; border: 1px solid var(--wl-line); border-radius: 14px; background: var(--wl-surface); }
+.wl-ft-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 15px; }
+.wl-ft-table th, .wl-ft-table td { padding: 16px 20px; border-bottom: 1px solid var(--wl-line); text-align: left; vertical-align: top; color: var(--wl-fg-2); }
+.wl-ft-table tr:last-child > * { border-bottom: 0; }
+.wl-ft-table thead th { background: var(--wl-surface-2); color: var(--wl-muted); font-size: 13px; font-weight: 600; }
+.wl-ft-table thead th:nth-child(2) { width: 40%; }
+.wl-ft-table tbody th { width: 1%; white-space: nowrap; color: var(--wl-fg); font-weight: 600; }
+.wl-ft-after { margin-top: 18px; font-size: 15px; color: var(--wl-muted); }
+.wl-ft-after a { color: var(--wl-accent-text); }
+.wl-ft-close { margin-bottom: 0; }
+.wl-ft-close .wl-hero-cta { margin-top: 28px; }
+
+@media (max-width: 900px) { .wl-ft-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* On a phone a wide screenshot keeps a readable size and scrolls sideways inside its frame. */
+@media (max-width: 720px) {
+  .wl-ft-wide { overflow-x: auto; }
+  .wl-ft-wide .wl-ft-layer { width: 760px; }
+  .wl-ft-figure figcaption { grid-template-columns: minmax(0, 1fr); }
+  .wl-ft-tag { left: 10px; bottom: 10px; padding: 4px 10px; font-size: 12px; }
+}
+@media (max-width: 520px) { .wl-ft-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Column counts, and the /install and /free parts */
+.wl-ft-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wl-ft-code + .wl-ft-cols { margin-top: 40px; }
+.wl-in-steps { list-style: none; margin: 0; padding: 0; }
+.wl-in-steps li { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 48px; align-items: start; padding: 40px 0; border-top: 1px solid var(--wl-line-strong); }
+.wl-in-steps li:last-child { padding-bottom: 0; }
+.wl-in-steps p { margin-top: 10px; font-size: 16.5px; color: var(--wl-fg-2); max-width: 36em; }
+.wl-in-steps code, .wl-ft-after code { font-size: 0.86em; padding: 1px 5px; border-radius: 5px; background: var(--wl-surface-2); }
+.wl-in-hub { margin-bottom: 0; }
+.wl-in-hub .wl-ft-after { margin-top: 16px; }
+
+.wl-fr-table tbody td { color: var(--wl-fg); }
+@media (max-width: 900px) {
+  .wl-ft-cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .wl-in-steps li { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+.wl-ft-code .wl-code { min-height: 0; }
+.wl-ft-anchor { position: absolute; left: 0; width: 1px; height: 0; pointer-events: none; }
+.wl-fr-table { table-layout: fixed; }
+.wl-fr-table thead th:first-child, .wl-fr-table tbody th { width: 16%; }
+.wl-fr-table thead th { color: var(--wl-fg); font-size: 15px; font-weight: 650; }
+.wl-fr-table thead th:nth-child(n+2) { width: 28%; }

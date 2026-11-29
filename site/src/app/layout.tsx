@@ -31,6 +31,7 @@ import "@/styles/changelog.css";
 import "@/styles/cloud.css";
 import "@/styles/faq.css";
 import "@/styles/pricing.css";
+import "@/styles/feature.css";
 import "@/styles/tracing.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--wl-font-inter", display: "swap" });

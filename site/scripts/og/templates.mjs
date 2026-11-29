@@ -58,6 +58,22 @@ export function tracing() {
     traceRows(rows, 2000, 490, 190)) });
 }
 
+export function install() {
+  const code = "using WizeLens;\n\nbuilder.Services.AddWizeLens();\nvar app = builder.Build();\napp.UseWizeLens();";
+  return frame({ dark: false, path: "/install/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 500 }, title("Your first trace in five minutes.", 80, false, 500), sub("A package and two lines. No account, no collector.", false, 470, 26)),
+    codeCard(code, "Program.cs", 520, 6)) });
+}
+
+export function free() {
+  const way = (name, note) => box({ alignItems: "center", justifyContent: "space-between", padding: "20px 26px", borderRadius: 18, background: C.white, border: `1px solid ${C.line}` },
+    box({ flexDirection: "column" }, box({ fontSize: 25, fontWeight: 700 }, name), box({ fontSize: 19, color: C.slate, marginTop: 4 }, note)),
+    box({ fontSize: 40, fontWeight: 700, letterSpacing: -1.5, color: C.blue }, "$0"));
+  return frame({ dark: false, path: "/free/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 480 }, title("Free, and it stays free.", 88, false, 480), sub("Open source under MIT. No account needed.", false, 450, 26)),
+    box({ flexDirection: "column", gap: 14, width: 500 }, way("Inside your app", "24 hours"), way("The local hub", "7 days"), way("WizeLens Cloud Free", "10 GB a month, 14 days"))) });
+}
+
 export function cloud() {
   const role = (r, c) => box({ alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: 999, background: C.night2, fontSize: 20 }, box({ width: 30, height: 30, borderRadius: 15, background: c }), r);
   return frame({ dark: true, path: "/cloud/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },

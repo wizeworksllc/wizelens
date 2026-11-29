@@ -23,6 +23,8 @@ const PAGES = [
   ["WizeLens for Java", "/java/", "The OpenTelemetry Java agent with no code change; the WizeLens extension adds SQL parameters and sampling that keeps errors."],
   ["WizeLens for Python", "/python/", "opentelemetry-instrument for FastAPI, Flask, and Django; the wizelens distro adds SQL parameters, logs, and sampling."],
   ["WizeLens for Go", "/go/", "One module over the OpenTelemetry SDK: net/http, database/sql with parameters, outgoing calls, and slog."],
+  ["Install", "/install/", "Your first trace in five minutes: a package and two lines in .NET or Node, the database in one line, the browser in one provider, then open /_wizelens. No account, collector, or agent."],
+  ["Free", "/free/", "Three free ways to run WizeLens: inside your app (24 hours), the local hub (7 days), or WizeLens Cloud Free (10 GB a month, 14 days, unlimited users). MIT licensed."],
   ["Tracing", "/tracing/", "One request on one timeline, from the browser click through every service to the SQL, with problems ranked by impact. Real screenshots from a production app."],
   ["WizeLens Cloud", "/cloud/", "Team dashboard, hosted at app.wizelens.com or self-hosted: roles, history, alerts, share links, and AI access by sign-in or read key."],
   ["Pricing", "/pricing/", "WizeLens Cloud plans: Free (10 GB, 14 days), Team $29 (50 GB, 30 days), Business $99 (150 GB, 90 days, SSO, SCIM), Enterprise custom. Unlimited users and MCP on every plan; free forever to self-host."],

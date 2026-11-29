@@ -125,6 +125,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **/install and /free pages on wizelens.com.** /install walks from nothing to a first trace (API, database, browser, dashboard),
+  then the no-code options, every platform, what happens in production, and the local hub. /free compares the three free
+  ways to run WizeLens (inside the app, the hub, Cloud Free), states the free plan's rules, and links the MIT code. Both
+  open on a real screenshot of the in-app dashboard that zooms on scroll; the footer links them.
 - **A /tracing page on wizelens.com.** It shows one request from the browser click to the SQL with real screenshots
   of a production app: the trace, the timeline, the service map, Insights, and the HUD. Each screenshot zooms onto the
   row its text is about as you scroll.

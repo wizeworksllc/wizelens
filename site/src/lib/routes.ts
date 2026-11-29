@@ -25,6 +25,7 @@ export function allRoutes(): Route[] {
     { path: "/java/", source: "src/sections/stacks/data/java.ts", priority: 0.9, change: "monthly" },
     { path: "/python/", source: "src/sections/stacks/data/python.ts", priority: 0.9, change: "monthly" },
     { path: "/go/", source: "src/sections/stacks/data/go.ts", priority: 0.9, change: "monthly" },
+    { path: "/tracing/", source: ["src/sections/tracing/Tracing.tsx", "src/sections/tracing/data.ts"], priority: 0.8, change: "monthly" },
     { path: "/cloud/", source: "src/sections/cloud/Cloud.tsx", priority: 0.8, change: "monthly" },
     { path: "/pricing/", source: "src/sections/pricing/plans.ts", priority: 0.8, change: "monthly" },
     { path: "/story/", source: ["src/sections/story/scene.ts", "src/sections/story/Story.tsx", "src/app/story/page.tsx"], priority: 0.7, change: "yearly" },

@@ -54,6 +54,7 @@ const IMAGES = [
   ...[DOTNET, NODE, REACT, VUE, ANGULAR, SVELTE, JAVA, PYTHON, GO].map((s) => ({ name: s.slug, el: () => T.stack(s) })),
   { name: "story", el: T.story },
   { name: "changelog", el: () => T.changelog(releases()) },
+  { name: "tracing", el: T.tracing },
   { name: "cloud", el: T.cloud },
   { name: "pricing", el: T.pricing },
   { name: "docs-contract", el: () => T.doc({ title: "Wire contract", description: "The wire format every WizeLens add-on, the hub, and the cloud follow.", path: "/docs/contract/", code: null }) },

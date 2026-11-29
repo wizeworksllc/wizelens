@@ -46,6 +46,18 @@ export function changelog(releases) {
     box({ flexDirection: "column", gap: 12, width: 520 }, ...releases.slice(0, 4).map(chip))) });
 }
 
+// The RocketEase trace from the page: most of the time is the three AI calls.
+export function tracing() {
+  const rows = [
+    { label: "fetch /create", start: 0, dur: 1980, kind: "net" }, { label: "POST /create", start: 50, dur: 1880, kind: "server" },
+    { label: "15 SQL queries", start: 120, dur: 146, kind: "db" }, { label: "AI call 1", start: 270, dur: 1730, kind: "log" },
+    { label: "AI call 2", start: 270, dur: 1690, kind: "log" }, { label: "AI call 3", start: 270, dur: 1710, kind: "log" },
+  ];
+  return frame({ dark: true, path: "/tracing/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },
+    box({ flexDirection: "column", width: 500 }, title("Stop guessing why it’s slow.", 84, true, 500), sub("One click on one timeline, from the browser to the SQL.", true, 470, 26)),
+    traceRows(rows, 2000, 490, 190)) });
+}
+
 export function cloud() {
   const role = (r, c) => box({ alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: 999, background: C.night2, fontSize: 20 }, box({ width: 30, height: 30, borderRadius: 15, background: c }), r);
   return frame({ dark: true, path: "/cloud/", children: box({ width: "100%", justifyContent: "space-between", alignItems: "center" },

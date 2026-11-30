@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-react",
-  "version": "0.3.0-alpha.14",
+  "version": "1.0.0-rc.1",
   "description": "WizeLens for React apps: links browser fetch calls to server traces and shows an in-page HUD.",
   "license": "MIT",
   "author": "WizeWorks LLC",

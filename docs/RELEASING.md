@@ -31,8 +31,9 @@ calls a shipped release "Unreleased". The site and the cloud deploy from `main` 
 "Unreleased" is already live on the cloud; the tag is what puts it in the packages.
 
 Python versions follow PEP 440 (`0.1.0a1`, `0.1.0`), Java versions SemVer (`0.1.0-alpha.1`), and Go tags `vMAJOR.MINOR.PATCH`.
-A version with a pre-release part makes a GitHub pre-release, and its npm packages go to the `next` tag, so
-`npm install` keeps getting the last full release.
+A version with a pre-release part makes a GitHub pre-release. Its npm packages go to the `next` tag when `latest` is a
+full release, so `npm install` keeps getting that release. While `latest` is itself a pre-release, the newer one
+replaces it, so `npm install` never stays on an older pre-release.
 
 ## One-time setup
 

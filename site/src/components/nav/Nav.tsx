@@ -60,7 +60,7 @@ export function Nav() {
       <div className="wl-wrap wl-nav-row">
         <a href="/" className="wl-nav-brand" aria-label="WizeLens home">
           <Logo live />
-          <span className="wl-pill">Alpha</span>
+          <span className="wl-pill">Release candidate</span>
         </a>
         <nav className="wl-nav-links" aria-label="Main">
           {BEFORE.map((item) => <a key={item.label} href={item.href} onClick={() => setOpen(false)}>{item.label}</a>)}

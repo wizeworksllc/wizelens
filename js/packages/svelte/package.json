@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-svelte",
-  "version": "0.3.0-alpha.14",
+  "version": "1.0.0-rc.1",
   "description": "WizeLens for Svelte and SvelteKit apps: links browser calls to server traces, and sends page views and errors from hooks.client.ts and afterNavigate.",
   "license": "MIT",
   "author": "WizeWorks LLC",

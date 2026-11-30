@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-core",
-  "version": "0.3.0-alpha.14",
+  "version": "1.0.0-rc.1",
   "description": "Shared types, trace context helpers, and analysis for WizeLens.",
   "license": "MIT",
   "author": "WizeWorks LLC",

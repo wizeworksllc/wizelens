@@ -6,6 +6,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **An OAuth callback no longer keeps its code.** A sign-in callback such as `/callback?code=…&state=…` was stored
+  with the code as it came, because `code` is not a fragment of any secret key. Now `code`, `code_verifier` and
+  `oauth_verifier` lose their values in `url.query` and `url.full`, in the Node and .NET SDKs alike. They match as
+  whole names, so `zipcode` and `country_code` stay.
 - **A webhook subscription check is no longer a secret in the URL.** Meta, YouTube, and every WebSub hub send
   `hub.verify_token` in the query of a GET with `hub.mode` and `hub.challenge`, and the app cannot move it. The
   Secret in URL rule now skips that one key in that one request, in the Node and .NET rules alike. The value is still

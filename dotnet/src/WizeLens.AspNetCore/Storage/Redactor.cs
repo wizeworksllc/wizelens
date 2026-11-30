@@ -36,6 +36,9 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
         return ValuePatterns.SkipsValuePatterns(k) ? text : ValuePatterns.RedactText(text, k);
     }
 
+    /// <summary>OAuth's one-time grants, matched whole: <c>code</c> as a fragment would also hide <c>zipcode</c>. Same as core/src/redact.ts.</summary>
+    public static readonly string[] QuerySecretNames = ["code", "code_verifier", "oauth_verifier"];
+
     /// <summary>A query string with the values of sensitive keys replaced: <c>token=[redacted]</c>.</summary>
     public string RedactQueryString(string query)
     {
@@ -43,10 +46,13 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
         for (var i = 0; i < pairs.Length; i++)
         {
             var eq = pairs[i].IndexOf('=');
-            if (eq >= 0 && IsSensitive(Uri.UnescapeDataString(pairs[i][..eq]))) pairs[i] = pairs[i][..(eq + 1)] + Redacted;
+            if (eq >= 0 && IsQuerySecret(Uri.UnescapeDataString(pairs[i][..eq]))) pairs[i] = pairs[i][..(eq + 1)] + Redacted;
         }
         return string.Join('&', pairs);
     }
+
+    private bool IsQuerySecret(string name) =>
+        IsSensitive(name) || QuerySecretNames.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     public string RedactUrl(string url)
     {

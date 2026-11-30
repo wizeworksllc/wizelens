@@ -388,7 +388,8 @@ Applies to attributes, DB parameter names, and header names. List is configurabl
 Redaction keeps the evidence the security rules need (`docs/redact-vectors.json`, run by the TS and .NET tests):
 
 - **`set-cookie`** keeps each cookie's name and flags: `sid=[redacted]; Path=/; Secure; HttpOnly`.
-- **`url.query` and `url.full`** keep every key and lose the values of sensitive keys: `token=[redacted]`.
+- **`url.query` and `url.full`** keep every key and lose the values of sensitive keys: `token=[redacted]`. OAuth's
+  one-time grants `code`, `code_verifier` and `oauth_verifier` lose theirs too, matched as whole names.
 - **Values by pattern.** Every string value (attributes, event attributes, log messages and attributes) has these
   replaced with a typed marker: `[redacted:jwt]`, `[redacted:signed-token]` (a base64 JSON part and a signature, such as
   `v1.eyJ….sig` WebSocket tickets), `[redacted:aws-key]`, `[redacted:private-key]`,

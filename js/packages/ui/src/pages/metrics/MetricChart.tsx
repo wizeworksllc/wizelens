@@ -1,4 +1,4 @@
-import { fmtMetric, type HistogramStat, type MetricDetail } from "@wizeworks/lens-core/internal";
+import { fmtMetric, type HistogramStat, type MetricDetail, metricAxis } from "@wizeworks/lens-core/internal";
 import { setQuery } from "../../routes";
 import { AlertOnThis } from "../../ui/AlertOnThis";
 import { Select } from "../../ui/Controls";
@@ -16,13 +16,6 @@ const STATS: [HistogramStat, string][] = [
 const DISPLAY_NOTE = { value: "Value", rate: "Per second", percentiles: "Distribution" } as const;
 /** What a new alert on the chart reads: the average, the rate, or p95. */
 const ALERT_STAT = { value: "avg", rate: "rate", percentiles: "p95" } as const;
-
-/** A word unit ("collection/s") makes long axis labels; then the axis shows the number and the unit is said once. */
-function axisOf(unit: string): { format: (v: number) => string; unit: string } | null {
-  const sample = fmtMetric(1, unit);
-  const at = sample.indexOf(" ");
-  return at < 0 ? null : { format: (v) => fmtMetric(v, unit).split(" ")[0]!, unit: sample.slice(at + 1) };
-}
 
 /** Lines to draw: one per group, or p50 / p95 / p99 for a histogram that is not split. */
 function seriesOf(d: MetricDetail): ChartSeries[] {
@@ -77,7 +70,7 @@ export function MetricChart({ detail }: { detail: MetricDetail | null }) {
     );
   }
   const d = detail;
-  const axis = axisOf(d.displayUnit);
+  const axis = metricAxis(d.displayUnit);
   const bars = d.countRate ? [{ label: "Values per second", values: d.countRate, color: "var(--wl-chart-bar)" }] : undefined;
   return (
     <Panel title={<h2 className="wl-metric-title">{d.name}</h2>} action={<Controls d={d} />} className="wl-metric-chart">

@@ -153,7 +153,7 @@ errors and slow traces. They send to a hub or the cloud (`WIZELENS_ENDPOINT`).
 ```bash
 java -javaagent:opentelemetry-javaagent.jar -Dotel.javaagent.extensions=wizelens.jar -jar app.jar   # Java
 pip install wizelens && opentelemetry-instrument uvicorn app:app                                     # Python
-go get github.com/wizeworksllc/wizelens/go    # wizelens.Start, Handler, OpenDB, Transport, Logger  # Go
+go get github.com/brandonkorous/wizelens/go    # wizelens.Start, Handler, OpenDB, Transport, Logger  # Go
 ```
 
 Guides: [Java](https://wizelens.com/docs/java/), [Python](https://wizelens.com/docs/python/), [Go](https://wizelens.com/docs/go/).
@@ -458,7 +458,7 @@ To try the hub, start it first with `pnpm dev:hub` (http://localhost:5960/_wizel
 | `@wizeworks/lens-cli` | npm | Source map upload (`wizelens` command) and Vite, webpack, and Next.js plugins |
 | `com.wizelens:wizelens` | Maven | Java: the OpenTelemetry agent extension and a servlet body filter (`java/`) |
 | `wizelens` | PyPI | Python: distro for `opentelemetry-instrument`, body middleware, SQL parameters (`python/`) |
-| `github.com/wizeworksllc/wizelens/go` | Go module | Go: SDK setup, `net/http`, `database/sql`, `slog` (`go/`) |
+| `github.com/brandonkorous/wizelens/go` | Go module | Go: SDK setup, `net/http`, `database/sql`, `slog` (`go/`) |
 
 <a id="roadmap"></a>
 

@@ -30,13 +30,19 @@ const decode = (s: string): string => {
   }
 };
 
+/** OAuth's one-time grants, matched whole: `code` as a fragment would also hide `zipcode` and `country_code`. */
+export const QUERY_SECRET_NAMES: readonly string[] = ["code", "code_verifier", "oauth_verifier"];
+
+const isQuerySecret = (name: string, keys: readonly string[]): boolean =>
+  isSensitiveKey(name, keys) || QUERY_SECRET_NAMES.includes(name.toLowerCase());
+
 /** A query string with the values of sensitive keys replaced: `token=[redacted]`. Keys and other values stay. */
 export function redactQueryString(query: string, keys: readonly string[] = DEFAULT_REDACT_KEYS): string {
   return query
     .split("&")
     .map((pair) => {
       const eq = pair.indexOf("=");
-      return eq >= 0 && isSensitiveKey(decode(pair.slice(0, eq)), keys) ? `${pair.slice(0, eq + 1)}${REDACTED}` : pair;
+      return eq >= 0 && isQuerySecret(decode(pair.slice(0, eq)), keys) ? `${pair.slice(0, eq + 1)}${REDACTED}` : pair;
     })
     .join("&");
 }
@@ -45,6 +51,14 @@ export function redactQueryString(query: string, keys: readonly string[] = DEFAU
 export function redactUrl(url: string, keys: readonly string[] = DEFAULT_REDACT_KEYS): string {
   const q = url.indexOf("?");
   return q < 0 ? url : url.slice(0, q + 1) + redactQueryString(url.slice(q + 1), keys);
+}
+
+/** A path-shaped word (`/m/a`, `host/a`, `https://host/a`) and the query or fragment after it. SQL's `?` has no path before it. */
+const NAME_QUERY = /(^|\s)((?:[a-z][\w+.-]*:\/\/)?[^\s/?#'"`]*\/[^\s?#]*)[?#]\S*/gi;
+
+/** A span name as stored: no query or fragment on a path, and secrets in it replaced by their marker. */
+export function redactSpanName(name: string): string {
+  return redactText(name.includes("?") || name.includes("#") ? name.replace(NAME_QUERY, "$1$2") : name);
 }
 
 /** Cookies in one `set-cookie` value: split at ", " before the next `name=`, so an Expires date stays whole. */

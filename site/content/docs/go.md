@@ -9,11 +9,11 @@ Go has no agent: services use the OpenTelemetry SDK and the contrib instrumentat
 in a few lines and adds what they leave out. Requires Go 1.26 or newer.
 
 ```bash
-go get github.com/wizeworksllc/wizelens/go
+go get github.com/brandonkorous/wizelens/go
 ```
 
 ```go
-import wizelens "github.com/wizeworksllc/wizelens/go"
+import wizelens "github.com/brandonkorous/wizelens/go"
 
 shutdown, err := wizelens.Start(ctx, wizelens.WithService("inventory"))
 defer shutdown(context.Background())

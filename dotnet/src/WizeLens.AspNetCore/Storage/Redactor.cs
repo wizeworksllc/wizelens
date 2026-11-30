@@ -36,6 +36,9 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
         return ValuePatterns.SkipsValuePatterns(k) ? text : ValuePatterns.RedactText(text, k);
     }
 
+    /// <summary>OAuth's one-time grants, matched whole: <c>code</c> as a fragment would also hide <c>zipcode</c>. Same as core/src/redact.ts.</summary>
+    public static readonly string[] QuerySecretNames = ["code", "code_verifier", "oauth_verifier"];
+
     /// <summary>A query string with the values of sensitive keys replaced: <c>token=[redacted]</c>.</summary>
     public string RedactQueryString(string query)
     {
@@ -43,10 +46,13 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
         for (var i = 0; i < pairs.Length; i++)
         {
             var eq = pairs[i].IndexOf('=');
-            if (eq >= 0 && IsSensitive(Uri.UnescapeDataString(pairs[i][..eq]))) pairs[i] = pairs[i][..(eq + 1)] + Redacted;
+            if (eq >= 0 && IsQuerySecret(Uri.UnescapeDataString(pairs[i][..eq]))) pairs[i] = pairs[i][..(eq + 1)] + Redacted;
         }
         return string.Join('&', pairs);
     }
+
+    private bool IsQuerySecret(string name) =>
+        IsSensitive(name) || QuerySecretNames.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     public string RedactUrl(string url)
     {
@@ -72,8 +78,13 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
         return attributes;
     }
 
+    /// <summary>A span name as stored: no query or fragment on a path, and secrets in it replaced by their marker.</summary>
+    public static string RedactName(string name) =>
+        ValuePatterns.RedactText(name.Contains('?') || name.Contains('#') ? NameQuery().Replace(name, "$1$2") : name);
+
     public Span Redact(Span span)
     {
+        span.Name = RedactName(span.Name);
         Redact(span.Attributes);
         foreach (var e in span.Events) Redact(e.Attributes);
         if (span.StatusMessage is { } message) span.StatusMessage = ValuePatterns.RedactText(message);
@@ -89,4 +100,8 @@ internal sealed partial class Redactor(IEnumerable<string> keys)
 
     [GeneratedRegex(@",\s*(?=[^;,\s=]+=)", RegexOptions.ECMAScript)]
     private static partial Regex CookieSplit();
+
+    /// <summary>A path-shaped word and the query or fragment after it; the same as core/src/redact.ts.</summary>
+    [GeneratedRegex(@"(^|\s)((?:[a-z][\w+.-]*://)?[^\s/?#'""`]*/[^\s?#]*)[?#]\S*", RegexOptions.ECMAScript | RegexOptions.IgnoreCase)]
+    private static partial Regex NameQuery();
 }

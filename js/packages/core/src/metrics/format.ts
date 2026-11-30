@@ -45,6 +45,17 @@ export function fmtMetric(value: number | null | undefined, unit: string): strin
   return u ? `${n} ${value === 1 || !word ? u : plural(u)}` : n;
 }
 
+/** Units whose values each pick their own scale (ms or s, KB or MB), so no one unit word fits a whole axis. */
+const SCALED = new Set(["By", "By/s", "s", "ms", "us", "µs", "ns"]);
+
+/** A word unit ("collections/s") said once beside an axis of bare numbers, or null when each label must carry its own unit. */
+export function metricAxis(unit: string): { format: (v: number) => string; unit: string } | null {
+  if (SCALED.has(unit)) return null;
+  const sample = fmtMetric(2, unit);
+  const at = sample.indexOf(" ");
+  return at < 0 ? null : { format: (v) => fmtMetric(v, unit).split(" ")[0]!, unit: sample.slice(at + 1) };
+}
+
 /** "work item" → "work items", "request/s" → "requests/s"; a word that ends in s, or is not a word, stays. */
 const plural = (u: string) => u.replace(/^([a-z ]*[a-rt-z])(?=$|\/)/i, "$1s");
 

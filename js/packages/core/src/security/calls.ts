@@ -26,9 +26,17 @@ const clients = (t: Trace) => t.spans.filter((s) => s.category === "http.client"
 
 const SECRET_TITLE = "A secret is sent in the URL";
 
+/** A WebSub (Meta, YouTube) subscription check: the hub puts its verify token in the query, so the app cannot move it. */
+export function isHubHandshake(method: string, query: string | null): boolean {
+  const keys = new Set((query ?? "").split("&").map((p) => decode(p.split("=")[0]!)));
+  return method === "GET" && keys.has("hub.mode") && keys.has("hub.challenge");
+}
+
 /** The request's own query: shape `METHOD route?key={}`, with only the sensitive keys. */
 export function findSecretInUrl(r: SecurityRequest): Finding[] {
-  const own = sensitiveQueryKeys(str(r.span, "url.query"));
+  const query = str(r.span, "url.query");
+  const hub = isHubHandshake(r.method, query);
+  const own = sensitiveQueryKeys(query).filter((k) => !(hub && k === "hub.verify_token"));
   return own.length ? [spanFinding("secret-in-url", "warning", SECRET_TITLE, `${r.endpoint}?${own.map((k) => `${k}={}`).join("&")}`, r.span)] : [];
 }
 

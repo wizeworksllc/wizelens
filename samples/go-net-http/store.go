@@ -6,7 +6,7 @@ import (
 	"database/sql/driver"
 	"time"
 
-	wizelens "github.com/wizeworksllc/wizelens/go"
+	wizelens "github.com/brandonkorous/wizelens/go"
 	"modernc.org/sqlite"
 )
 

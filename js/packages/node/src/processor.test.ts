@@ -36,6 +36,12 @@ describe("toContractSpan", () => {
     expect(real.status).toBe("error");
   });
 
+  it("stores a span name with no query and no secret", () => {
+    const named = (name: string) => toContractSpan({ ...readable({}), name } as unknown as ReadableSpan, "web", []).name;
+    expect(named(`GET /m/${["eyJib2FyZElkIjoiYi0xIn0", "c2lnbmF0dXJlLW9mLXRoZS10aWNrZXQ"].join(".")}?access_token=x`)).toBe("GET /m/[redacted:signed-token]");
+    expect(named("GET /orders/{id}")).toBe("GET /orders/{id}");
+  });
+
   it("leaves a plain span internal", () => {
     expect(toContractSpan(readable({ "http.route": "/get-session" }), "console", []).category).toBe("internal");
   });

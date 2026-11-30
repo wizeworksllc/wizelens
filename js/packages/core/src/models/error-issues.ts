@@ -1,6 +1,6 @@
 // Error groups as issues: their state (from the host), first seen over all time, and the keys a status or "new" filter keeps.
 import { type IssueStates, type IssueStatus, issueStatusOf } from "../issues.js";
-import { errorIssueState, legacyErrorKey } from "../stats/error-keys.js";
+import { errorIssueState } from "../stats/error-keys.js";
 import type { GroupNeed, NeedResults, PageContext } from "../scale/needs.js";
 import { groupNeed, rowsOf } from "./read.js";
 import { type Bounds, inBounds } from "./release-rows.js";
@@ -26,11 +26,11 @@ const lifeOf = (d: NeedResults): Life => new Map(rowsOf(d, "life").map((r) => [r
 
 const statusOf = (issues: IssueStates, life: Life, key: string, now: number) => issueStatusOf(errorIssueState(issues, key), life.get(key)?.lastMs ?? 0, now);
 
-/** Keys with a state of their own, plus groups split from an old key that has one. */
+/** Keys with a state of their own, plus groups whose older key has one. */
 function statedKeys(issues: IssueStates, life: Life): string[] {
   const own = new Set(Object.values(issues).filter((s) => s.kind === "error").map((s) => s.key));
-  const split = [...life.keys()].filter((k) => !own.has(k) && own.has(legacyErrorKey(k) ?? ""));
-  return [...own, ...split];
+  const carried = [...life.keys()].filter((k) => !own.has(k) && errorIssueState(issues, k) !== undefined);
+  return [...own, ...carried];
 }
 
 /** The keys the list keeps (`keys`) or leaves out (`exclude`) for a status filter and first-seen bounds, within `only` when given. */

@@ -36,9 +36,18 @@ internal static partial class SecurityCalls
 
     private static string? QueryOf(string? url) => url is not null && url.Contains('?') ? url[(url.IndexOf('?') + 1)..] : null;
 
+    // A WebSub (Meta, YouTube) subscription check: the hub puts its verify token in the query, so the app cannot move it.
+    public static bool IsHubHandshake(string method, string? query)
+    {
+        var keys = (query ?? "").Split('&').Select(p => Uri.UnescapeDataString(p.Split('=')[0])).ToHashSet();
+        return method == "GET" && keys.Contains("hub.mode") && keys.Contains("hub.challenge");
+    }
+
     public static IEnumerable<SecurityFinding> SecretInUrl(SecurityRequest r)
     {
-        var own = SensitiveQueryKeys(r.Span.Attr("url.query"));
+        var query = r.Span.Attr("url.query");
+        var hub = IsHubHandshake(r.Method, query);
+        var own = SensitiveQueryKeys(query).Where(k => !(hub && k == "hub.verify_token")).ToList();
         if (own.Count == 0) yield break;
         var route = r.Span.Attr("http.route") ?? r.Path;
         yield return SecurityFinding.Of("secret-in-url", "warning", SecretTitle, $"{r.Method} {route}?{string.Join('&', own.Select(k => k + "={}"))}", r.Span);

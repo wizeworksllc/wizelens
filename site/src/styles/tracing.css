@@ -1,0 +1,25 @@
+/* /tracing only: the step list beside the timeline, where pointing at a step outlines its rows. */
+.wl-ft-walk { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 56px; align-items: start; }
+.wl-ft-steps { list-style: none; margin: 0; padding: 0; }
+.wl-ft-steps li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--wl-line); cursor: default; outline-offset: 4px; }
+.wl-ft-steps li:first-child { border-top: 1px solid var(--wl-line); }
+.wl-ft-steps h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; transition: color 0.18s var(--wl-ease); }
+.wl-ft-steps li:is(:hover, :focus-visible, :focus) h3 { color: var(--wl-accent-text); }
+.wl-ft-steps p { margin-top: 3px; font-size: 15px; color: var(--wl-fg-2); }
+.wl-ft-steps code { font-size: 0.86em; padding: 1px 5px; border-radius: 5px; background: var(--wl-surface-2); }
+.wl-ft-time { display: block; margin-top: 4px; font: 12.5px var(--wl-mono); color: var(--wl-muted); }
+.wl-ft-key { width: 10px; height: 10px; margin-top: 7px; border-radius: 3px; }
+.wl-ft-key-net { background: var(--wl-k-net); }
+.wl-ft-key-server { background: var(--wl-k-server); }
+.wl-ft-key-db { background: var(--wl-k-db); }
+.wl-ft-key-other { background: var(--wl-k-other); }
+.wl-ft-hint { margin-top: 16px; font-size: 13.5px; color: var(--wl-muted); }
+.wl-ft-band { position: absolute; left: 0; right: 0; border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity 0.18s var(--wl-ease);
+  background: color-mix(in srgb, var(--wl-accent) 9%, transparent); box-shadow: inset 0 0 0 2px var(--wl-accent); }
+.wl-ft-walk:has(li[data-step="click"]:is(:hover, :focus)) .wl-ft-band[data-step="click"],
+.wl-ft-walk:has(li[data-step="server"]:is(:hover, :focus)) .wl-ft-band[data-step="server"],
+.wl-ft-walk:has(li[data-step="db"]:is(:hover, :focus)) .wl-ft-band[data-step="db"],
+.wl-ft-walk:has(li[data-step="ai"]:is(:hover, :focus)) .wl-ft-band[data-step="ai"],
+.wl-ft-walk:has(li[data-step="saved"]:is(:hover, :focus)) .wl-ft-band[data-step="saved"] { opacity: 1; }
+
+@media (max-width: 900px) { .wl-ft-walk { grid-template-columns: minmax(0, 1fr); gap: 32px; } }

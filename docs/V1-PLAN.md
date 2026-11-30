@@ -13,7 +13,8 @@ Java and Go stay 0.x and are called "preview". They follow every rename here, so
 - **One send-to name:** `endpoint` and `token` in code, `WIZELENS_ENDPOINT` and `WIZELENS_TOKEN` in env, and the same
   words in both Helm charts and the CLI. "Hub" was wrong when the target is the cloud.
 - **The repository and every package move to `github.com/wizeworksllc`.** Images go to `ghcr.io/wizeworksllc/*`,
-  charts to `oci://ghcr.io/wizeworksllc/charts`, and the Go module to `github.com/wizeworksllc/wizelens/go`.
+  charts to `oci://ghcr.io/wizeworksllc/charts`. The Go module keeps `github.com/brandonkorous/wizelens/go` (decided
+  2026-10-30): a new path is a new module for every user, and the old address redirects.
 - **Kept on purpose:** `PORT` and `DATABASE_URL` on the cloud (the usual names a platform sets); the snake_case alert
   metrics (`error_rate`, `p95_ms`), because saved rules store them; `wizelens.dev/*` Kubernetes labels (we own the
   domain); `WizeLens.*` namespaces in .NET, except the Serilog sink, which lives in `Serilog` like every sink.

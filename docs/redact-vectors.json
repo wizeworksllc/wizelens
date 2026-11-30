@@ -1,5 +1,5 @@
 {
-  "about": "Redaction vectors (docs/CONTRACT.md, Redaction). The TS, .NET, Go and Python suites run them (Go and Python: the params part). A value given as a list of parts is the parts joined, so no real-looking secret sits in the repo.",
+  "about": "Redaction vectors (docs/CONTRACT.md, Redaction). The TS, .NET, Go and Python suites run them (Go and Python: the params part). `names` are span names as stored. A value given as a list of parts is the parts joined, so no real-looking secret sits in the repo.",
   "attributes": [
     { "key": "http.response.header.set-cookie", "value": "sid=abc123; Path=/; Secure; HttpOnly", "want": "sid=[redacted]; Path=/; Secure; HttpOnly" },
     { "key": "http.response.header.set-cookie", "value": "a=1; Expires=Wed, 21 Oct 2026 07:28:00 GMT; Path=/, b=2; SameSite=None", "want": "a=[redacted]; Expires=Wed, 21 Oct 2026 07:28:00 GMT; Path=/, b=[redacted]; SameSite=None" },
@@ -9,6 +9,8 @@
     { "key": "http.request.header.authorization", "value": "Bearer x", "want": "[redacted]" },
     { "key": "url.query", "value": "page=2&token=abc&Api_Key=z&flag", "want": "page=2&token=[redacted]&Api_Key=[redacted]&flag" },
     { "key": "url.query", "value": "access%5Ftoken=abc&q=shoes", "want": "access%5Ftoken=[redacted]&q=shoes" },
+    { "key": "url.query", "value": "code=abc&state=s1&Code_Verifier=v&zipcode=93277&country_code=US", "want": "code=[redacted]&state=s1&Code_Verifier=[redacted]&zipcode=93277&country_code=US" },
+    { "key": "url.full", "value": "https://app.example.com/callback?code=abc&state=s1", "want": "https://app.example.com/callback?code=[redacted]&state=s1" },
     { "key": "url.full", "value": "https://api.example.com/v1/items?password=hunter2&id=7", "want": "https://api.example.com/v1/items?password=[redacted]&id=7" },
     { "key": "url.full", "value": "https://api.example.com/v1/items", "want": "https://api.example.com/v1/items" },
     { "key": "db.query.text", "value": "SELECT * FROM cards WHERE pan = '4111 1111 1111 1111'", "want": "SELECT * FROM cards WHERE pan = '[redacted:card]'" },
@@ -45,6 +47,23 @@
     { "in": "INSERT identifier email-verification-otp-p01.siobhan@kanninja.test", "out": "INSERT identifier [redacted:email]" },
     { "in": "[mail] to: p01.siobhan@kanninja.test, subject: Verify your email", "out": "[mail] to: [redacted:email], subject: Verify your email" },
     { "in": "installed @wizeworks/lens-core@0.3.0-alpha.13 and react@18.3.1", "out": "installed @wizeworks/lens-core@0.3.0-alpha.13 and react@18.3.1" }
+  ],
+  "names": [
+    { "in": "GET /m/abc123?access_token=placeholder", "out": "GET /m/abc123" },
+    { "in": "GET /api/webhooks/meta?hub.mode=subscribe&hub.verify_token=placeholder&hub.challenge=7", "out": "GET /api/webhooks/meta" },
+    { "in": "GET graph.facebook.com/v21.0/me/accounts?appsecret_proof=0a1b2c", "out": "GET graph.facebook.com/v21.0/me/accounts" },
+    { "in": "GET https://api.example.test/v1/items?page=2#top", "out": "GET https://api.example.test/v1/items" },
+    { "in": "GET /search?", "out": "GET /search" },
+    { "in": ["GET /auth/callback/", "eyJhbGciOiJIUzI1NiJ9", ".", "eyJzdWIiOiIxMjM0NTY3ODkwIn0", ".", "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"], "out": "GET /auth/callback/[redacted:jwt]" },
+    { "in": ["GET /m/", "eyJib2FyZElkIjoiYi0xIn0", ".", "c2lnbmF0dXJlLW9mLXRoZS10aWNrZXQ"], "out": "GET /m/[redacted:signed-token]" },
+    { "in": ["GET /m/", "eyJib2FyZElkIjoiYi0xIn0", ".", "c2lnbmF0dXJlLW9mLXRoZS10aWNrZXQ", "?w=640&sig=placeholder"], "out": "GET /m/[redacted:signed-token]" },
+    { "in": ["GET /keys/", "AKIA", "QWERTYUIOPASDFGH"], "out": "GET /keys/[redacted:aws-key]" },
+    { "in": "GET /orders/{id}", "out": "GET /orders/{id}" },
+    { "in": "GET /m/[token]", "out": "GET /m/[token]" },
+    { "in": "POST /api/items/:id", "out": "POST /api/items/:id" },
+    { "in": "SELECT users", "out": "SELECT users" },
+    { "in": "SELECT * FROM users WHERE id = ? AND name = ?", "out": "SELECT * FROM users WHERE id = ? AND name = ?" },
+    { "in": "select * from t where note = '/a?b'", "out": "select * from t where note = '/a?b'" }
   ],
   "params": [
     { "sql": "insert into AspNetUsers (Id, ConcurrencyStamp, SecurityStamp, UserName) values ($1, $2, $3, $4)", "params": ["4db247d5", "71a4cded", ["7J3UR6J4", "IQPY4ETQ"], "zoe"], "want": ["4db247d5", "71a4cded", "[redacted]", "zoe"] },

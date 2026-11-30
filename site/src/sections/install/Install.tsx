@@ -20,7 +20,7 @@ function Code({ s }: { s: Snippet }) {
   );
 }
 
-function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
     try {

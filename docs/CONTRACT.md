@@ -405,7 +405,8 @@ Applies to attributes, DB parameter names, and header names. List is configurabl
 Redaction keeps the evidence the security rules need (`docs/redact-vectors.json`, run by the TS and .NET tests):
 
 - **`set-cookie`** keeps each cookie's name and flags: `sid=[redacted]; Path=/; Secure; HttpOnly`.
-- **`url.query` and `url.full`** keep every key and lose the values of sensitive keys: `token=[redacted]`.
+- **`url.query` and `url.full`** keep every key and lose the values of sensitive keys: `token=[redacted]`. OAuth's
+  one-time grants `code`, `code_verifier` and `oauth_verifier` lose theirs too, matched as whole names.
 - **Values by pattern.** Every string value (attributes, event attributes, log messages and attributes) has these
   replaced with a typed marker: `[redacted:jwt]`, `[redacted:signed-token]` (a base64 JSON part and a signature, such as
   `v1.eyJ….sig` WebSocket tickets), `[redacted:aws-key]`, `[redacted:private-key]`,
@@ -414,6 +415,10 @@ Redaction keeps the evidence the security rules need (`docs/redact-vectors.json`
   by them), and `[redacted:card]` (13 to 19 digits, spaces or dashes allowed, first digit 3 to 6, Luhn valid). The
   patterns are `VALUE_PATTERNS` in `core/src/redact-values.ts`. An email is personal data, not a secret: the secret
   leak rule does not count it.
+- **Span names** lose the query and fragment after a path (`GET /m/a?token=x` is `GET /m/a`; SQL's `?` stays) and
+  then get the value patterns, so `GET /m/eyJ…` is `GET /m/[redacted:signed-token]`. This is `redactSpanName`, run by
+  the SDKs and by the hub's OTLP and `api/ingest` paths. The secret leak rule counts a kind in the name only when the
+  span's data does not already have it.
 - **SQL parameters** are redacted by their name or by the column the SQL binds them to (compared with, set to, or
   inserted into), so `"t"."token" = $1` hides the first value. Placeholders are `$1`, `?`, `%s` (by position) and
   `@name`, `:name`, `%(name)s` (by name). A column matches a redact key, `email`, or `securitystamp` /

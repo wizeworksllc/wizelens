@@ -1,5 +1,5 @@
 {
-  "about": "Security rule vectors (docs/CONTRACT.md, Security analysis). The TS and .NET suites run them. A span lists only what it sets: spanId, category, and attributes; tests fill the rest (no parent, 10 ms, service api). Data is as stored, after redaction. Findings compare sorted by kind, then shape.",
+  "about": "Security rule vectors (docs/CONTRACT.md, Security analysis). The TS and .NET suites run them. A span lists only what it sets: spanId, category, attributes, and sometimes name; tests fill the rest (no parent, 10 ms, service api). Data is as stored, after redaction. Findings compare sorted by kind, then shape.",
   "cases": [
     {
       "name": "query input in a LIKE literal",
@@ -124,6 +124,20 @@
       ]
     },
     {
+      "name": "a webhook subscription check's verify token is the protocol's, not a secret in the URL",
+      "spans": [
+        { "spanId": "s1", "category": "http.server", "attributes": { "http.request.method": "GET", "url.path": "/api/webhooks/meta", "url.query": "hub.mode=subscribe&hub.verify_token=[redacted]&hub.challenge=1158201444", "http.route": "/api/webhooks/[provider]", "http.response.status_code": 200, "http.response.header.x-content-type-options": "nosniff" } }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a verify token outside the subscription check is still a secret in the URL",
+      "spans": [
+        { "spanId": "s1", "category": "http.server", "attributes": { "http.request.method": "GET", "url.path": "/api/webhooks/meta", "url.query": "hub.verify_token=[redacted]&id=5", "http.route": "/api/webhooks/[provider]", "http.response.status_code": 200, "http.response.header.x-content-type-options": "nosniff" } }
+      ],
+      "findings": [{ "kind": "secret-in-url", "severity": "warning", "shape": "GET /api/webhooks/[provider]?hub.verify_token={}", "count": 1, "spanIds": ["s1"] }]
+    },
+    {
       "name": "plain HTTP to a public host only",
       "spans": [
         { "spanId": "c1", "category": "http.client", "attributes": { "http.request.method": "POST", "url.full": "http://api.partner.com/charge" } },
@@ -226,6 +240,14 @@
         { "kind": "secret-leak", "severity": "error", "shape": "Card number in span data", "count": 1, "spanIds": ["d1"] },
         { "kind": "secret-leak", "severity": "warning", "shape": "JWT in logs", "count": 3, "spanIds": ["s1"] }
       ]
+    },
+    {
+      "name": "a secret in a span name counts once, also when its path has it",
+      "spans": [
+        { "spanId": "s1", "name": "GET /m/[redacted:signed-token]", "category": "http.server", "attributes": { "http.request.method": "GET", "url.path": "/m/[redacted:signed-token]", "http.route": "/m/[token]", "http.response.status_code": 200 } },
+        { "spanId": "i1", "parentSpanId": "s1", "name": "render /m/[redacted:signed-token]", "category": "internal", "attributes": {} }
+      ],
+      "findings": [{ "kind": "secret-leak", "severity": "error", "shape": "Signed token in span data", "count": 2, "spanIds": ["s1", "i1"] }]
     }
   ]
 }

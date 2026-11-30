@@ -1,4 +1,4 @@
 import { defineConfig } from "vitest/config";
 
-// Each test starts Postgres in-process (PGlite). That takes a few seconds on slow CI machines.
-export default defineConfig({ test: { testTimeout: 30_000, hookTimeout: 30_000 } });
+// PGlite runs in-process, and on a busy Windows runner a parity test takes up to 30 s, so 60 s still only catches a hang.
+export default defineConfig({ test: { testTimeout: 60_000, hookTimeout: 60_000 } });

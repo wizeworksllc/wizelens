@@ -40,7 +40,9 @@ function hitsOf(trace: Trace): Hit[] {
   const hits: Hit[] = [];
   const add = (kinds: SecretKind[], where: Where, spanId: string | null) => kinds.forEach((kind) => hits.push({ kind, where, spanId }));
   for (const s of trace.spans) {
-    add([...attrMarkers(s.attributes, BODIES), ...(s.events ?? []).flatMap((e) => attrMarkers(e.attributes, NONE)), ...markersIn(s.statusMessage ?? "")], "in span data", s.spanId);
+    const data = [...attrMarkers(s.attributes, BODIES), ...(s.events ?? []).flatMap((e) => attrMarkers(e.attributes, NONE)), ...markersIn(s.statusMessage ?? "")];
+    // The name repeats the path, so it adds only a kind the data does not already have.
+    add([...data, ...new Set(markersIn(s.name).filter((k) => !data.includes(k)))], "in span data", s.spanId);
     const body = s.attributes[ATTR_RESPONSE_BODY];
     if (typeof body === "string") add(markersIn(body).filter((k) => k !== "jwt"), "in a response", s.spanId);
   }

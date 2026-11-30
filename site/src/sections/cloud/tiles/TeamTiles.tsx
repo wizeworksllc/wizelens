@@ -65,7 +65,7 @@ export function ShareArt({ seen }: { seen: boolean }) {
 
 const AUDIT = [
   "Ada M. made ingest key orders-api",
-  "Jo M. invited sara@fieldnote.test as member",
+  "Jo M. invited Sara K. as member",
   "read key agents called find_n_plus_one",
   "Ravi K. shared trace e8fa3b92 for 7 days",
   "Ada M. set retention to 90 days",

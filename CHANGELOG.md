@@ -68,13 +68,46 @@ old name in your code or config, and put the new one in its place.
 - **The wire has a version.** `api/info` answers `protocol: 1`. A later breaking change goes to `api/v2/…`, and
   receivers ignore fields they do not know. See [CONTRACT.md](docs/CONTRACT.md#versioning).
 - **WizeLens moved to [github.com/wizeworksllc/wizelens](https://github.com/wizeworksllc/wizelens).** Images are at
-  `ghcr.io/wizeworksllc/*`, charts at `oci://ghcr.io/wizeworksllc/charts`, and the Go module is
-  `github.com/wizeworksllc/wizelens/go`. The old GitHub URLs redirect.
+  `ghcr.io/wizeworksllc/*` and charts at `oci://ghcr.io/wizeworksllc/charts`. The old GitHub URLs redirect. The Go
+  module keeps `github.com/brandonkorous/wizelens/go`, because a new path is a new module for every user.
 - **npm pre-releases use the `next` tag**, so `npm install` gets the last full release.
 - **The cloud's usage text lists `copy-telemetry`.**
 
 ### Fixed
 
+- **An OAuth callback no longer keeps its code.** A sign-in callback such as `/callback?code=…&state=…` was stored
+  with the code as it came, because `code` is not a fragment of any secret key. Now `code`, `code_verifier` and
+  `oauth_verifier` lose their values in `url.query` and `url.full`, in the Node and .NET SDKs alike. They match as
+  whole names, so `zipcode` and `country_code` stay.
+- **A webhook subscription check is no longer a secret in the URL.** Meta, YouTube, and every WebSub hub send
+  `hub.verify_token` in the query of a GET with `hub.mode` and `hub.challenge`, and the app cannot move it. The
+  Secret in URL rule now skips that one key in that one request, in the Node and .NET rules alike. The value is still
+  redacted, and a `hub.verify_token` anywhere else is still flagged.
+
+- **A span name no longer keeps a secret.** Redaction ran on span data but not on the span's name, so a name such
+  as `GET /m/<signed token>` or `GET /callback?access_token=…` was stored as it came. Now a name loses the query
+  and fragment after its path, and a token in it becomes its marker: `GET /m/[redacted:signed-token]`. This holds for
+  the Node and .NET SDKs, for spans a page or an add-on posts, and for OTLP spans from any OpenTelemetry SDK at the
+  hub and the cloud. The Security page still finds a secret that only the name held.
+- **The Cloud page no longer logs a React error.** Cloudflare hides email addresses in a page, so a demo line with
+  one no longer matched what React drew. The demo lines name people instead.
+- **The audit log names the tool an AI agent called.** Each "AI agent read data" row now says which tool it was,
+  such as get_trace, next to the app and the project.
+- **One cause is one error group, even when its message carries a new id each time.** An id that mixes letters and
+  digits (`98e67ed59e1d1-3b41cfc74bcsm8501403a91`) split groups before, so one Gmail "421 Try again later" became 7
+  groups. Now a word with 3 or more separate runs of digits is an id, and `utf8`, `sha256`, and `v1beta1` stay words.
+  Stats rebuild once. A group you resolved, ignored, or assigned under an old key keeps that state.
+- **A metric chart in seconds or bytes says its unit on every label.** The axis said "Values in s" while its numbers
+  were in ms, so a `nodejs.eventloop.delay.max` line at 150 ms read as 150 s. Now each axis label carries its own unit,
+  as the list does.
+- **The Kubernetes page no longer stops the cloud.** A cluster that runs CronJobs makes a new Job and a new pod
+  for each run, so a day can hold thousands of each. The page counted the pods of each workload and node by
+  reading every pod again, and 17,400 pods took 14 s. In that time the cloud answered nothing, not even its
+  health check, so Kubernetes restarted it. The page now sorts the pods once, and the same day takes 0.2 s.
+  The numbers on the page do not change.
+- **The site builds every time.** The site and the Next.js sample move to Next.js 16.4.6. Next.js 16.4.4 and older
+  have two cache advisories (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8), and the build stopped on them. Neither app
+  uses `"use cache"`, the feature they are about.
 - **New SLO opens in a window.** New SLO and Edit open over the page like a new alert, with the project first and the
   fields in two even columns. Under Target, a line says what the target allows ("about 43 min of full outage in 30
   days"). Every form in a window now has the same space between its rows.
@@ -194,6 +227,24 @@ old name in your code or config, and put the new one in its place.
 
 ### Added
 
+- **A page for security scanning.** wizelens.com/security-scanning/ shows the OWASP Top 10 rules, the package check, and
+  how secrets stay hidden, with one real day on RocketEase: the risks WizeLens found that morning, all fixed by night.- **The Cloud page shows the real thing.** Two screens from WizeWorks' own organization: nine products on one
+  Services list, and the month's bill in gigabytes.
+- **A page for AI access.** wizelens.com/ai/ replays a real Claude session against production, then shows the audit
+  log of those calls, how to connect, the 18 tools, and what an agent can never do. The menus link to it.
+- **A page for Observability.** wizelens.com/observability/ shows errors, logs, uptime, services, and hosts from real
+  production screens, with what each one does. The top menu groups Tracing, Insights, Observability, and AI access
+  under Features.
+- **A page for Insights.** wizelens.com/insights/ shows a real N+1 that WizeLens found in production: eight calls
+  to LinkedIn, one after another, with the rules behind each insight, how to track one like a bug, and Problems.
+  The footer and the top menu link to it.
+- **/install and /free pages on wizelens.com.** /install walks from nothing to a first trace (API, database, browser, dashboard),
+  then the no-code options, every platform, what happens in production, and the local hub. /free compares the three free
+  ways to run WizeLens (inside the app, the hub, Cloud Free), states the free plan's rules, and links the MIT code. Both
+  open on a real screenshot of the in-app dashboard that zooms on scroll; the footer links them.
+- **A /tracing page on wizelens.com.** It shows one request from the browser click to the SQL with real screenshots
+  of a production app: the trace, the timeline, the service map, Insights, and the HUD. Each screenshot zooms onto the
+  row its text is about as you scroll.
 - **Connect says whether the hub takes the data.** "Sends to" shows "Sending · last batch …", or why nothing gets
   there (no key, a refused key, a limit, no answer) and what to change, for Node and .NET (`hubSend` in the info API).
 - **Single sign-on shows each person.** Under the provider, everyone who signs in with it, with what the last

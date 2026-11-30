@@ -93,6 +93,8 @@ jobs:
             artifacts/nuget/*.nupkg
             artifacts/npm/*.tgz
             artifacts/wizelens-dotnet-auto-*.zip
+          # A version with a pre-release part (1.0.0-rc.1) is a GitHub pre-release, as docs/RELEASING.md says.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
 
   hub-image:

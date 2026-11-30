@@ -7,7 +7,7 @@ Every package is released by pushing a tag. Each family of packages has its own 
 | `v0.3.0` | `release.yml` | npm (`@wizeworks/lens-*`), NuGet (`WizeLens.*`), hub and cloud images on ghcr.io | Trusted publishing (OIDC); `NPM_TOKEN` only for a package's first publish |
 | `python/v0.1.0a1` | `release-python.yml` | PyPI `wizelens` | Trusted publishing (OIDC), no stored token |
 | `java/v0.1.0-alpha.1` | `release-java.yml` | Maven Central `com.wizelens:wizelens` | Repository secrets, below |
-| `go/v0.1.0` | `release-go.yml` | Go module `github.com/brandonkorous/wizelens/go` | None: the tag is the release |
+| `go/v0.1.0` | `release-go.yml` | Go module `github.com/wizeworksllc/wizelens/go` | None: the tag is the release |
 
 The tag must match the version in the package's own file: every `package.json` and `dotnet/Directory.Build.props`
 for `v*` (`scripts/check-version.mjs`), `python/pyproject.toml` for `python/v*`, and `java/pom.xml` for `java/v*`
@@ -31,7 +31,8 @@ calls a shipped release "Unreleased". The site and the cloud deploy from `main` 
 "Unreleased" is already live on the cloud; the tag is what puts it in the packages.
 
 Python versions follow PEP 440 (`0.1.0a1`, `0.1.0`), Java versions SemVer (`0.1.0-alpha.1`), and Go tags `vMAJOR.MINOR.PATCH`.
-A version with a pre-release part makes a GitHub pre-release.
+A version with a pre-release part makes a GitHub pre-release, and its npm packages go to the `next` tag, so
+`npm install` keeps getting the last full release.
 
 ## One-time setup
 

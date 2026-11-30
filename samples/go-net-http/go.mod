@@ -1,4 +1,4 @@
-module github.com/brandonkorous/wizelens/samples/go-net-http
+module github.com/wizeworksllc/wizelens/samples/go-net-http
 
 go 1.26.3
 

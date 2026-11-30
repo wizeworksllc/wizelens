@@ -26,7 +26,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "lens-cli": "./dist/cli.js"
+    "wizelens": "./dist/cli.js"
   },
   "exports": {
     ".": {
@@ -58,7 +58,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@wizeworks/lens-core": "workspace:^"
+    "@wizeworks/lens-core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

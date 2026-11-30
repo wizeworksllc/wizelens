@@ -74,8 +74,12 @@ jobs:
 
       # Every package under js/packages: lens-core, lens-node, lens-browser, lens-react, lens-vue, lens-angular, lens-svelte, lens-ui, lens-hub, lens-cloud, and lens-cli.
       # No token once each package trusts this repo and release.yml on npmjs.com. NPM_TOKEN is only for the very first publish, before the packages exist.
+      # A pre-release such as 1.1.0-rc.1 goes to the "next" tag, so "npm install" keeps getting the last full release.
       - name: Publish to npm
-        run: pnpm -r --filter "./js/packages/*" publish --access public --no-git-checks
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          TAG=latest; if [[ "$VERSION" == *-* ]]; then TAG=next; fi
+          pnpm -r --filter "./js/packages/*" publish --access public --no-git-checks --tag "$TAG"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 

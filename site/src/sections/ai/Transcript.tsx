@@ -47,12 +47,12 @@ function BeatView({ beat, settled }: { beat: Beat; settled: boolean }) {
   }
 }
 
-const EnableMcp = ({ on }: { on: boolean }) => (
-  <code>builder.Services.AddWizeLens(o =&gt; o.EnableMcp = <b className={on ? "wl-tr-true" : "wl-tr-false"}>{on ? "true" : "false"}</b>);</code>
+const McpOption = ({ on }: { on: boolean }) => (
+  <code>builder.Services.AddWizeLens(o =&gt; o.Mcp = <b className={on ? "wl-tr-true" : "wl-tr-false"}>{on ? "true" : "false"}</b>);</code>
 );
 
 // An agent session, beat by beat: the switch goes on, the agent asks, WizeLens answers read-only.
-export function Transcript({ beats = BEATS, config = (on) => <EnableMcp on={on} /> }: { beats?: Beat[]; config?: (on: boolean) => ReactNode }) {
+export function Transcript({ beats = BEATS, config = (on) => <McpOption on={on} /> }: { beats?: Beat[]; config?: (on: boolean) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const inView = useInView(box, { amount: 0.4, once: true });
   const { shown, replay } = useScript(inView, beats);

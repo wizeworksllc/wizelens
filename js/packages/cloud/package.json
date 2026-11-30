@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-cloud",
-  "version": "0.3.0-alpha.14",
+  "version": "1.0.0-rc.1",
   "description": "The WizeLens cloud service: many organizations, accounts and teams, server-side stats, alerts, sharing, and scoped AI access, on Postgres.",
   "license": "MIT",
   "author": "WizeWorks LLC",

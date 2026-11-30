@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-hub",
-  "version": "0.3.0-alpha.14",
+  "version": "1.0.0-rc.1",
   "description": "The WizeLens local hub: one place for the traces of every service on your machine or network, with the full dashboard and MCP.",
   "license": "MIT",
   "author": "WizeWorks LLC",

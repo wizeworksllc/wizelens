@@ -9,6 +9,8 @@
     { "key": "http.request.header.authorization", "value": "Bearer x", "want": "[redacted]" },
     { "key": "url.query", "value": "page=2&token=abc&Api_Key=z&flag", "want": "page=2&token=[redacted]&Api_Key=[redacted]&flag" },
     { "key": "url.query", "value": "access%5Ftoken=abc&q=shoes", "want": "access%5Ftoken=[redacted]&q=shoes" },
+    { "key": "url.query", "value": "code=abc&state=s1&Code_Verifier=v&zipcode=93277&country_code=US", "want": "code=[redacted]&state=s1&Code_Verifier=[redacted]&zipcode=93277&country_code=US" },
+    { "key": "url.full", "value": "https://app.example.com/callback?code=abc&state=s1", "want": "https://app.example.com/callback?code=[redacted]&state=s1" },
     { "key": "url.full", "value": "https://api.example.com/v1/items?password=hunter2&id=7", "want": "https://api.example.com/v1/items?password=[redacted]&id=7" },
     { "key": "url.full", "value": "https://api.example.com/v1/items", "want": "https://api.example.com/v1/items" },
     { "key": "db.query.text", "value": "SELECT * FROM cards WHERE pan = '4111 1111 1111 1111'", "want": "SELECT * FROM cards WHERE pan = '[redacted:card]'" },

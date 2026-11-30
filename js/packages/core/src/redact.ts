@@ -30,13 +30,19 @@ const decode = (s: string): string => {
   }
 };
 
+/** OAuth's one-time grants, matched whole: `code` as a fragment would also hide `zipcode` and `country_code`. */
+export const QUERY_SECRET_NAMES: readonly string[] = ["code", "code_verifier", "oauth_verifier"];
+
+const isQuerySecret = (name: string, keys: readonly string[]): boolean =>
+  isSensitiveKey(name, keys) || QUERY_SECRET_NAMES.includes(name.toLowerCase());
+
 /** A query string with the values of sensitive keys replaced: `token=[redacted]`. Keys and other values stay. */
 export function redactQueryString(query: string, keys: readonly string[] = DEFAULT_REDACT_KEYS): string {
   return query
     .split("&")
     .map((pair) => {
       const eq = pair.indexOf("=");
-      return eq >= 0 && isSensitiveKey(decode(pair.slice(0, eq)), keys) ? `${pair.slice(0, eq + 1)}${REDACTED}` : pair;
+      return eq >= 0 && isQuerySecret(decode(pair.slice(0, eq)), keys) ? `${pair.slice(0, eq + 1)}${REDACTED}` : pair;
     })
     .join("&");
 }

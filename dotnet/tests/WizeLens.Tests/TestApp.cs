@@ -46,11 +46,21 @@ internal sealed class TestApp : IAsyncDisposable
         return new TestApp(app);
     }
 
+    /// <summary>The response's trace, waiting up to 5 s: the server span can end just after the client has the answer.</summary>
     public async Task<Trace> TraceAsync(HttpResponseMessage response)
     {
         var traceId = Assert.Single(response.Headers.GetValues(WizeLensMiddleware.TraceHeader));
-        var trace = await Client.GetFromJsonAsync<Trace>($"/_wizelens/api/traces/{traceId}", WizeLensJson.Options);
-        return trace!;
+        var until = DateTime.UtcNow.AddSeconds(5);
+        while (true)
+        {
+            var got = await Client.GetAsync($"/_wizelens/api/traces/{traceId}");
+            if (got.StatusCode != System.Net.HttpStatusCode.NotFound || DateTime.UtcNow > until)
+            {
+                got.EnsureSuccessStatusCode();
+                return (await got.Content.ReadFromJsonAsync<Trace>(WizeLensJson.Options))!;
+            }
+            await Task.Delay(25);
+        }
     }
 
     /// <summary>The kept spans that match, once <paramref name="count"/> have arrived: a server span can end just after its client has the answer.</summary>

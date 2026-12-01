@@ -34,7 +34,7 @@ const NOOP: BrowserCapture = { pageView: () => {}, captureError: () => {}, stop:
 export function createBrowserCapture(o: CaptureOptions): BrowserCapture {
   if (typeof window === "undefined" || typeof document === "undefined" || typeof history === "undefined") return NOOP;
   const fw = o.framework;
-  fw?.install?.();
+  const uninstall = fw?.install?.();
   const views = createPageViewTracker({ push: (s) => o.sender.push(s), sessionId: o.sessionId, framework: fw });
   let reportedAt = now();
   const report = () => {
@@ -68,6 +68,7 @@ export function createBrowserCapture(o: CaptureOptions): BrowserCapture {
     [stopErrors, stopConsole, stopRoutes].forEach((s) => s());
     removeEventListener("pagehide", onHide);
     removeEventListener("pageshow", onShow);
+    if (typeof uninstall === "function") uninstall();
     void o.sender.flush();
   };
   return { pageView: (url) => void navigate(url), captureError: send, stop };

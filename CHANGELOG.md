@@ -2,6 +2,16 @@
 
 All notable changes to WizeLens. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **lens-react: `@wizeworks/lens-react/install` does no work on a page WizeLens does not capture.** The import
+  still hooks React before it loads, but per-component render stats are kept only while a capture runs, and in the
+  first 10 seconds after the page loads, before the app can start one. A page whose server sampled it out, or where
+  `WizeLensProvider` has `enabled={false}`, stops walking the render tree after that. Before, it did this work on
+  every React commit of every page, for the life of the tab. Stats stop again when the last capture stops.
+
 ## [1.0.0-rc.1] — The 1.0 names
 
 ### Changed
@@ -54,6 +64,16 @@ old name in your code or config, and put the new one in its place.
   `@wizeworks/lens-hub/kit` are now `/internal`. lens-node no longer exports `TraceStore`, `SqlitePersister`,
   `MetricStore`, `StoreSpanProcessor`, `toContractSpan` or the core types; import types from `@wizeworks/lens-core`.
   WizeLens packages now depend on the exact same version of each other.
+
+  | Package | Old | New |
+  |---|---|---|
+  | lens-node | `CATEGORY_ATTR` | `@wizeworks/lens-node/internal` |
+  | lens-react | `installReactHook()` | `import "@wizeworks/lens-react/install"` as the first import of your client entry, before React. It installs on every page; see [Unreleased] for what it costs on a page that is not captured. |
+  | lens-react | `reactFramework`, `reactStatsSpan`, `drainReactStats`, `firstCommitMs`, `collectCommit`, `topComponents` | Private. `createReactRecorder` and `startReactCapture` use them. |
+  | lens-react | lens-browser's helpers (`createPageMonitor`, `newPageView`, `errorSpan`, `getSessionId`, …) | Not re-exported. Import them from `@wizeworks/lens-browser/internal`. |
+  | lens-browser | `startWizeLens(options, source)` | `initWizeLens(options)` |
+  | lens-browser | `setBrowserUser`, `setBrowserApp`, `setBrowserRelease` | The `user`, `userName`, `service` and `release` options of `initWizeLens`, and `setUser()` on what it returns. |
+  | lens-browser | `createRecorder`, `startBrowserCapture`, page and HUD helpers | `@wizeworks/lens-browser/internal` |
 - **.NET hides its storage and analysis types.** About 85 types in `WizeLens.AspNetCore` (`Model`, `Storage`,
   `Search`, `Analysis`, `Tagging`) are now internal, with `ProfiledDbCommand`'s constructor, `WizeLensSampling.KeepByRate`,
   `WizeLensRequest.TagPrefix` and `WizeLensDbCommandInterceptor`. The adapter packages depend on the exact

@@ -17,6 +17,28 @@ const nextCommit = new Set<() => void>();
 let commits = 0;
 let firstMountMs: number | null = null;
 let installed = false;
+// Render stats are kept while a capture runs, and in the first seconds of the page, before the app can start one.
+const GRACE_MS = 10_000;
+let captures = 0;
+let grace = true;
+
+function dropStats(): void {
+  stats.clear();
+  commits = 0;
+}
+
+function endGrace(): void {
+  grace = false;
+  if (captures === 0) dropStats();
+}
+
+// The grace ends GRACE_MS after the page loads. Outside a browser there is no load, and stats are always kept.
+function scheduleGraceEnd(): void {
+  if (typeof document === "undefined" || typeof addEventListener !== "function") return;
+  const later = () => void setTimeout(endGrace, GRACE_MS);
+  if (document.readyState === "complete") later();
+  else addEventListener("load", later, { once: true });
+}
 
 function createHook(): DevToolsHook & Record<string, unknown> {
   const renderers = new Map<number, unknown>();
@@ -46,7 +68,7 @@ export function handleCommit(root: unknown): void {
       firstMountMs = current.child?.actualDuration ?? current.actualDuration ?? null;
     }
     // Only commits that rendered an app component count: React also commits when nothing of the app re-rendered.
-    if (collectCommit(current, stats) > 0) commits++;
+    if ((captures > 0 || grace) && collectCommit(current, stats) > 0) commits++;
   } catch {
     // An unknown React version: skip this commit.
   }
@@ -68,10 +90,24 @@ export function installReactHook(target: object = globalThis): boolean {
       return typeof prev === "function" ? prev.apply(this, args) : undefined;
     };
     hook.__wizelens = true;
+    scheduleGraceEnd();
     return (installed = true);
   } catch {
     return false;
   }
+}
+
+/** A capture starts: keep render stats until the returned release runs. Installs the hook when needed. */
+export function holdReactStats(): () => void {
+  installReactHook();
+  captures++;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    captures--;
+    if (captures === 0 && !grace) dropStats();
+  };
 }
 
 /** Component stats and the commit count since the last call. */

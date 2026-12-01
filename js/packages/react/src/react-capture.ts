@@ -11,7 +11,7 @@ import {
   type ViewRef,
 } from "@wizeworks/lens-browser/internal";
 import { topComponents } from "./fiber-stats.js";
-import { drainReactStats, firstCommitMs, installReactHook, waitForCommit } from "./react-hook.js";
+import { drainReactStats, firstCommitMs, holdReactStats, waitForCommit } from "./react-hook.js";
 
 export interface ReactCaptureOptions extends BrowserCaptureOptions {
   /** How often React render stats are sent. Default 5000 ms. */
@@ -40,7 +40,7 @@ export function reactStatsSpan(view: ViewRef, sinceMs: number, sessionId: string
 /** What React adds to browser capture: per-component render stats, hydration time, and the wait for a route change to render. */
 export function reactFramework(statsIntervalMs = 5000): FrameworkHooks {
   return {
-    install: () => void installReactHook(),
+    install: holdReactStats,
     statsSpan: reactStatsSpan,
     statsIntervalMs,
     firstRenderMs: firstCommitMs,

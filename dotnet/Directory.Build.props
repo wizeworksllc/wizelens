@@ -17,7 +17,7 @@
         <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
         <PackageReleaseNotes>https://github.com/wizeworksllc/wizelens/blob/main/CHANGELOG.md</PackageReleaseNotes>
         <PackageTags>wizelens;glimpse;opentelemetry;tracing;diagnostics;aspnetcore;mcp</PackageTags>
-        <Version>1.0.0-rc.1</Version>
+        <Version>1.0.0-rc.2</Version>
         <!-- XML docs ship in every package; members without docs (CS1591) do not warn. -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>

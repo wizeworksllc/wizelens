@@ -41,7 +41,7 @@ render problems, security risks from the OWASP Top 10, and services running abov
 | **[The local hub](/docs/hub/)** | One SQLite file for every service, 7 days | A whole system on your machine or team network |
 | **[WizeLens Cloud](/docs/cloud/)** | Postgres, and ClickHouse at scale: 14, 30, or 90 days by plan (up to 400 on Enterprise), 30 by default when you host it | A team, with accounts, alerts, and share links |
 
-The add-ons, the hub, and the cloud are MIT licensed. All three are at release candidate 1.0.0-rc.1.
+The add-ons, the hub, and the cloud are MIT licensed. All three are at release candidate 1.0.0-rc.2.
 
 ## Next
 

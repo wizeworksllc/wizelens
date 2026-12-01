@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-cli",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "The WizeLens command line, and build plugins for Vite, webpack, and Next.js that upload browser source maps to a hub or the cloud.",
   "license": "MIT",
   "author": "WizeWorks LLC",

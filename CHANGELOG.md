@@ -2,7 +2,7 @@
 
 All notable changes to WizeLens. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0-rc.2] — A lighter React hook, and the full list of removed names
 
 ### Fixed
 
@@ -68,7 +68,7 @@ old name in your code or config, and put the new one in its place.
   | Package | Old | New |
   |---|---|---|
   | lens-node | `CATEGORY_ATTR` | `@wizeworks/lens-node/internal` |
-  | lens-react | `installReactHook()` | `import "@wizeworks/lens-react/install"` as the first import of your client entry, before React. It installs on every page; see [Unreleased] for what it costs on a page that is not captured. |
+  | lens-react | `installReactHook()` | `import "@wizeworks/lens-react/install"` as the first import of your client entry, before React. It installs on every page; see [1.0.0-rc.2] for what it costs on a page that is not captured. |
   | lens-react | `reactFramework`, `reactStatsSpan`, `drainReactStats`, `firstCommitMs`, `collectCommit`, `topComponents` | Private. `createReactRecorder` and `startReactCapture` use them. |
   | lens-react | lens-browser's helpers (`createPageMonitor`, `newPageView`, `errorSpan`, `getSessionId`, …) | Not re-exported. Import them from `@wizeworks/lens-browser/internal`. |
   | lens-browser | `startWizeLens(options, source)` | `initWizeLens(options)` |

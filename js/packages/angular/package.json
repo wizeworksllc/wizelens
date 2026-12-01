@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-angular",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "WizeLens for Angular apps: an ErrorHandler and a router tracker that link browser calls to server traces and send page views and errors.",
   "license": "MIT",
   "author": "WizeWorks LLC",

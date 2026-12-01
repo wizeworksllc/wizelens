@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-node",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "WizeLens add-on for Node.js: request timeline, outgoing HTTP, database calls, logs, errors, and an in-app dashboard.",
   "license": "MIT",
   "author": "WizeWorks LLC",

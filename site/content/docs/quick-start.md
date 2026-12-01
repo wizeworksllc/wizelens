@@ -6,7 +6,7 @@ description: From nothing to your first trace in about five minutes. Pick the pa
 The .NET and Node add-ons are on in development only. In production they do nothing until you turn them on, and then
 they only send: see [Production](/docs/production/).
 
-> **Release candidate:** 1.0.0-rc.1 is a prerelease on NuGet and npm. The names are final. Fixes can still come before 1.0.0.
+> **Release candidate:** 1.0.0-rc.2 is a prerelease on NuGet and npm. The names are final. Fixes can still come before 1.0.0.
 
 > **No server?** A static site (Vite, Astro, a Next.js export, plain HTML on a CDN) needs one script tag and a browser
 > key from the cloud. See [Static sites](/docs/browser/#static-sites).

@@ -1,6 +1,6 @@
 {
   "name": "@wizeworks/lens-ui",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "WizeLens dashboard UI. Static build served by the WizeLens add-ons.",
   "license": "MIT",
   "author": "WizeWorks LLC",

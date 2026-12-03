@@ -28,11 +28,12 @@ export type AiClient = { name: string; href?: string; code?: string; steps?: str
 
 export const CLIENTS: AiClient[] = [
   { name: "Claude", steps: "Settings → Connectors → Add custom connector, then the address" },
-  { name: "Claude Code", code: `claude mcp add --transport http wizelens ${MCP_URL}` },
+  { name: "Claude Code", code: `/plugin install wizelens --marketplace ${PLUGINS_REPO}` },
   { name: "ChatGPT", steps: "On the web: Plugins → + → Add custom MCP server, then the address" },
   { name: "Codex", code: `codex mcp add wizelens --url ${MCP_URL} && codex mcp login wizelens` },
   { name: "VS Code and GitHub Copilot", href: vscodeLink() },
   { name: "Cursor", href: cursorLink() },
+  { name: "Antigravity", code: `agy plugin install https://github.com/${PLUGINS_REPO}` },
   { name: "Gemini CLI", code: `gemini extensions install https://github.com/${PLUGINS_REPO}` },
   { name: "Kiro", href: kiroLink() },
   { name: "Goose", href: gooseLink() },

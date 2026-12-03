@@ -31,10 +31,10 @@ Decisions (2026-12-03):
 
 | Phase | What | Who | State |
 |---|---|---|---|
-| A | Server: tool titles and hints, server icon, CIMD, verification files | Claude | Building |
-| B | `wizelens-plugins`: every package, generated and checked | Claude | Building |
-| C | Listing copy, test cases, icons, screenshots | Claude | Building |
-| D | Site and docs: one-click installs for every client | Claude | Building |
+| A | Server: tool titles and hints, server icon, CIMD, verification files | Claude | Done (branch `feat/ai-stores`) |
+| B | `wizelens-plugins`: every package, generated and checked | Claude | Done (local, not pushed) |
+| C | Listing copy, test cases, icons | Claude | Done; screenshots and demo video wait for the reviewer account |
+| D | Site and docs: one-click installs for every client | Claude | Done (branch `feat/ai-stores`) |
 | E | Release A–D, publish the repository and the registry entry | Claude, after Brandon's yes | Waiting |
 | F | Store submissions that need a person's account | Brandon, Claude prepares | Waiting |
 | G | Microsoft 365 Copilot and Copilot Studio | Brandon (accounts), Claude | Later |
@@ -53,7 +53,8 @@ Ranked by the people each one reaches. "Path" is how WizeLens gets in.
 | 5 | **Copilot Studio / Foundry** | MCP certification intake form | Same, plus a Key Vault in our tenant |
 | 6 | **GitHub Copilot + VS Code** | Official MCP Registry, then partnerships@github.com | None |
 | 7 | **Cursor (now Grok Build)** | cursor.com/marketplace/publish | Public repo; review can take 7+ weeks |
-| 8 | **Gemini CLI** | Public repo with topic `gemini-cli-extension` | Public repo |
+| 8 | **Antigravity** (Google's IDE and CLI; replaced Gemini CLI for free and AI Pro/Ultra users on 2026-06-18) | Partner intake form, after `agy plugin validate --strict` | Public repo |
+| 8b | **Gemini CLI** (still served for Code Assist Standard/Enterprise) | Public repo; gallery listing path unverified | Public repo |
 | 9 | **Kiro** | kiro.dev/registry/submit | Public repo |
 | 10 | **Docker MCP Catalog** | Pull request to docker/mcp-registry | None |
 | 11 | **Cline** | Issue on cline/mcp-marketplace | Slow queue |
@@ -68,16 +69,19 @@ Ranked by the people each one reaches. "Path" is how WizeLens gets in.
    `js/packages/node/src/mcp-shared.ts` becomes `{ readOnlyHint: true, destructiveHint: false, idempotentHint: true,
    openWorldHint: false }`, and every `registerTool` gets a `title` ("List traces", "Find N+1 queries"…). The .NET
    tools get `Title` the same way, so every host answers alike.
-2. **Server identity.** `serverInfo` gets `title: "WizeLens"`, `websiteUrl`, and `icons` (the mark, served from
-   wizelens.com), as the 2025-11-25 spec allows.
+2. **Server identity.** `serverInfo` gets `title: "WizeLens"`, `websiteUrl`, `description`, and `icons`
+   (`https://wizelens.com/icon.svg` and `https://wizelens.com/brand/icon-512.png`, both already served), as the
+   2025-11-25 spec allows.
 3. **CIMD.** Add `@better-auth/cimd` to the cloud's auth plugins, so the authorization server metadata says
    `client_id_metadata_document_supported: true`. Dynamic registration stays on: Claude, Gemini CLI, Mistral and
    Perplexity use it. Client ids seen: `https://vscode.dev/oauth/client-metadata.json`,
    `https://chatgpt.com/oauth/client.json`.
 4. **Verification files.** Stores prove we own the address by fetching a file from it. One config,
-   `WIZELENS_CLOUD_WELL_KNOWN` (a JSON object of file name → body), serves each at `/.well-known/<name>` on the MCP
-   origin, 200, no redirect, `text/plain` or JSON by content. Names used: `openai-apps-challenge`,
-   `google-connected-apps`, `glama.json`. Only names on an allowlist are served.
+   `WIZELENS_CLOUD_STORE_PROOFS` (a JSON object of file name → body), serves each at `/.well-known/<name>`, 200, no
+   redirect, `text/plain` or JSON by content. Names: `openai-apps-challenge`, `google-connected-apps`, `glama.json`;
+   any other name is refused at start-up. The shared Caddy sends those three paths on `mcp.wizelens.com` to the
+   cloud (wize-infrastructure branch `wizelens-store-proofs`). The tokens come from each portal, so the value is set
+   when Brandon has them.
 5. **Registry proof.** `site/public/.well-known/mcp-registry-auth` holds `v=MCPv1; k=ed25519; p=<public key>`. The
    private key is the `MCP_REGISTRY_KEY` secret of `wizelens-plugins` only.
 
@@ -88,17 +92,22 @@ password sign-in (reviewers cannot use magic links).
 
 ## Phase B — `wizelens-plugins`
 
+Built at `G:/code/@wizeworks/wizelens-plugins`. Checked locally with `claude plugin validate` (passes). Not yet run:
+`agy plugin validate --strict` (no `agy` on this machine), `gemini extensions validate`, and `mcp-publisher
+validate` (running downloaded tools was not allowed in the session that built it); `registry/server.json` was checked
+against the registry's published schema by hand instead.
+
 ```
 wizelens.json                 the one source: name, copy, URLs, scopes, icon
 gemini-extension.json  GEMINI.md          Gemini CLI (root, as the gallery crawler wants)
-.cursor-plugin/plugin.json  mcp.json  assets/logo.png        Cursor / Grok Build
+.antigravity-plugin/plugin.json  mcp_config.json (serverUrl)  Antigravity
+.cursor-plugin/plugin.json  mcp.json  assets/logo.svg        Cursor / Grok Build
 .claude-plugin/marketplace.json                              Claude Code marketplace "wizelens"
 plugins/wizelens/.claude-plugin/plugin.json  .mcp.json  skills/  Claude Code plugin
 openai/plugin.json  openai/mcp.json  openai/assets/          ChatGPT + Codex ZIP
 registry/server.json                                         official MCP Registry
-docker/server.yaml  docker/tools.json  docker/readme.md      Docker MCP Catalog
-goose/server.json  cline/llms-install.md                     Goose, Cline
-microsoft/                                                   M365 app package (phase G)
+goose/entry.json  llms-install.md                           Goose, Cline
+listings/                                                    the words for each store's form
 scripts/build.mjs  scripts/check.mjs                         generate, then check every limit
 .github/workflows/publish.yml                                registry publish on a tag
 ```
@@ -140,11 +149,16 @@ Privacy policy: one added line, that what a connected AI app reads goes to that 
 
 ## Phase E — Publish (after Brandon's yes)
 
-1. Release phase A (cloud and site), then check it live: tool list shows titles, metadata advertises CIMD.
-2. Create `wizeworksllc/wizelens-plugins` (public, MIT), topic `gemini-cli-extension`.
-3. Publish `com.wizelens/mcp` to the official registry.
-4. Pull requests and issues: Docker MCP Catalog, Goose, awesome-remote-mcp-servers, Cline. Forms: Kiro, mcp.so (free),
-   MCP Market (free), Glama (claim), cursor.directory.
+1. Merge and release the wize-infrastructure Caddy change, then phase A (cloud and site). Check live: tools list
+   shows titles and hints, the authorization server metadata says `client_id_metadata_document_supported: true`.
+2. Create `wizeworksllc/wizelens-plugins` (public, MIT), topics `gemini-cli-extension`, `mcp`, `wizelens`; push.
+3. Make the registry key: an Ed25519 pair. The public half goes in `site/public/.well-known/mcp-registry-auth`
+   (`v=MCPv1; k=ed25519; p=<base64>`; nginx already serves it as text), the private half only into the
+   `MCP_REGISTRY_KEY` secret of `wizelens-plugins`. Release the site, then tag `v1.0.0`: `publish.yml` publishes
+   `com.wizelens/mcp` and attaches the ChatGPT ZIP to the release.
+4. Pull requests and issues: Docker MCP Catalog (run its `task remote-wizard`, which writes the YAML), Goose,
+   awesome-remote-mcp-servers, Cline. Forms: Kiro, mcp.so (free), MCP Market (free), Glama (claim), cursor.directory,
+   Antigravity partner intake.
 5. Email partnerships@github.com for github.com/mcp.
 
 ## Phase F — Submissions that need a person
@@ -155,6 +169,7 @@ Privacy policy: one added line, that what a connected AI app reads goes to that 
 | Claude | On a paid plan as Owner: claude.ai/directory/manage → Submit new → MCP connector, then Plugin bundle (connect GitHub) | Copy, use cases, icon, repo |
 | Google | Send the access request; then Connected Console | Copy, prompts, icon, verification file |
 | Cursor | cursor.com/marketplace/publish (signed in) | Repo, logo |
+| Antigravity | Partner intake form (a person's Google account) | Repo, `agy plugin validate --strict` |
 
 ## Phase G — Microsoft (later)
 

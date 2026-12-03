@@ -72,7 +72,7 @@ export interface CloudOptions extends BillingOptions {
   fetch?: typeof fetch;
   sendMail?: (mail: Mail) => Promise<void>;
   /** For tests: how a client's metadata document (CIMD) is fetched. Default: a public-address-only fetch. */
-  fetchClientMetadata?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  fetchClientMetadata?: (input: Parameters<typeof fetch>[0], init?: RequestInit) => Promise<Response>;
   /** For tests: false keeps background jobs off, so a test runs them itself. Default true. */
   jobs?: boolean;
 }

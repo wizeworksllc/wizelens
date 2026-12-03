@@ -10,7 +10,7 @@ const DOCUMENT = { client_id: CLIENT_ID, client_name: "VS Code", redirect_uris: 
 
 /** Answers only the one metadata address, as the real fetch answers only public HTTPS addresses. */
 const fetched: string[] = [];
-const fetchClientMetadata = async (input: RequestInfo | URL) => {
+const fetchClientMetadata = async (input: Parameters<typeof fetch>[0]) => {
   const url = String(input instanceof Request ? input.url : input);
   fetched.push(url);
   return url === CLIENT_ID ? Response.json(DOCUMENT, { headers: { "Cache-Control": "max-age=300" } }) : new Response("no", { status: 404 });

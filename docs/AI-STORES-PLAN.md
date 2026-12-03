@@ -57,8 +57,8 @@ Ranked by the people each one reaches. "Path" is how WizeLens gets in.
 | 8b | **Gemini CLI** (still served for Code Assist Standard/Enterprise) | Public repo; gallery listing path unverified | Public repo |
 | 9 | **Kiro** | kiro.dev/registry/submit | Public repo |
 | 10 | **Docker MCP Catalog** | Pull request to docker/mcp-registry | None |
-| 11 | **Cline** | Issue on cline/mcp-marketplace | Slow queue |
-| 12 | **Goose** | Pull request to aaif-goose/goose `servers.json` | None |
+| 11 | **Cline** | Issue on cline/mcp-marketplace; its form requires a confirmed install in Cline first | Slow queue |
+| 12 | **Goose** | Nothing to send: Goose stopped taking `servers.json` entries (2026-09-08, aaif-goose/goose#11923) and reads the official MCP Registry | Registry |
 | 13 | **Glama, mcp.so, MCP Market, awesome-remote-mcp-servers** | Registry sync, forms, pull request | None |
 | 14 | **Devin Desktop (Windsurf), Perplexity, Mistral Le Chat** | Registry; email for the curated lists | Curated |
 
@@ -156,8 +156,9 @@ Privacy policy: one added line, that what a connected AI app reads goes to that 
    (`v=MCPv1; k=ed25519; p=<base64>`; nginx already serves it as text), the private half only into the
    `MCP_REGISTRY_KEY` secret of `wizelens-plugins`. Release the site, then tag `v1.0.0`: `publish.yml` publishes
    `com.wizelens/mcp` and attaches the ChatGPT ZIP to the release.
-4. Pull requests and issues: Docker MCP Catalog (run its `task remote-wizard`, which writes the YAML), Goose,
-   awesome-remote-mcp-servers, Cline. Forms: Kiro, mcp.so (free), MCP Market (free), Glama (claim), cursor.directory,
+4. Pull requests and issues: Docker MCP Catalog (docker/mcp-registry#8173, opened 2026-12-03),
+   awesome-remote-mcp-servers (jaw9c/awesome-remote-mcp-servers#3308, opened 2026-12-03), Cline (after a real install
+   in Cline). Forms: Kiro, mcp.so (free), MCP Market (free), Glama (claim), cursor.directory,
    Antigravity partner intake.
 5. Email partnerships@github.com for github.com/mcp.
 

@@ -56,7 +56,7 @@ export function projectsSource(m: McpProjects): Source {
 /** list_projects: the projects this key reads, for the `project` argument. */
 export function registerProjectTools(server: McpServer, m: McpProjects): void {
   const description = "List the projects this key can read. Pass one's id or name as `project` to the other tools.";
-  server.registerTool("list_projects", { description, inputSchema: {}, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("list_projects", { title: "List projects", description, inputSchema: {}, annotations: READ_ONLY }, async (args) => {
     m.audit(auditLine(m.service, "list_projects", args));
     return json(m.projects.map((p) => ({ id: p.id, name: p.name })));
   });

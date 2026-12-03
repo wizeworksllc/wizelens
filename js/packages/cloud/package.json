@@ -48,6 +48,7 @@
     "email:preview": "node dist/mail/preview.js"
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.10",
     "@better-auth/oauth-provider": "1.7.10",
     "@better-auth/passkey": "1.7.10",
     "@better-auth/scim": "1.7.10",

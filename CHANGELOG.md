@@ -2,6 +2,22 @@
 
 All notable changes to WizeLens. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Cloud: MCP clients can sign in with a Client ID Metadata Document.** VS Code and ChatGPT name themselves by an
+  HTTPS address and try that before registering, and the 2026-07-28 MCP spec deprecates registration in its favour.
+  The authorization server now says `client_id_metadata_document_supported: true`. Dynamic registration stays on.
+- **Cloud: `WIZELENS_CLOUD_STORE_PROOFS`.** The files ChatGPT, Gemini, and Glama fetch from `/.well-known/` to prove
+  the MCP address is yours (`openai-apps-challenge`, `google-connected-apps`, `glama.json`), served exactly, never
+  redirected.
+- **MCP: every tool has a title and all four hints, and the server has a title, website, and icon.** Each tool says
+  `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`, as the Claude and
+  ChatGPT directories check. Node, the hub, the cloud, and .NET answer alike.
+- **Site: "Add it to your AI tool."** One-click installs for VS Code, Cursor, Kiro, and Goose, and the one command or
+  setting for Claude, ChatGPT, Codex, Gemini CLI, and Claude Code, on `/ai/` and in the AI access docs.
+
 ## [1.0.0-rc.2] — A lighter React hook, and the full list of removed names
 
 ### Fixed

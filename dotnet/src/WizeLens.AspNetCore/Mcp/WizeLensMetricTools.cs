@@ -11,14 +11,14 @@ namespace WizeLens.Mcp;
 [McpServerToolType]
 internal sealed class WizeLensMetricTools(MetricStore metrics, ILogger<WizeLensMetricTools> logger)
 {
-    [McpServerTool(Name = "list_metrics", ReadOnly = true), Description("List the app's metrics (.NET runtime, ASP.NET Core, HttpClient, custom meters) with the newest value of each.")]
+    [McpServerTool(Name = "list_metrics", Title = "List metrics", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List the app's metrics (.NET runtime, ASP.NET Core, HttpClient, custom meters) with the newest value of each.")]
     public string ListMetrics([Description("Only metrics whose name contains this text.")] string? q = null)
     {
         Audit("list_metrics", new { q });
         return Json(MetricSummary.List(metrics.Since(null), q));
     }
 
-    [McpServerTool(Name = "get_metric", ReadOnly = true), Description("Get one metric per series: newest, min, max, and average; histograms give count, average, and p95.")]
+    [McpServerTool(Name = "get_metric", Title = "Get metric", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Get one metric per series: newest, min, max, and average; histograms give count, average, and p95.")]
     public string GetMetric([Description("The metric name, for example http.server.request.duration.")] string name)
     {
         Audit("get_metric", new { name });

@@ -33,6 +33,23 @@ describe("MCP", () => {
     const body = await rpc<{ result: { tools: { name: string }[] } }>(1, "tools/list", {});
     expect(body.result.tools.map((t) => t.name).sort()).toEqual(["find_n_plus_one", "find_security_issues", "find_slow_queries", "get_errors", "get_metric", "get_overview", "get_page", "get_timeseries", "get_trace", "group_requests", "list_metrics", "list_problems", "list_tags", "list_traces", "search", "search_fields"]);
   });
+
+  // Claude's directory wants a title; ChatGPT's wants every hint as an explicit boolean.
+  it("gives every tool a title and all four hints, as the AI stores check", async () => {
+    const body = await rpc<{ result: { tools: { name: string; title?: string; annotations?: Record<string, unknown> }[] } }>(1, "tools/list", {});
+    for (const t of body.result.tools) {
+      expect(t.title, t.name).toMatch(/^[A-Z]/);
+      expect(t.annotations, t.name).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+    }
+  });
+
+  it("names itself with a title, a website, and an icon", async () => {
+    const init = { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } };
+    const body = await rpc<{ result: { serverInfo: { title?: string; websiteUrl?: string; icons?: { src: string }[] } } }>(1, "initialize", init);
+    expect(body.result.serverInfo.title).toBe("WizeLens");
+    expect(body.result.serverInfo.websiteUrl).toBe("https://wizelens.com/ai/");
+    expect(body.result.serverInfo.icons?.every((i) => i.src.startsWith("https://"))).toBe(true);
+  });
 });
 
 describe("MCP security", () => {

@@ -2,6 +2,7 @@ import { availableParallelism } from "node:os";
 import { DEFAULT_REDACT_KEYS, FACT_N_PLUS_ONE, FACT_SLOW_QUERY_MS } from "@wizeworks/lens-core/internal";
 import { type BillingConfig, type BillingOptions, resolveBilling } from "./billing/options.js";
 import type { Mail } from "./mail/mailer.js";
+import type { StoreProofs } from "./routes/store-proofs.js";
 
 export type SignupMode = "open" | "invite";
 
@@ -58,6 +59,8 @@ export interface CloudOptions extends BillingOptions {
   ssoOrigins?: string[];
   /** DNS servers for the single sign-on domain proof (TXT records), when the domain is on private DNS. Default: the system's. */
   dnsServers?: string[];
+  /** Files AI stores fetch from /.well-known/ to prove we own the address (routes/store-proofs.ts). */
+  storeProofs?: StoreProofs;
   redactKeys?: string[];
   /** A database call this slow or slower counts as slow, in ms. Default 100. Projects can set their own. */
   slowQueryMs?: number;
@@ -68,11 +71,13 @@ export interface CloudOptions extends BillingOptions {
   now?: () => number;
   fetch?: typeof fetch;
   sendMail?: (mail: Mail) => Promise<void>;
+  /** For tests: how a client's metadata document (CIMD) is fetched. Default: a public-address-only fetch. */
+  fetchClientMetadata?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   /** For tests: false keeps background jobs off, so a test runs them itself. Default true. */
   jobs?: boolean;
 }
 
-type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers";
+type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs";
 export type CloudConfig = Required<Omit<CloudOptions, Optional>> & Pick<CloudOptions, Optional> & { secureCookies: boolean; billing: BillingConfig };
 
 /** Mail links must use the public address: a link built from the request's Host header could point anywhere. */
@@ -126,11 +131,13 @@ export function resolveConfig(o: CloudOptions = {}): CloudConfig {
     mailReplyTo: o.mailReplyTo,
     trustProxy: o.trustProxy ?? false,
     sendMail: o.sendMail,
+    fetchClientMetadata: o.fetchClientMetadata,
     jobs: o.jobs ?? true,
     authSecret: o.authSecret,
     setupToken: o.setupToken,
     checkPwnedPasswords: o.checkPwnedPasswords,
     ssoOrigins: ssoOriginsOf(o.ssoOrigins ?? []),
+    storeProofs: o.storeProofs,
     redactKeys: o.redactKeys ?? [...DEFAULT_REDACT_KEYS],
     slowQueryMs: o.slowQueryMs ?? FACT_SLOW_QUERY_MS,
     nPlusOneThreshold: o.nPlusOneThreshold ?? FACT_N_PLUS_ONE,

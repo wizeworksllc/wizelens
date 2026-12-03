@@ -54,6 +54,7 @@ export async function wireAuth(db: Db, config: CloudConfig, mailer: Mailer, stri
         retentionDays: config.retentionDays,
         billingOn: config.billing.on,
         stripe,
+        fetchClientMetadata: config.fetchClientMetadata,
       };
       return createAuth(deps);
     },

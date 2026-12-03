@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { envSwitch } from "@wizeworks/lens-core/internal";
 import type { CloudOptions, SignupMode } from "./config.js";
+import { storeProofsOf } from "./routes/store-proofs.js";
 
 export const USAGE = `wizelens-cloud: the WizeLens service for many teams.
 
@@ -62,6 +63,10 @@ Usage: wizelens-cloud [options]
                             Webhook URL: <public-url>/_wizelens/api/auth/stripe/webhook
   --stripe-prices <json>    Price and meter ids, as stripe-setup        (WIZELENS_CLOUD_STRIPE_PRICES)
                             prints them.
+  WIZELENS_CLOUD_STORE_PROOFS  Files AI stores fetch to prove the address is
+                            ours, served at /.well-known/<name>: a JSON
+                            object of openai-apps-challenge,
+                            google-connected-apps, glama.json to body.
   --help                   Show this help.
 `;
 
@@ -136,6 +141,7 @@ export function optionsFromArgs(argv: string[], env: NodeJS.ProcessEnv): CloudOp
     checkPwnedPasswords: pwnedOf(a, env),
     ssoOrigins: list(text(a["sso-origins"], env.WIZELENS_CLOUD_SSO_ORIGINS)),
     dnsServers: list(text(a["dns-servers"], env.WIZELENS_CLOUD_DNS_SERVERS)),
+    storeProofs: storeProofsOf(env.WIZELENS_CLOUD_STORE_PROOFS),
     stripeSecretKey: text(a["stripe-secret-key"], env.WIZELENS_CLOUD_STRIPE_SECRET_KEY),
     stripeWebhookSecret: text(a["stripe-webhook-secret"], env.WIZELENS_CLOUD_STRIPE_WEBHOOK_SECRET),
     stripePrices: text(a["stripe-prices"], env.WIZELENS_CLOUD_STRIPE_PRICES),

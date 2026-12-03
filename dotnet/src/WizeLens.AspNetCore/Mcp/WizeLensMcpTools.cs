@@ -18,7 +18,7 @@ internal sealed class WizeLensMcpTools(TraceStore store, WizeLensOptions options
 {
     private const string RangeHelp = "How far back: 15m, 1h, 6h, 24h (default), 7d, 30d.";
 
-    [McpServerTool(Name = "list_traces", ReadOnly = true), Description("List request traces, newest first.")]
+    [McpServerTool(Name = "list_traces", Title = "List traces", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List request traces, newest first.")]
     public string ListTraces(
         [Description("Maximum number of traces to return.")] int limit = 20,
         [Description("Only traces at least this long, in milliseconds.")] double? minDurationMs = null,
@@ -48,7 +48,7 @@ internal sealed class WizeLensMcpTools(TraceStore store, WizeLensOptions options
     private IEnumerable<Trace>? InRange(string? range) =>
         WizeLensSearchTools.WindowOf(range) is { } w ? store.All().Where(t => t.StartMs >= w.From && t.StartMs < w.To) : null;
 
-    [McpServerTool(Name = "get_trace", ReadOnly = true), Description("Get one trace with all spans and logs. With federate=true it includes spans from downstream services.")]
+    [McpServerTool(Name = "get_trace", Title = "Get trace", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Get one trace with all spans and logs. With federate=true it includes spans from downstream services.")]
     public async Task<string> GetTrace(
         TraceFederation federation,
         [Description("The 32-character hex trace id.")] string traceId,
@@ -60,7 +60,7 @@ internal sealed class WizeLensMcpTools(TraceStore store, WizeLensOptions options
         return trace is null ? Json(new { error = $"Trace {traceId} not found." }) : Json(trace);
     }
 
-    [McpServerTool(Name = "find_slow_queries", ReadOnly = true), Description("Find database queries at or above a duration threshold, slowest first.")]
+    [McpServerTool(Name = "find_slow_queries", Title = "Find slow queries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Find database queries at or above a duration threshold, slowest first.")]
     public string FindSlowQueries(
         [Description("Threshold in milliseconds. Default is the app's SlowQueryMs setting.")] double? thresholdMs = null,
         [Description("Maximum number of results.")] int limit = 20,
@@ -75,7 +75,7 @@ internal sealed class WizeLensMcpTools(TraceStore store, WizeLensOptions options
             .Take(Math.Clamp(limit, 1, 500)));
     }
 
-    [McpServerTool(Name = "find_n_plus_one", ReadOnly = true), Description("Find N+1 patterns: the same query or the same HTTP call repeated many times in one trace.")]
+    [McpServerTool(Name = "find_n_plus_one", Title = "Find N+1 queries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Find N+1 patterns: the same query or the same HTTP call repeated many times in one trace.")]
     public string FindNPlusOne([Description("Minimum repeats. Default is the app's NPlusOneThreshold setting.")] int? minRepeats = null)
     {
         Audit("find_n_plus_one", new { minRepeats });
@@ -85,7 +85,7 @@ internal sealed class WizeLensMcpTools(TraceStore store, WizeLensOptions options
             .Select(n => new { n.TraceId, n.Kind, n.Shape, n.Count, n.TotalMs }));
     }
 
-    [McpServerTool(Name = "get_errors", ReadOnly = true), Description("List recent errors and exceptions, newest first.")]
+    [McpServerTool(Name = "get_errors", Title = "Get errors", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List recent errors and exceptions, newest first.")]
     public string GetErrors([Description("Maximum number of results.")] int limit = 20, [Description(RangeHelp)] string? range = null)
     {
         Audit("get_errors", new { limit, range });

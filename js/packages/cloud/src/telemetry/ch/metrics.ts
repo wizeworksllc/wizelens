@@ -58,16 +58,40 @@ async function writeOnce(ch: ChClient, owner: Owner, env: string, points: readon
   await ch.insert("metric_series_t", seriesRows);
 }
 
-/** Metric writes one at a time: each reads the series state it then advances. */
+/** Points by service: a series key holds its service, so two services never share a series. */
+function byService(points: readonly MetricPoint[]): Map<string, MetricPoint[]> {
+  const out = new Map<string, MetricPoint[]>();
+  for (const p of points) {
+    const list = out.get(p.service);
+    if (list) list.push(p);
+    else out.set(p.service, [p]);
+  }
+  return out;
+}
+
+/** Metric writes one at a time per project, environment, and service (each reads the series state it advances); lanes run side by side. */
 export class MetricWriter {
-  private chain: Promise<void> = Promise.resolve();
+  private readonly lanes = new Map<string, Promise<void>>();
 
   constructor(private readonly ch: ChClient) {}
 
   write(project: Owner, env: string, points: readonly MetricPoint[], now: number, retentionMs: number): Promise<void> {
     if (!points.length) return Promise.resolve();
-    const run = this.chain.then(() => writeOnce(this.ch, project, env, points, now, retentionMs));
-    this.chain = run.catch(() => undefined);
+    const runs = [...byService(points)].map(([service, mine]) => this.#inLane(`${project.id}\u0000${env}\u0000${service}`, () => writeOnce(this.ch, project, env, mine, now, retentionMs)));
+    return Promise.all(runs).then(() => undefined);
+  }
+
+  /** How many lanes have a write waiting or running. */
+  get busyLanes(): number {
+    return this.lanes.size;
+  }
+
+  #inLane(key: string, work: () => Promise<void>): Promise<void> {
+    const run = (this.lanes.get(key) ?? Promise.resolve()).then(work);
+    const tail = run.catch(() => undefined);
+    this.lanes.set(key, tail);
+    // The last write of a lane removes it, so the map holds only busy lanes.
+    void tail.then(() => this.lanes.get(key) === tail && this.lanes.delete(key));
     return run;
   }
 }

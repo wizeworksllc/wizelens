@@ -31,14 +31,39 @@ Decisions (2026-12-03):
 
 | Phase | What | Who | State |
 |---|---|---|---|
-| A | Server: tool titles and hints, server icon, CIMD, verification files | Claude | Done (branch `feat/ai-stores`) |
-| B | `wizelens-plugins`: every package, generated and checked | Claude | Done (local, not pushed) |
-| C | Listing copy, test cases, icons | Claude | Done; screenshots and demo video wait for the reviewer account |
-| D | Site and docs: one-click installs for every client | Claude | Done (branch `feat/ai-stores`) |
-| E | Release A–D, publish the repository and the registry entry | Claude, after Brandon's yes | Waiting |
-| F | Store submissions that need a person's account | Brandon, Claude prepares | Waiting |
+| A | Server: tool titles and hints, server icon, CIMD, verification files | Claude | Live (PR #151, 2026-12-03) |
+| B | `wizelens-plugins`: every package, generated and checked | Claude | Public: github.com/wizeworksllc/wizelens-plugins |
+| C | Listing copy, test cases, icons | Claude | Done; demo org "WizeLens Demo" holds sample data for reviewer@wizelens.com (Viewer) |
+| D | Site and docs: one-click installs for every client | Claude | Live (PR #151) |
+| E | Release A–D, publish the repository and the registry entry | Claude | Live: registry `com.wizelens/mcp` 1.0.0, release v1.0.0 with the ChatGPT ZIP |
+| F | Store submissions that need a person's account | Brandon, Claude | In progress, see the log below |
 | G | Microsoft 365 Copilot and Copilot Studio | Brandon (accounts), Claude | Later |
 | H | MCP 2026-07-28 (stateless) and a server card | Claude | Later |
+
+### Submission log
+
+| Store | State (2026-12-03) | Next |
+|---|---|---|
+| Official MCP Registry | Live as `com.wizelens/mcp` 1.0.0 (publish workflow, tag `v1.0.0`) | Tag a new version when `wizelens.json` changes |
+| Kiro registry | Submitted | Wait for review |
+| Antigravity partner intake | Submitted | Wait for review |
+| Google Connected Apps | Waitlist form sent as brandon@wize.works (category Productivity) | Google answers by email in about 2 business days |
+| Docker MCP catalog | PR docker/mcp-registry#8173 | Answer review comments |
+| awesome-remote-mcp-servers | PR jaw9c/awesome-remote-mcp-servers#3308 | Wait for merge |
+| Goose | Nothing to send: Goose reads the official registry | — |
+| ChatGPT | ZIP ready | Brandon verifies the OpenAI org as a business, renames it WizeWorks LLC; then upload and domain token |
+| Claude directory | Ready | Submit the connector and the plugin repo |
+| Cursor, grok-build.directory, Glama | Ready | Brandon signs in with GitHub |
+| mcp.so, MCP Market | Skipped: paid-only listings ($39, $29) | — |
+| Cline | Waits | Test a real install in Cline first |
+
+### Follow-ups from Google's Connected Apps policy
+
+- The server instructions tell the model to call `list_projects` first. The policy forbids an app that "references other
+  tools" or sets rules for them. Move that hint into the `project` argument's description, and drop it from the instructions.
+- The policy wants user help that says how a person manages and deletes their data, apart from the privacy policy.
+  Add a docs page (Account → delete data, project deletion, retention) and link it from every listing.
+- The demo org keeps data for 14 days; a review can take longer. Refresh its sample data before each review round.
 
 ## The channels
 

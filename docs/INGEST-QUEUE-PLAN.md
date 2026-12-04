@@ -90,10 +90,12 @@ WizeLens gets its own NATS, in the `wizelens` namespace. It does not share sparx
 - The self-hosted hub (`lens-hub`) keeps its SQLite write path. It serves one team on one machine.
 - Changing how settle works. It already runs off the request; phase 4 only moves it to the worker role.
 
-## Decisions needed
+## Decisions (all made 2026-12-04)
 
 1. ~~Queue tool~~ **Decided 2026-12-04: NATS JetStream, WizeLens's own server** (see "Where the queue runs").
    Postgres would put MBs/s of JSON through the shared Azure server that every product uses. ClickHouse has no ack,
    so redelivery and ordering would be hand-built.
-2. Self-hosted cloud installs: keep the memory driver as the default (recommended), or require NATS.
-3. Order: phases 1 and 2 first (recommended: they would have kept today's incident small), or the queue first.
+2. **Decided 2026-12-04: self-hosted cloud installs default to the memory driver.** NATS is opt-in by setting
+   `WIZELENS_CLOUD_QUEUE_URL`. A small install gets 202 + back-pressure without running another server.
+3. **Decided 2026-12-04: phases 1 and 2 first, then the queue.** They would have kept today's incident small, and
+   each ships alone.

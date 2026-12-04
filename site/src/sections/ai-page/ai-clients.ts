@@ -1,5 +1,4 @@
-// One-click installs and one-line setups for every AI client, from content/docs/ai-access.md (keep the two the same).
-// The link formats are each client's own, read on its docs on 2026-12-03 (docs/AI-STORES-PLAN.md).
+// Install links per AI client; keep in step with content/docs/ai-access.md.
 
 export const MCP_URL = "https://mcp.wizelens.com";
 export const PLUGINS_REPO = "wizeworksllc/wizelens-plugins";

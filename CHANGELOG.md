@@ -6,6 +6,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud dashboard: the organization in the picker is always the one the numbers come from.** With two
+  organizations, a saved or linked organization and project could disagree: the picker named one, and the page read
+  the other, so it showed zeros. They are now made to agree after every change (a new project brings its
+  organization, a new organization its projects), and a new organization clears an environment kept from the old one.
 - **MCP: each tool's title is in its annotations too.** Claude's directory reads `annotations.title` and flagged all
   18 tools as untitled; the title stays on the tool as well.
 - **MCP: no tool description or server instruction names another tool.** Claude's directory and Google's Connected

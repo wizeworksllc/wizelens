@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { PACKAGES_PATH, SOURCEMAPS_PATH } from "@wizeworks/lens-core/internal";
-import { otlpSignalOf } from "@wizeworks/lens-hub/internal";
+import { otlpSignalOf, RetryLater } from "@wizeworks/lens-hub/internal";
 import { resolveUiDir, serveUi } from "@wizeworks/lens-node/internal";
 import type { CloudApp, Ctx } from "./app.js";
 import type { WizeAuth } from "./auth/auth.js";
@@ -18,6 +18,7 @@ import { openDb } from "./db/db.js";
 import { migrate } from "./db/migrate.js";
 import { HttpError, sendJson } from "./http/http.js";
 import { RateLimiter } from "./http/limiter.js";
+import { IngestGate } from "./http/shed.js";
 import { Router } from "./http/router.js";
 import { startJobs } from "./jobs.js";
 import { createMailer } from "./mail/mailer.js";
@@ -54,6 +55,8 @@ interface Parts {
   app: CloudApp;
   router: Router<Ctx>;
   ingest: RateLimiter;
+  /** Ingest calls in progress, capped (see http/shed.ts). */
+  gate: IngestGate;
   /** Browser keys: per visitor, on top of the per-key cap. */
   visitor: RateLimiter;
   uiDir: string | null;
@@ -66,7 +69,7 @@ const needsClientHeader = (req: IncomingMessage, sub: string) =>
 
 async function routeBase(p: Parts, ctx: Ctx, sub: string): Promise<void> {
   const { req, res } = ctx;
-  if (sub === "api/ingest" && req.method === "POST") return ingestBatch(ctx, p.ingest);
+  if (sub === "api/ingest" && req.method === "POST") return ingestBatch(ctx, p.ingest, p.gate);
   // Pages on a key's sites post with a public browser key, from another origin.
   const browserKey = browserKeyOf(sub);
   if (browserKey) return ingestBrowser(ctx, browserKey, { key: p.ingest, visitor: p.visitor });
@@ -97,13 +100,14 @@ async function route(p: Parts, req: IncomingMessage, res: ServerResponse): Promi
   if (path.startsWith("/.well-known/") && (await serveOAuthMetadata(p.app, req, res, path))) return;
   if (path.startsWith("/.well-known/") && serveStoreProof(p.app.config.storeProofs, req, res, path)) return;
   const signal = otlpSignalOf(path);
-  if (signal && req.method === "POST") return ingestOtlp(ctx, signal, p.ingest);
+  if (signal && req.method === "POST") return ingestOtlp(ctx, signal, p.ingest, p.gate);
   if (path.startsWith(`${BASE}/`)) return routeBase(p, ctx, path.slice(BASE.length + 1));
   sendJson(res, 404, { error: "Not found." });
 }
 
 function onError(err: unknown, res: ServerResponse): void {
   if (res.headersSent) return void res.end();
+  if (err instanceof RetryLater) return sendJson(res, 503, { error: err.message }, { "Retry-After": String(err.afterS) });
   if (err instanceof HttpError) return sendJson(res, err.status, { ...err.extra, error: err.message });
   console.error("[wizelens-cloud]", err);
   sendJson(res, 500, { error: "Something went wrong on the server." });
@@ -152,7 +156,7 @@ export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
   };
   const ready = (url: string) => ((listenUrl = url), (auth = wiring.start(url)), (handler = authHandler(auth, config.trustProxy)));
   if (config.publicUrl) ready(config.publicUrl);
-  const parts: Parts = { app, router: allRoutes(), ingest: new RateLimiter(config.ingestPerMinute, 60_000, config.now), visitor: new RateLimiter(VISITOR_PER_MINUTE, 60_000, config.now), uiDir: resolveUiDir(config.uiDir), auth: () => handler! };
+  const parts: Parts = { app, router: allRoutes(), ingest: new RateLimiter(config.ingestPerMinute, 60_000, config.now), visitor: new RateLimiter(VISITOR_PER_MINUTE, 60_000, config.now), gate: new IngestGate(), uiDir: resolveUiDir(config.uiDir), auth: () => handler! };
   const server = createServer((req, res) => void route(parts, req, res).catch((err: unknown) => onError(err, res)));
   const stopJobs = config.jobs ? startJobs(app) : () => {};
   return {

@@ -4,6 +4,7 @@ import { ATTR_DDL, ATTR_VIEWS } from "./schema-attrs.js";
 import { FACT_ALTERS, FACT_DDL } from "./schema-facts.js";
 import { RAW_ALTERS, RAW_TABLES, TRACE_INDEXED } from "./schema-raw.js";
 import { ROLLUP_DDL, TRACE_HOURS_SELECT, TRACE_HOURS_VIEW } from "./schema-rollups.js";
+import { SEEN_DDL } from "./seen.js";
 
 const TABLES = [...RAW_TABLES, ...FACT_DDL, ...ROLLUP_DDL, ...ATTR_DDL].map((s) => /^CREATE TABLE IF NOT EXISTS (\w+)/.exec(s)?.[1]).filter((t): t is string => !!t);
 
@@ -23,7 +24,8 @@ export const ORG_TABLES: readonly string[] = PROJECT_TABLES.filter((t) => t !== 
 const ORG_COLUMNS = ORG_TABLES.map((t) => `ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS org_id LowCardinality(String) DEFAULT ''`);
 
 const isView = (sql: string) => sql.trimStart().startsWith("CREATE OR REPLACE VIEW");
-const DDL = [...RAW_TABLES, ...RAW_ALTERS, ...FACT_DDL, ...FACT_ALTERS, ...ROLLUP_DDL, ...ATTR_DDL];
+// ingest_seen is not a project table: its rows name no organization and expire in two days.
+const DDL = [...RAW_TABLES, ...RAW_ALTERS, ...FACT_DDL, ...FACT_ALTERS, ...ROLLUP_DDL, ...ATTR_DDL, SEEN_DDL];
 
 /** Every statement, in order: tables and their changes, then the views, which read columns the changes add. A change to a shipped table needs an ALTER, never an edit to its CREATE. */
 export const CH_SCHEMA: readonly string[] = [...DDL.filter((s) => !isView(s)), ...ORG_COLUMNS, TRACE_HOURS_VIEW, ...ATTR_VIEWS, ...DDL.filter(isView), ...NO_STATISTICS, ...DEDUPLICATED];

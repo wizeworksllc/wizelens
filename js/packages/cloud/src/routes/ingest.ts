@@ -6,6 +6,8 @@ import { bearerOf, fail, sendJson } from "../http/http.js";
 import type { RateLimiter } from "../http/limiter.js";
 import { type ApiKey, type IngestScope, keyAllows, keyByToken } from "../repo/projects.js";
 import { writeService } from "../repo/trace-write.js";
+import { batchIdOf, type IngestGate, senderGone, shedIfBehind } from "../http/shed.js";
+import type { WriteOptions } from "../telemetry/store.js";
 import { handleOtlp, type HubWrite, type OtlpSignal, parseIngest, parseJson, readBody } from "@wizeworks/lens-hub/internal";
 
 export type IngestKey = ApiKey & { orgId: string };
@@ -47,40 +49,52 @@ async function allowed(ctx: Ctx, key: IngestKey, w: HubWrite): Promise<HubWrite>
 }
 
 /** The service registry stays in Postgres; spans, logs, and metrics go to the telemetry store. Each write is counted for usage. */
-export const save = (ctx: Ctx, key: IngestKey) => async (raw: HubWrite) => {
+export const save = (ctx: Ctx, key: IngestKey, o: WriteOptions = {}) => async (raw: HubWrite) => {
+  if (o.signal?.aborted) return;
   const now = ctx.app.config.now();
   const projectId = key.projectIds[0]!;
   const w = await allowed(ctx, key, raw);
+  shedIfBehind(ctx.app.telemetry, projectId, w, now);
   await writeService(ctx.app.db, projectId, w, now);
-  await ctx.app.telemetry.write(projectId, w, now);
-  ctx.app.billing.usage.add(key.orgId, { spans: w.spans.length, logs: w.logs.length, points: w.metrics?.length ?? 0 });
+  await ctx.app.telemetry.write(projectId, w, now, o);
+  // A sender that hung up sends the batch again: it is counted then.
+  if (!o.signal?.aborted) ctx.app.billing.usage.add(key.orgId, { spans: w.spans.length, logs: w.logs.length, points: w.metrics?.length ?? 0 });
 };
 
 /** `POST api/ingest`: a WizeLens add-on batch. */
-export async function ingestBatch(ctx: Ctx, limiter: RateLimiter): Promise<void> {
+export async function ingestBatch(ctx: Ctx, limiter: RateLimiter, gate: IngestGate): Promise<void> {
   const key = await ingestKey(ctx, limiter);
   if (await overLimit(ctx, key.orgId)) return;
-  const body = counted(ctx.req);
-  let w: HubWrite | null;
-  try {
-    w = parseIngest(parseJson(await readBody(body.req)), ctx.app.config.redactKeys);
-  } catch {
-    return fail(400, "The body is not valid JSON.");
-  }
-  if (!w) fail(400, "sender.service is required.");
-  // Browser errors group by their original frame: add it with the project's uploaded maps before they are stored.
-  await annotateErrorFrames(w!.spans, ctx.app.maps(key.projectIds[0]!));
-  await save(ctx, key)(w!);
-  ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
-  ctx.res.writeHead(204).end();
+  await gate.run(async () => {
+    const body = counted(ctx.req);
+    const o = { signal: senderGone(ctx.res), batchId: batchIdOf(ctx.req) };
+    let w: HubWrite | null;
+    try {
+      w = parseIngest(parseJson(await readBody(body.req)), ctx.app.config.redactKeys);
+    } catch {
+      return fail(400, "The body is not valid JSON.");
+    }
+    if (!w) fail(400, "sender.service is required.");
+    // Browser errors group by their original frame: add it with the project's uploaded maps before they are stored.
+    await annotateErrorFrames(w!.spans, ctx.app.maps(key.projectIds[0]!));
+    await save(ctx, key, o)(w!);
+    if (!o.signal.aborted) ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
+    ctx.res.writeHead(204).end();
+  });
 }
 
 /** `POST /v1/traces`, `/v1/logs`, and `/v1/metrics`: OpenTelemetry apps and collectors. A key may be limited to some of them. */
-export async function ingestOtlp(ctx: Ctx, signal: OtlpSignal, limiter: RateLimiter): Promise<void> {
+export async function ingestOtlp(ctx: Ctx, signal: OtlpSignal, limiter: RateLimiter, gate: IngestGate): Promise<void> {
   const key = await ingestKey(ctx, limiter);
   if (!keyAllows(key, signal)) fail(403, `This ingest key may not send ${signal}.`);
   if (await overLimit(ctx, key.orgId)) return;
-  const body = counted(ctx.req);
-  await handleOtlp(signal, body.req, ctx.res, save(ctx, key), ctx.app.config.redactKeys);
-  if (ctx.res.statusCode === 200) ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
+  await gate.run(async () => {
+    const body = counted(ctx.req);
+    const gone = senderGone(ctx.res);
+    const id = batchIdOf(ctx.req);
+    // One export can hold several writes (one per resource): each gets its own id, the same on a resend.
+    let n = 0;
+    await handleOtlp(signal, body.req, ctx.res, (w) => save(ctx, key, { signal: gone, batchId: id && `${id}:${n++}` })(w), ctx.app.config.redactKeys);
+    if (ctx.res.statusCode === 200 && !gone.aborted) ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
+  });
 }

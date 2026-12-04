@@ -1,5 +1,5 @@
 // For WizeLens's own packages (the cloud) only: not a public API, and not covered by semver.
-export { handleOtlp, otlpSignalOf } from "./otlp/index.js";
+export { handleOtlp, otlpSignalOf, RetryLater } from "./otlp/index.js";
 export type { OtlpSignal } from "./otlp/index.js";
 export { parseIngest } from "./ingest.js";
 export { isProtobuf, MAX_BODY, parseJson, readBody } from "./body.js";

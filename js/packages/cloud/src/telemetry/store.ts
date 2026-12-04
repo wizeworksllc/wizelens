@@ -72,11 +72,19 @@ export interface SettleOptions {
   onSettled?: (projectId: string) => void;
 }
 
+/** What a write may carry: the sender's batch id (a resend is counted once), and a signal that aborts when the sender hung up. */
+export interface WriteOptions {
+  batchId?: string | null;
+  signal?: AbortSignal;
+}
+
 /** One telemetry backend. Postgres ("small mode") and ClickHouse ("scale mode") answer the same calls with the same results. */
 export interface TelemetryStore {
   readonly kind: "postgres" | "clickhouse";
   /** Spans, logs, trace bounds, and metric points of one batch. */
-  write(projectId: string, w: HubWrite, now: number): Promise<void>;
+  write(projectId: string, w: HubWrite, now: number, o?: WriteOptions): Promise<void>;
+  /** How long the oldest unfinished metric write of these services has waited, in ms. Absent where writes do not queue (Postgres). */
+  backlogMs?(projectId: string, env: string, services: readonly string[], now: number): number;
   /** Newest traces of the scope; a trace in several of its projects lists once, with every part. */
   traces(t: TraceQuery): Promise<Trace[]>;
   /** One trace's parts in the scope's projects. */

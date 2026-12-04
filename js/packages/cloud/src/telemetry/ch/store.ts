@@ -96,12 +96,14 @@ function chTelemetry(ch: ChClient, { settler, pool, rebuild }: ReturnType<typeof
   return {
     kind: "clickhouse",
     ...chReads((org) => readerClient(upkeep.reader, org), queue),
-    async write(projectId, w, now) {
+    async write(projectId, w, now, o = {}) {
+      if (o.signal?.aborted) return;
       const retentionMs = await retention.msOf(projectId);
       const project = { id: projectId, org: await orgs.one(projectId) };
       await writeRaw(ch, queue, project, w, now, { ms: retentionMs, logMs: await logRetention.msOf(projectId) });
-      await metrics.write(project, w.sender.environment ?? "", w.metrics ?? [], now, retentionMs);
+      await metrics.write(project, w.sender.environment ?? "", w.metrics ?? [], now, retentionMs, o);
     },
+    backlogMs: (projectId, env, services, now) => metrics.waitMs(projectId, env, services, now),
     lastTraceMs: () => lastTraceMs(ch, Date.now()),
     settle(now, o) {
       const run = settled.then(() => settleClickHouse(settler, now, o));

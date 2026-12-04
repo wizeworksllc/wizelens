@@ -9,7 +9,8 @@ The MCP address is **`https://mcp.wizelens.com`**. If you run the cloud yourself
 
 ### Connect Claude
 
-1. In Claude, open **Settings → Connectors → Add custom connector**, and enter `https://mcp.wizelens.com`.
+1. Open [WizeLens in Claude's connector directory](https://claude.ai/directory/wizelens) and click **Connect**. You can also
+   add it by hand: **Settings → Connectors → Add custom connector**, then `https://mcp.wizelens.com`.
 2. Claude opens WizeLens. Sign in as usual (password, passkey, or single sign-on).
 3. Pick the organization, then **all projects** (also ones made later) or **only the projects you tick**. Click **Allow**.
 
@@ -35,6 +36,8 @@ Then run `/mcp` in Claude Code and choose **wizelens** to sign in.
 | Kiro | [Add to Kiro](https://kiro.dev/launch/mcp/add?name=WizeLens&config=%7B%22url%22%3A%22https%3A%2F%2Fmcp.wizelens.com%22%7D) |
 | Goose | [Add to Goose](goose://extension?url=https%3A%2F%2Fmcp.wizelens.com&type=streamable_http&id=wizelens&name=WizeLens&description=Read-only%20access%20to%20your%20WizeLens%20traces%2C%20errors%2C%20slow%20queries%2C%20logs%2C%20metrics%2C%20and%20alerts.) |
 | Any other MCP client | Add `https://mcp.wizelens.com` as a remote HTTP server |
+
+WizeLens is also in the official MCP Registry as `com.wizelens/mcp`, and on [Glama](https://glama.ai/mcp/connectors/com.wizelens/mcp).
 
 Each one opens the WizeLens sign-in. WizeLens supports OAuth 2.1 with PKCE, Client ID Metadata Documents, and dynamic
 client registration, the way the MCP spec asks.

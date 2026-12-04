@@ -65,7 +65,7 @@ function registerTimeseries(server: McpServer, src: Source): void {
   };
   const description =
     "Exact request counts over time: requests, errors, error rate, average, and p95 duration per bucket, from WizeLens's own counts (not a sample). For every request, one service, or one endpoint, over a range or a custom from–to window. Good for traffic and error charts.";
-  server.registerTool("get_timeseries", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_timeseries", { title: "Get time series", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const params = paramsOf(args, { buckets: args.buckets ?? "24", ...(args.endpoint ? { endpoint: args.endpoint } : {}) });
     const models = await modelsOf(src, "get_timeseries", args, params);
     if (models.length === 1 && !models[0]!.project) return json(seriesOut(models[0]!.model));
@@ -83,7 +83,7 @@ function registerGroupRequests(server: McpServer, src: Source): void {
   };
   const description =
     "Requests grouped by endpoint: count, errors, error rate, average, and p95 duration of every endpoint of your APIs and web apps, from WizeLens's own counts (not a sample). Over a range or a custom from–to window; without `project` on a multi-project host, across every project.";
-  server.registerTool("group_requests", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("group_requests", { title: "Group requests", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const models = await modelsOf(src, "group_requests", args, paramsOf(args));
     const list = models.flatMap(({ project, model }) => model.endpoints.map((e) => ({ ...e, ...(project ? { project: project.name } : {}) })));
     const window = models[0] ? windowOut(models[0].model) : null;

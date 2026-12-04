@@ -50,7 +50,7 @@ function registerListMetrics(server: McpServer, src: Source, ranges: [TimeRange,
     q: z.string().optional().describe("Only metrics whose name has this text."),
   };
   const description = "List metrics (CPU, memory, GC, request rates, app metrics) with their newest values, and a runtime summary per service.";
-  server.registerTool("list_metrics", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("list_metrics", { title: "List metrics", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("list_metrics", args);
     const range = args.range ?? (ranges.includes("1h") ? "1h" : ranges[0]);
     return json(catalogOf(await data.metrics!(range, { service: args.service ?? "", q: args.q ?? "" })));
@@ -67,7 +67,7 @@ function registerGetMetric(server: McpServer, src: Source, ranges: [TimeRange, .
     stat: z.enum(["p50", "p95", "p99", "avg"]).optional().describe("Histograms: which value to show. Default p95."),
   };
   const description = "Get one metric over time: summary values and up to 12 points per line, formatted in its unit.";
-  server.registerTool("get_metric", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_metric", { title: "Get metric", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("get_metric", args);
     const range = args.range ?? (ranges.includes("1h") ? "1h" : ranges[0]);
     const params = { metric: args.name, service: args.service ?? "", group: args.group ?? "", stat: args.stat ?? "" };

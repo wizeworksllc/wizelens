@@ -23,7 +23,7 @@ function registerSearch(server: McpServer, src: Source): void {
     cursor: z.string().optional().describe("The `next` value of the last page, for the next page."),
   };
   const description = `Search requests, traces, spans, and logs, newest first. ${LANGUAGE}`;
-  server.registerTool("search", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("search", { title: "Search", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("search", args);
     const parsed = checkSearch(args.q);
     if (!parsed.ok) return { ...json({ error: parsed.error, start: parsed.start, end: parsed.end }), isError: true };
@@ -42,7 +42,7 @@ function registerFields(server: McpServer, src: Source): void {
     range: z.enum(RANGES).optional().describe("Which data to read. Default 24h."),
   };
   const description = "List search fields, attribute keys seen in the data, or the common values of one field, to build a search.";
-  server.registerTool("search_fields", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("search_fields", { title: "List search fields", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("search_fields", args);
     const r = { field: args.field || null, prefix: args.prefix ?? "", window: windowOf(data, args.range ?? "24h"), limit: 50, env: data.env };
     return json(suggestTags(r, await tagsOf(data)) ?? (await (data.suggest ? data.suggest(r) : suggestMemory(await data.all(), r))));

@@ -41,7 +41,7 @@ function registerGetPage(server: McpServer, src: Source): void {
     range: rangeArg("the page covers"),
   };
   const description = "Read one dashboard page's numbers, the same the dashboard shows, from the whole store. Pick the page and its parameters; for a list, page through with page and size.";
-  server.registerTool("get_page", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_page", { title: "Get dashboard page", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("get_page", args);
     try {
       return json(await data.page!(args.page, args.range ?? "24h", args.params ?? {}));
@@ -73,7 +73,7 @@ function reportOf(a: McpAlerts) {
 function registerGetAlerts(server: McpServer, src: Source): void {
   if (!src.defaults.alerts) return;
   const description = "List alert rules (what each watches, its threshold, and whether it is firing) and the newest alert events. Channel secrets are left out.";
-  server.registerTool("get_alerts", { description, inputSchema: { ...src.arg }, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_alerts", { title: "Get alerts", description, inputSchema: { ...src.arg }, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("get_alerts", args);
     return json(reportOf(await data.alerts!()));
   });

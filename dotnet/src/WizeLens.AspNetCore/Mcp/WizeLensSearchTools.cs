@@ -22,7 +22,7 @@ internal sealed class WizeLensSearchTools(TraceStore store, WizeLensOptions opti
         "Use >, >=, <, <= (status:>=500, duration:>1s), ranges a..b, * wildcards (path:/api/*), -term or NOT to exclude, OR, and parentheses. " +
         "tag:name matches a tag rule (list_tags) or a tag the app sets; results come with the tags on each.";
 
-    [McpServerTool(Name = "search", ReadOnly = true, OpenWorld = false), Description("Search requests, traces, spans, and logs, newest first. " + Language)]
+    [McpServerTool(Name = "search", Title = "Search", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Search requests, traces, spans, and logs, newest first. " + Language)]
     public CallToolResult Search(
         [Description("The search. Empty finds everything in the range.")] string q,
         [Description("What to find: requests (default), traces, spans, or logs.")] string? kind = null,
@@ -44,7 +44,7 @@ internal sealed class WizeLensSearchTools(TraceStore store, WizeLensOptions opti
         return Ok(new { kind = page.Kind, items = page.Items, next = page.Next, tags, unknownTags });
     }
 
-    [McpServerTool(Name = "search_fields", ReadOnly = true, OpenWorld = false), Description("List search fields, attribute keys seen in the data, or the common values of one field, to build a search.")]
+    [McpServerTool(Name = "search_fields", Title = "List search fields", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List search fields, attribute keys seen in the data, or the common values of one field, to build a search.")]
     public CallToolResult SearchFields(
         [Description("Leave out to list fields and attribute keys; or a field (service) or attribute (@user.id) to list its common values.")] string? field = null,
         [Description("Only names or values that start with this.")] string? prefix = null,
@@ -57,7 +57,7 @@ internal sealed class WizeLensSearchTools(TraceStore store, WizeLensOptions opti
         return Ok(TagSuggest.Suggest(request, options.TagList) ?? SearchSuggest.SuggestMemory(store.Searchable(), request));
     }
 
-    [McpServerTool(Name = "list_tags", ReadOnly = true, OpenWorld = false), Description("List the project's tags: built-in and custom tag rules, each a name for a search. Use tag:name in search, list_traces q, or anything that takes a search.")]
+    [McpServerTool(Name = "list_tags", Title = "List tags", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List the project's tags: built-in and custom tag rules, each a name for a search. Use tag:name in search, list_traces q, or anything that takes a search.")]
     public CallToolResult ListTags()
     {
         Audit("list_tags", new { });

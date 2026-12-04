@@ -2,6 +2,7 @@ import { passkey } from "@better-auth/passkey";
 import type { BetterAuthPlugin } from "better-auth";
 import { haveIBeenPwned, organization, twoFactor } from "better-auth/plugins";
 import { inviteMail } from "../mail/templates.js";
+import { cimdPlugin } from "./cimd.js";
 import { oauthPlugin } from "./oauth.js";
 import { grantPlugin } from "./oauth-grant.js";
 import { devicesPlugin } from "./devices.js";
@@ -58,6 +59,7 @@ export const authPlugins = (deps: AuthDeps): BetterAuthPlugin[] => [
   passkeyPlugin(deps),
   ssoPlugin(deps),
   oauthPlugin(deps),
+  cimdPlugin(deps),
   grantPlugin(deps.db),
   devicesPlugin(),
   scimPlugin(deps),

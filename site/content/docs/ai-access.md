@@ -21,9 +21,23 @@ claude mcp add --transport http wizelens https://mcp.wizelens.com
 
 Then run `/mcp` in Claude Code and choose **wizelens** to sign in.
 
-Other MCP clients (Cursor, VS Code, and others) connect the same way: add `https://mcp.wizelens.com` as a remote HTTP
-server, and they open the WizeLens sign-in. WizeLens supports OAuth 2.1 with PKCE and dynamic client registration, the
-way the MCP spec asks.
+### Every other AI tool
+
+| Client | Add WizeLens |
+|---|---|
+| ChatGPT | On the web: **Plugins → + → Add custom MCP server**, then `https://mcp.wizelens.com` |
+| Codex | `codex mcp add wizelens --url https://mcp.wizelens.com`, then `codex mcp login wizelens` |
+| VS Code and GitHub Copilot | [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522wizelens%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fmcp.wizelens.com%2522%257D) |
+| Cursor | [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=wizelens&config=eyJ1cmwiOiJodHRwczovL21jcC53aXplbGVucy5jb20ifQ%3D%3D) |
+| Antigravity | `agy plugin install https://github.com/wizeworksllc/wizelens-plugins` |
+| Gemini CLI | `gemini extensions install https://github.com/wizeworksllc/wizelens-plugins` |
+| Claude Code plugin (adds the `investigate` skill) | `/plugin install wizelens --marketplace wizeworksllc/wizelens-plugins` |
+| Kiro | [Add to Kiro](https://kiro.dev/launch/mcp/add?name=WizeLens&config=%7B%22url%22%3A%22https%3A%2F%2Fmcp.wizelens.com%22%7D) |
+| Goose | [Add to Goose](goose://extension?url=https%3A%2F%2Fmcp.wizelens.com&type=streamable_http&id=wizelens&name=WizeLens&description=Read-only%20access%20to%20your%20WizeLens%20traces%2C%20errors%2C%20slow%20queries%2C%20logs%2C%20metrics%2C%20and%20alerts.) |
+| Any other MCP client | Add `https://mcp.wizelens.com` as a remote HTTP server |
+
+Each one opens the WizeLens sign-in. WizeLens supports OAuth 2.1 with PKCE, Client ID Metadata Documents, and dynamic
+client registration, the way the MCP spec asks.
 
 ### Reports on a schedule
 

@@ -105,7 +105,8 @@ export interface Source {
   each?(tool: string, args: object): Promise<{ project: McpProject; data: McpDataSource }[]>;
 }
 
-export const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+/** Every tool only reads this workspace's own data: stores check all four hints. */
+export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export const json = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],

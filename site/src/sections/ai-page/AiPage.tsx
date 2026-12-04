@@ -3,6 +3,7 @@ import { LINKS } from "@/lib/links";
 import { CodeCard } from "@/sections/feature/CodeCard";
 import { FeatureClose, FeatureHero, Head, withCode } from "@/sections/feature/Parts";
 import { Shot } from "@/sections/feature/Shot";
+import { Clients } from "./Clients";
 import { CONNECT, GUARDS, MORNING, TOOLS } from "./data";
 import { Session } from "./Session";
 import { APPS_SHOT, AUDIT_SHOT } from "./shots";
@@ -51,12 +52,15 @@ export function AiPage() {
     <main>
       <FeatureHero
         lines={["Ask your agent", "what broke."]}
-        lede="WizeLens has no AI of its own. It lets Claude, Cursor, and any MCP client read your traces, errors, logs, and metrics, read-only, for the projects you pick. Every call lands in your audit log with the person and the app that made it."
+        lede="WizeLens has no AI of its own. It lets Claude, ChatGPT, Copilot, Cursor, Gemini, and any MCP client read your traces, errors, logs, and metrics, read-only, for the projects you pick. Every call lands in your audit log with the person and the app that made it."
         primary={START}
         secondary={{ label: "Read the AI access docs", href: "/docs/ai-access/" }}
       >
         <Session />
       </FeatureHero>
+      <Band title="Add it to your AI tool." lede="One click where your tool has an install link, one line where it does not. Claude, ChatGPT, Copilot, Cursor, Gemini, Kiro, Goose, and any MCP client.">
+        <Clients />
+      </Band>
       <Band paper title="Every call is on the record." lede="The audit log keeps each call with the person, the app, the project, and the tool. Admins see every connected app in the organization and can end any of them.">
         <Shot shot={AUDIT_SHOT} />
         <Shot shot={APPS_SHOT} />
@@ -77,7 +81,7 @@ export function AiPage() {
       </Band>
       <FeatureClose
         title="Let your agent look."
-        lede="Add mcp.wizelens.com to Claude, Claude Code, Cursor, or any MCP client. MCP is on every plan, the free one too."
+        lede="Add mcp.wizelens.com to Claude, ChatGPT, Copilot, Cursor, Gemini, or any MCP client. MCP is on every plan, the free one too."
         primary={START}
         secondary={{ label: "Read the AI access docs", href: "/docs/ai-access/" }}
       />

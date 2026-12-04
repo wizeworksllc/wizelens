@@ -32,6 +32,7 @@ import { ingestPackages } from "./routes/packages.js";
 import { listProjectMaps, uploadSourceMap } from "./routes/sourcemaps.js";
 import { cloudMapLoaders } from "./repo/sourcemaps.js";
 import { serveOAuthMetadata } from "./routes/oauth-meta.js";
+import { serveStoreProof } from "./routes/store-proofs.js";
 import { forgetModels } from "./routes/models.js";
 
 const require = createRequire(import.meta.url);
@@ -94,6 +95,7 @@ async function route(p: Parts, req: IncomingMessage, res: ServerResponse): Promi
   if (path === STRIPE_WEBHOOK_PATH && req.method === "POST") return stripeWebhook(p.app, req, res);
   if (path.startsWith(`${AUTH_BASE_PATH}/`)) return p.auth()(req, res);
   if (path.startsWith("/.well-known/") && (await serveOAuthMetadata(p.app, req, res, path))) return;
+  if (path.startsWith("/.well-known/") && serveStoreProof(p.app.config.storeProofs, req, res, path)) return;
   const signal = otlpSignalOf(path);
   if (signal && req.method === "POST") return ingestOtlp(ctx, signal, p.ingest);
   if (path.startsWith(`${BASE}/`)) return routeBase(p, ctx, path.slice(BASE.length + 1));

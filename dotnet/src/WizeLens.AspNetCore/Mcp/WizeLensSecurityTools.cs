@@ -17,7 +17,7 @@ internal sealed class WizeLensSecurityTools(TraceStore store, ILogger<WizeLensSe
 
     private sealed record Hit(SecurityFinding Finding, string Endpoint, Trace Trace);
 
-    [McpServerTool(Name = "find_security_issues", ReadOnly = true), Description("Find security risks (OWASP Top 10:2025) in real requests: SQL built from input, missing security headers, loose CORS, cookies without flags, secrets in URLs and logs, plain HTTP calls, SSRF, open admin routes and sensitive files, and stack traces in answers. Grouped by kind and shape, the most severe first. Each one is a hint with an example trace, not proof.")]
+    [McpServerTool(Name = "find_security_issues", Title = "Find security issues", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Find security risks (OWASP Top 10:2025) in real requests: SQL built from input, missing security headers, loose CORS, cookies without flags, secrets in URLs and logs, plain HTTP calls, SSRF, open admin routes and sensitive files, and stack traces in answers. Grouped by kind and shape, the most severe first. Each one is a hint with an example trace, not proof.")]
     public string FindSecurityIssues(
         [Description("Lowest severity to list: error, warning, or info (default).")] string? severity = null,
         [Description("Maximum number of groups.")] int limit = 50,

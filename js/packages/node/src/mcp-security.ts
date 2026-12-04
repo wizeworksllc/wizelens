@@ -58,7 +58,7 @@ export function registerSecurityTools(server: McpServer, src: Source): void {
     range: rangeArg("to look"),
   };
   const description = "Find security risks (OWASP Top 10:2025) in real requests: SQL built from input, missing security headers, loose CORS, cookies without flags, secrets in URLs and logs, plain HTTP calls, SSRF, open admin routes and sensitive files, stack traces in answers, and repeated failed sign-ins. Grouped by kind and shape, the most severe first. Each one is a hint with an example trace, not proof.";
-  server.registerTool("find_security_issues", { description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("find_security_issues", { title: "Find security issues", description, inputSchema, annotations: READ_ONLY }, async (args) => {
     const data = await src.open("find_security_issues", args);
     const lowest = RANK[args.severity ?? "info"]!;
     const risks = (await risksOf(data, args.range ?? "24h")).filter((r) => RANK[r.severity]! <= lowest);

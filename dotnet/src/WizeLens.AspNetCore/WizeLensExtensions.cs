@@ -85,7 +85,7 @@ public static class WizeLensExtensions
     private static void AddMcp(IServiceCollection services, WizeLensInstall install)
     {
         install.McpAdded = true;
-        services.AddMcpServer(o => o.ServerInfo = new() { Name = "wizelens", Version = typeof(WizeLensExtensions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0" })
+        services.AddMcpServer(o => o.ServerInfo = new() { Name = "wizelens", Title = "WizeLens", WebsiteUrl = "https://wizelens.com/ai/", Version = typeof(WizeLensExtensions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0" })
             .WithHttpTransport(o => o.Stateless = true)
             .WithTools<WizeLensMcpTools>()
             .WithTools<WizeLensMetricTools>()

@@ -26,6 +26,8 @@ export interface AuthDeps {
   billingOn: boolean;
   /** The Stripe plugin's client, secret, prices, and plan sync, when billing is on. */
   stripe?: StripeDeps;
+  /** For tests: fetches a client's metadata document (CIMD). Default: the public-address-only fetch. */
+  fetchClientMetadata?: (input: Parameters<typeof fetch>[0], init?: RequestInit) => Promise<Response>;
 }
 
 /** A link into the dashboard. Tokens go in the hash, so they never reach a server log. */

@@ -39,7 +39,7 @@ describe("MCP", () => {
     const body = await rpc<{ result: { tools: { name: string; title?: string; annotations?: Record<string, unknown> }[] } }>(1, "tools/list", {});
     for (const t of body.result.tools) {
       expect(t.title, t.name).toMatch(/^[A-Z]/);
-      expect(t.annotations, t.name).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+      expect(t.annotations, t.name).toEqual({ title: t.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
     }
   });
 

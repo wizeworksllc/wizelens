@@ -106,7 +106,10 @@ export interface Source {
 }
 
 /** Every tool only reads this workspace's own data: stores check all four hints. */
-export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+/** A read-only tool's title, on the tool and in its annotations: Claude's directory reads the second. */
+export const readOnly = (title: string) => ({ title, annotations: { title, ...READ_ONLY } });
 
 export const json = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],

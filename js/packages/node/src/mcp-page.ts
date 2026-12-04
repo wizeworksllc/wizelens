@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AlertChannel, AlertRule, PageName } from "@wizeworks/lens-core/internal";
 import { z } from "zod";
-import { json, type McpAlerts, READ_ONLY, type Source } from "./mcp-shared.js";
+import { json, type McpAlerts, readOnly, type Source } from "./mcp-shared.js";
 import { rangeArg } from "./mcp-store.js";
 
 /** The dashboard pages an agent may read, with what each holds and the parameters it takes. */
@@ -41,7 +41,7 @@ function registerGetPage(server: McpServer, src: Source): void {
     range: rangeArg("the page covers"),
   };
   const description = "Read one dashboard page's numbers, the same the dashboard shows, from the whole store. Pick the page and its parameters; for a list, page through with page and size.";
-  server.registerTool("get_page", { title: "Get dashboard page", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_page", { ...readOnly("Get dashboard page"), description, inputSchema }, async (args) => {
     const data = await src.open("get_page", args);
     try {
       return json(await data.page!(args.page, args.range ?? "24h", args.params ?? {}));
@@ -73,7 +73,7 @@ function reportOf(a: McpAlerts) {
 function registerGetAlerts(server: McpServer, src: Source): void {
   if (!src.defaults.alerts) return;
   const description = "List alert rules (what each watches, its threshold, and whether it is firing) and the newest alert events. Channel secrets are left out.";
-  server.registerTool("get_alerts", { title: "Get alerts", description, inputSchema: { ...src.arg }, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_alerts", { ...readOnly("Get alerts"), description, inputSchema: { ...src.arg } }, async (args) => {
     const data = await src.open("get_alerts", args);
     return json(reportOf(await data.alerts!()));
   });

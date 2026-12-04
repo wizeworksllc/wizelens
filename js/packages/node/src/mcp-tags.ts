@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { activeTags, itemOwner, matchKey, matchTags, type SearchPage, type SearchQuery, searchMemory, type TagMatches } from "@wizeworks/lens-core/internal";
-import { json, type McpDataSource, READ_ONLY, type Source, tagsOf } from "./mcp-shared.js";
+import { json, type McpDataSource, readOnly, type Source, tagsOf } from "./mcp-shared.js";
 
 // Tags for AI tools (docs/TAGS-PLAN.md): the project's tag rules, and which of them match a page of search results.
 
@@ -30,7 +30,7 @@ export async function withPageTags(data: McpDataSource, page: SearchPage): Promi
 /** list_tags: the tags `tag:name` reads, with their searches. */
 export function registerTagTools(server: McpServer, src: Source): void {
   const description = "List the project's tags: built-in and custom tag rules, each a name for a search. Use tag:name in search, list_traces q, or anything that takes a search.";
-  server.registerTool("list_tags", { title: "List tags", description, inputSchema: { ...src.arg }, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("list_tags", { ...readOnly("List tags"), description, inputSchema: { ...src.arg } }, async (args) => {
     const data = await src.open("list_tags", args);
     return json((await tagsOf(data)).map(({ name, query, builtIn, enabled }) => ({ name, query, builtIn, enabled })));
   });

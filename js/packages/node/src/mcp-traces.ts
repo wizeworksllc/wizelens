@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { errorInfo, isErrorSpan, parseSearch } from "@wizeworks/lens-core/internal";
 import { z } from "zod";
-import { json, type McpDataSource, READ_ONLY, type Source } from "./mcp-shared.js";
+import { json, type McpDataSource, readOnly, type Source } from "./mcp-shared.js";
 import { allOf, findAll, rangeArg } from "./mcp-store.js";
 
 const failed = (error: string) => ({ ...json({ error }), isError: true });
@@ -16,7 +16,7 @@ function registerListTraces(server: McpServer, src: Source): void {
     range: rangeArg("to look"),
   };
   const description = "List request traces captured by WizeLens, newest first, from the whole store.";
-  server.registerTool("list_traces", { title: "List traces", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("list_traces", { ...readOnly("List traces"), description, inputSchema }, async (args) => {
     const data = await src.open("list_traces", args);
     const where = allOf([args.minDurationMs === undefined ? null : `duration:>=${args.minDurationMs}ms`, args.status && `status:${args.status}`, args.q]);
     if (!where.ok) return failed(where.error);
@@ -31,7 +31,7 @@ function registerGetTrace(server: McpServer, src: Source): void {
     federate: z.boolean().optional().describe("Include spans from downstream services. Default true."),
   };
   const description = "Get one trace with all spans and logs (redacted). Federates across services by default.";
-  server.registerTool("get_trace", { title: "Get trace", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_trace", { ...readOnly("Get trace"), description, inputSchema }, async (args) => {
     const data = await src.open("get_trace", args);
     const trace = await data.get(args.traceId, args.federate ?? true);
     return trace ? json(trace) : { ...json({ error: "trace not found" }), isError: true };
@@ -52,7 +52,7 @@ async function errorsOf(data: McpDataSource, range: Parameters<typeof findAll>[3
 function registerGetErrors(server: McpServer, src: Source): void {
   const inputSchema = { ...src.arg, limit: z.number().int().min(1).max(500).optional().describe("Default 20."), range: rangeArg("to look") };
   const description = "List errors and exceptions with their stack traces, newest first, from the whole store.";
-  server.registerTool("get_errors", { title: "Get errors", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_errors", { ...readOnly("Get errors"), description, inputSchema }, async (args) => {
     const data = await src.open("get_errors", args);
     return json(await errorsOf(data, args.range ?? "24h", args.limit ?? 20));
   });

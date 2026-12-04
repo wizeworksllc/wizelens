@@ -34,6 +34,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Cloud: a "Services not sending" alert.** It fires when an add-on service that sent in the last day sends nothing
+  for the rule's window, not even its 10 s heartbeat, and names each one ("api (prod) 15 min ago"). It resolves when
+  they send again. Browser pages and OpenTelemetry apps are left out, because they go quiet when nobody uses them. The
+  self-hosted hub refuses the rule: it does not track when services send.
 - **Cloud: ingest says "busy, retry" instead of falling behind.** A batch whose metric writes are more than 2 s
   behind, or a call past 256 at once, gets `503` with `Retry-After: 5`. The sender keeps the batch. OTLP calls get the
   same 503 (code 14, UNAVAILABLE), so exporters retry instead of dropping the data as they do after a 400.
@@ -42,7 +46,6 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 - **Cloud: a batch sent again with the same `Idempotency-Key` adds to the metric rollups once.** Each environment
   and service of a batch is noted for two days (ClickHouse `ingest_seen`). Add-ons send the key in a later release;
   OTLP exports with the header get one id per resource.
-
 - **Cloud: MCP clients can sign in with a Client ID Metadata Document.** VS Code and ChatGPT name themselves by an
   HTTPS address and try that before registering, and the 2026-07-28 MCP spec deprecates registration in its favour.
   The authorization server now says `client_id_metadata_document_supported: true`. Dynamic registration stays on.

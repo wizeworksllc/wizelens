@@ -11,6 +11,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: a metric write no longer reads the whole histogram table first.** Before adding to a bucket's
+  histogram, the cloud reads the stored one. That read named neither the metric nor used `IN`, so ClickHouse could not
+  use the table's index and scanned the project's whole table. It grew slower all day (up to 9 s, about 3 CPU cores),
+  and senders with histograms timed out. It now names every sort-key column: 0.94 s became 0.01 s on production data.
 - **Cloud dashboard: the organization in the picker is always the one the numbers come from.** With two
   organizations, a saved or linked organization and project could disagree: the picker named one, and the page read
   the other, so it showed zeros. They are now made to agree after every change (a new project brings its

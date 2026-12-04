@@ -20,7 +20,7 @@ internal sealed class WizeLensSearchTools(TraceStore store, WizeLensOptions opti
         "field:value with service, env, trace, span, name, method, path, route, status (500, 5xx, ok, error), duration (250ms, 1s), level, category, kind, user, error (true/false), message. " +
         "@attribute:value for any span or log attribute, such as @user.id:42 or @db.system.name:postgres. " +
         "Use >, >=, <, <= (status:>=500, duration:>1s), ranges a..b, * wildcards (path:/api/*), -term or NOT to exclude, OR, and parentheses. " +
-        "tag:name matches a tag rule (list_tags) or a tag the app sets; results come with the tags on each.";
+        "tag:name matches a tag rule or a tag the app sets; results come with the tags on each.";
 
     [McpServerTool(Name = "search", Title = "Search", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("Search requests, traces, spans, and logs, newest first. " + Language)]
     public CallToolResult Search(
@@ -57,7 +57,7 @@ internal sealed class WizeLensSearchTools(TraceStore store, WizeLensOptions opti
         return Ok(TagSuggest.Suggest(request, options.TagList) ?? SearchSuggest.SuggestMemory(store.Searchable(), request));
     }
 
-    [McpServerTool(Name = "list_tags", Title = "List tags", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List the project's tags: built-in and custom tag rules, each a name for a search. Use tag:name in search, list_traces q, or anything that takes a search.")]
+    [McpServerTool(Name = "list_tags", Title = "List tags", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description("List the project's tags: built-in and custom tag rules, each a name for a search, written tag:name in a search.")]
     public CallToolResult ListTags()
     {
         Audit("list_tags", new { });

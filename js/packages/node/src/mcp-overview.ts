@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ErrorGroup, Headline, InsightGroup, ServiceRow, TimeRange } from "@wizeworks/lens-core/internal";
 import { z } from "zod";
-import { json, type McpDataSource, type McpProject, READ_ONLY, type Source } from "./mcp-shared.js";
+import { json, type McpDataSource, type McpProject, readOnly, type Source } from "./mcp-shared.js";
 
 const RANGES = ["1h", "6h", "24h", "7d"] as const satisfies readonly TimeRange[];
 const TOP_ERRORS = 10;
@@ -71,7 +71,7 @@ export function registerOverviewTool(server: McpServer, src: Source): void {
   const inputSchema = { ...src.arg, range: z.enum(RANGES).optional().describe("Time range, compared with the one before it. Default 24h.") };
   const description =
     "A health report: requests, error rate, and duration against the window before; every service's status, traffic, errors, and p95; the top errors; and the biggest performance insights. Without `project` on a multi-project host, it covers every project. Good for a daily or morning report.";
-  server.registerTool("get_overview", { title: "Get overview", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_overview", { ...readOnly("Get overview"), description, inputSchema }, async (args) => {
     const range = args.range ?? "24h";
     const named = (args as { project?: string }).project;
     if (named || !src.each) return json({ range, ...(await reportOf(await src.open("get_overview", args), range)) });

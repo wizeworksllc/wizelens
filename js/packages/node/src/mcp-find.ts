@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { findNPlusOneDb, findNPlusOneHttp, parseSearch, queryText, type TimeRange, type Trace } from "@wizeworks/lens-core/internal";
 import { z } from "zod";
-import { json, type McpDataSource, READ_ONLY, type Source } from "./mcp-shared.js";
+import { json, type McpDataSource, readOnly, type Source } from "./mcp-shared.js";
 import { findAll, rangeArg } from "./mcp-store.js";
 
 /** How many slow queries are read, newest first, before the slowest are picked. */
@@ -77,7 +77,7 @@ function registerSlowQueries(server: McpServer, src: Source): void {
     range: rangeArg("to look"),
   };
   const description = "Find the slowest database queries over a threshold, from the whole store.";
-  server.registerTool("find_slow_queries", { title: "Find slow queries", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("find_slow_queries", { ...readOnly("Find slow queries"), description, inputSchema }, async (args) => {
     const data = await src.open("find_slow_queries", args);
     return json(await slowQueries(data, args.thresholdMs ?? data.slowQueryMs, args.range ?? "24h", args.limit ?? 20));
   });
@@ -91,7 +91,7 @@ function registerNPlusOne(server: McpServer, src: Source): void {
     range: rangeArg("to look"),
   };
   const description = "Find N+1 patterns (the same SQL or HTTP call shape repeated in one request), grouped by shape, the most time first, from the whole store.";
-  server.registerTool("find_n_plus_one", { title: "Find N+1 queries", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("find_n_plus_one", { ...readOnly("Find N+1 queries"), description, inputSchema }, async (args) => {
     const data = await src.open("find_n_plus_one", args);
     const n = args.minRepeats ?? data.nPlusOneThreshold;
     const range = args.range ?? "24h";

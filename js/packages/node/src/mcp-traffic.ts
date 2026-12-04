@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TimeRange, TrafficEndpoint, TrafficModel, TrafficStats } from "@wizeworks/lens-core/internal";
 import { z } from "zod";
-import { json, type McpDataSource, type McpProject, READ_ONLY, type Source } from "./mcp-shared.js";
+import { json, type McpDataSource, type McpProject, readOnly, type Source } from "./mcp-shared.js";
 
 const RANGES = ["1h", "6h", "24h", "7d", "30d"] as const satisfies readonly TimeRange[];
 const SORTS = { requests: (e: TrafficStats) => e.requests, errors: (e: TrafficStats) => e.errors, errorRate: (e: TrafficStats) => e.errorRatePercent, p95: (e: TrafficStats) => e.p95Ms ?? -1, avg: (e: TrafficStats) => e.avgMs ?? -1 };
@@ -16,7 +16,7 @@ const windowArgs = {
   range: z.enum(RANGES).optional().describe("Time range ending now. Default 24h. Ignored when `from` and `to` are given."),
   from: z.string().optional().describe("Start of a custom window, ISO 8601 (for example 2026-10-19T00:00:00Z). Use with `to`."),
   to: z.string().optional().describe("End of a custom window, ISO 8601. Use with `from`."),
-  service: z.string().optional().describe("Only this service (its name, as get_overview lists it)."),
+  service: z.string().optional().describe("Only this service, by its name."),
 };
 
 type WindowArgs = { range?: TimeRange; from?: string; to?: string; service?: string };
@@ -34,7 +34,7 @@ function paramsOf(args: WindowArgs, more: Record<string, string> = {}): Record<s
 const windowOut = (m: TrafficModel) => ({ from: iso(m.meta.window.from), to: iso(m.meta.window.to), stillSettling: m.meta.settling ?? 0 });
 
 function seriesOut(m: TrafficModel) {
-  const scope = m.scope.found ? m.scope : { ...m.scope, note: `${m.scope.service} had no traffic in this window. get_overview lists the services.` };
+  const scope = m.scope.found ? m.scope : { ...m.scope, note: `${m.scope.service} had no traffic in this window.` };
   const points = m.points.map((p) => ({ start: iso(p.start), ...statsOut(p) }));
   return { window: windowOut(m), scope, bucketMinutes: round(m.bucketMs / 60_000), totals: statsOut(m.totals), points };
 }
@@ -60,12 +60,12 @@ function registerTimeseries(server: McpServer, src: Source): void {
   const inputSchema = {
     ...src.arg,
     ...windowArgs,
-    endpoint: z.string().optional().describe('Only this endpoint, as group_requests lists it (for example "GET /orders/{id}"). With or without `service`.'),
+    endpoint: z.string().optional().describe('Only this endpoint: method and route (for example "GET /orders/{id}"). With or without `service`.'),
     buckets: z.enum(["16", "24", "48"]).optional().describe("Buckets in the window. Default 24 (hourly over 24h)."),
   };
   const description =
     "Exact request counts over time: requests, errors, error rate, average, and p95 duration per bucket, from WizeLens's own counts (not a sample). For every request, one service, or one endpoint, over a range or a custom from–to window. Good for traffic and error charts.";
-  server.registerTool("get_timeseries", { title: "Get time series", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("get_timeseries", { ...readOnly("Get time series"), description, inputSchema }, async (args) => {
     const params = paramsOf(args, { buckets: args.buckets ?? "24", ...(args.endpoint ? { endpoint: args.endpoint } : {}) });
     const models = await modelsOf(src, "get_timeseries", args, params);
     if (models.length === 1 && !models[0]!.project) return json(seriesOut(models[0]!.model));
@@ -83,7 +83,7 @@ function registerGroupRequests(server: McpServer, src: Source): void {
   };
   const description =
     "Requests grouped by endpoint: count, errors, error rate, average, and p95 duration of every endpoint of your APIs and web apps, from WizeLens's own counts (not a sample). Over a range or a custom from–to window; without `project` on a multi-project host, across every project.";
-  server.registerTool("group_requests", { title: "Group requests", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("group_requests", { ...readOnly("Group requests"), description, inputSchema }, async (args) => {
     const models = await modelsOf(src, "group_requests", args, paramsOf(args));
     const list = models.flatMap(({ project, model }) => model.endpoints.map((e) => ({ ...e, ...(project ? { project: project.name } : {}) })));
     const window = models[0] ? windowOut(models[0].model) : null;

@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type Anomaly, causeText, type Problem, type ProblemsModel, type TimeRange } from "@wizeworks/lens-core/internal";
 import { z } from "zod";
-import { json, type McpDataSource, type McpProject, READ_ONLY, type Source } from "./mcp-shared.js";
+import { json, type McpDataSource, type McpProject, readOnly, type Source } from "./mcp-shared.js";
 
 const RANGES = ["1h", "6h", "24h", "7d"] as const satisfies readonly TimeRange[];
 
@@ -51,7 +51,7 @@ export function registerProblemTools(server: McpServer, src: Source): void {
   const inputSchema = { ...src.arg, range: z.enum(RANGES).optional().describe("Time range to look for problems in. Default 24h.") };
   const description =
     "Problems: error rate, p95 duration, or traffic above normal (the same hour in earlier weeks, plain statistics) on services and endpoints that call each other, grouped by when they started. Each names a suspected cause: a new release, a new error group, a query, or a service further down the calls. Ongoing problems come first. Without `project` on a multi-project host, it covers every project.";
-  server.registerTool("list_problems", { title: "List problems", description, inputSchema, annotations: READ_ONLY }, async (args) => {
+  server.registerTool("list_problems", { ...readOnly("List problems"), description, inputSchema }, async (args) => {
     const range = args.range ?? "24h";
     const named = (args as { project?: string }).project;
     if (named || !src.each) return json({ range, ...(await problemsOf(await src.open("list_problems", args), range)) });

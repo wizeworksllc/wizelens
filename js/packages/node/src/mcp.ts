@@ -30,7 +30,7 @@ const IDENTITY = {
   ],
 };
 
-const MANY = "You can read several projects. Call list_projects, then pass `project` to the other tools. get_overview, get_timeseries, and group_requests without `project` cover all of them.";
+const MANY = "This connection can read several projects. Each tool's `project` argument picks one by id or name.";
 
 /** The MCP server with every tool the data allows. */
 export function createMcpServer(data: McpDataSource | McpProjects): McpServer {

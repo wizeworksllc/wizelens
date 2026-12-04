@@ -60,7 +60,7 @@ it("an MCP client connects with a many-project read key and ?project=", async ()
 it("a many-project read key connects without ?project=, reads every project together, or picks one per call", async () => {
   const { url, read, projectId } = await setup(2);
   const c = await connect(`${url}/_wizelens/mcp`, read);
-  expect(c.getInstructions()).toContain("list_projects");
+  expect(c.getInstructions()).toContain("several projects");
   const listed = (await c.callTool({ name: "list_projects", arguments: {} })) as { content: { text: string }[] };
   expect(JSON.parse(listed.content[0]!.text).map((p: { name: string }) => p.name)).toContain("Second");
   // No project: every project the key reads, together.

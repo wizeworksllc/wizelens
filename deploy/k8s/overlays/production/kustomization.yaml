@@ -30,6 +30,8 @@ configMapGenerator:
       - WIZELENS_CLOUD_MAIL_FROM=WizeLens Hello <hello@updates.wizelens.com>
       # The sending subdomain has no inbox, so replies go to the main address.
       - WIZELENS_CLOUD_MAIL_REPLY_TO=hello@wizelens.com
+      # Files AI stores fetch at mcp.wizelens.com/.well-known/<name> to prove we own it. Glama re-checks daily: keep it.
+      - 'WIZELENS_CLOUD_STORE_PROOFS={"glama.json":{"$schema":"https://glama.ai/mcp/schemas/connector.json","claim":"glama_claim_5Xb6Dii9w7Wu9u3oaUYCP-7qRBNCYaRi"}}'
     options:
       # A plain name is safe because every config change ships in a commit, and the commit pins a new image tag.
       disableNameSuffixHash: true

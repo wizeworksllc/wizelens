@@ -39,8 +39,8 @@ packages stay synchronous: they are rare and small.
    Two drivers:
    - `memory`: bounded, in-process. For PGlite/Postgres small mode, self-hosted installs, and tests. Same API, same
      back-pressure answers, no durability across a restart (as today).
-   - `jetstream`: NATS JetStream in the `wizelens` namespace (its own StatefulSet and PVC, not sparx's NATS: WizeLens
-     must stay up when the apps it watches are down). Chosen by `WIZELENS_CLOUD_QUEUE_URL`.
+   - `jetstream`: NATS JetStream in the `wizelens` namespace. Chosen by `WIZELENS_CLOUD_QUEUE_URL`. See "Where the
+     queue runs" below.
 2. **A batch is a message.** It carries the key's project and org, the sender, the parsed and redacted signals, the
    byte count, and a **batch id**. New add-ons send `Idempotency-Key`; for older ones the id is a hash of the body.
 3. **Lanes stay the ordering rule.** A message is split by service before it is queued, onto subject
@@ -56,6 +56,24 @@ packages stay synchronous: they are rare and small.
    - A write error retries with backoff (5 tries). After that the batch goes to `ingest.dead` with the reason.
    - Queue depth, oldest message age, accept latency and per-lane wait become cloud metrics.
    - An alert fires when a service that sent in the last day has sent nothing for 15 minutes.
+
+## Where the queue runs (decided 2026-12-04)
+
+WizeLens gets its own NATS, in the `wizelens` namespace. It does not share sparx's.
+
+- What exists: `sparx-prod` already runs `statefulset/nats` (`nats:2.10-alpine`, JetStream on, file store, 6 GB cap
+  on an 8 Gi disk, 512 Mi limit). On 2026-12-04 it used 3m CPU and 33 Mi. It is sparx's event bus.
+- Why not share it: WizeLens watches sparx. A sparx NATS restart, a full disk, or a bad sparx deploy would stop
+  WizeLens ingest at the moment it is needed most. Ingest volume could also fill the disk sparx's events need.
+- What we run: a copy of `sparx.works/k8s/self-hosted/nats.yaml` (StatefulSet, ConfigMap, Service, PVC on
+  `managed-csi`, `/healthz` probes on 8222), renamed into `wizelens`. Same image and settings; cost is about 50 Mi of
+  memory and one small disk.
+- Size: start with a 10 Gi disk and `max_file_store: 8GB`. The `ingest` stream gets its own byte cap under that; when
+  it is full, ingest answers 503 + Retry-After (design item 5), never drops.
+- Access: client auth on, and a NetworkPolicy so only `cloud` pods reach 4222. No public Service.
+- File: `deploy/k8s/base/nats.yaml`, listed in `deploy/k8s/base/kustomization.yaml` next to `clickhouse.yaml`. The
+  auth secret is made in `.github/workflows/deploy.yml` like `clickhouse-env`. Ships with phase 3's JetStream step,
+  not before.
 
 ## Phases
 
@@ -74,8 +92,8 @@ packages stay synchronous: they are rare and small.
 
 ## Decisions needed
 
-1. Queue: **NATS JetStream** (recommended) vs a Postgres table vs a ClickHouse buffer table. Postgres would put
-   MBs/s of JSON through the shared Azure server that every product uses. ClickHouse has no ack, so redelivery and
-   ordering would be hand-built.
+1. ~~Queue tool~~ **Decided 2026-12-04: NATS JetStream, WizeLens's own server** (see "Where the queue runs").
+   Postgres would put MBs/s of JSON through the shared Azure server that every product uses. ClickHouse has no ack,
+   so redelivery and ordering would be hand-built.
 2. Self-hosted cloud installs: keep the memory driver as the default (recommended), or require NATS.
 3. Order: phases 1 and 2 first (recommended: they would have kept today's incident small), or the queue first.

@@ -34,7 +34,7 @@ async function ruleInput(ctx: Ctx, orgId: string, projectId: string, current?: o
 export async function checkRule(ctx: Ctx, orgId: string, projectId: string, b: Record<string, unknown>): Promise<RuleInput> {
   const allowPrivate = ctx.app.config.allowPrivateTargets;
   const checkSlo = async (id: string) => ((await sloById(ctx.app.db, projectId, id)) ? null : "That SLO is not in this project.");
-  const r = await parseAlertRule(b, { checkUrl: (url) => checkTarget(url, allowPrivate), checkSlo, email: (to) => emailChannel(ctx, orgId, to) });
+  const r = await parseAlertRule(b, { checkUrl: (url) => checkTarget(url, allowPrivate), checkSlo, email: (to) => emailChannel(ctx, orgId, to), tracksSending: true });
   return typeof r === "string" ? fail(400, r) : r;
 }
 

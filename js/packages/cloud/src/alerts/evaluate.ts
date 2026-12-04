@@ -29,6 +29,7 @@ import { zonesOf } from "../repo/mail-prefs.js";
 import { sloById } from "../repo/slos.js";
 import { memberEmails } from "../repo/users.js";
 import { projectRetentionMs, projectScopeOf } from "../scale-exec.js";
+import { notSendingMessage, quietServices } from "./not-sending.js";
 import { problemFor } from "./problem-link.js";
 
 /** Names for the notice: project, the link to the rule's page, and for a firing rule the problem it is part of. */
@@ -61,6 +62,7 @@ async function measureMetric(app: CloudApp, rule: AlertRule, now: number) {
 }
 
 async function messageOf(app: CloudApp, rule: AlertRule, state: AlertNoticeState, value: number | null, now: number): Promise<string> {
+  if (rule.metric === "not_sending") return notSendingMessage(await quietServices(app.db, rule, now), state, now);
   if (rule.metric === "slo") return sloBurnMessage((await sloById(app.db, rule.projectId, rule.sloId))?.name ?? rule.sloId, rule.op, value, rule.threshold, state);
   if (rule.metric !== "metric") return alertMessage(rule.metric, rule.op, value, rule.threshold, state, rule.logSearch);
   const { sample, stat } = await measureMetric(app, rule, now);
@@ -82,6 +84,7 @@ async function measureAnomaly(app: CloudApp, rule: AlertRule, now: number): Prom
 /** The metric over the rule's window: from the stats tables (one service or endpoint when scoped, or a log search), or from the metric's points. */
 async function measure(app: CloudApp, rule: AlertRule, now: number): Promise<number | null> {
   if (rule.metric === "metric") return (await measureMetric(app, rule, now)).value;
+  if (rule.metric === "not_sending") return (await quietServices(app.db, rule, now)).length;
   if (rule.metric === "slo") {
     const slo = await sloById(app.db, rule.projectId, rule.sloId);
     return slo ? computePage(sloBurnPage(slo), sloContext(rule.windowMs, alignNow(now)), await executorOf(app, rule, "")) : null;
@@ -115,7 +118,7 @@ export async function notify(app: CloudApp, rule: AlertRule, state: AlertNoticeS
 
 /** True when the value breaks the rule. */
 export const breaches = (rule: AlertRule, value: number | null): boolean =>
-  rule.metric === "metric" || rule.metric === "slo" ? value !== null && opHolds(rule.op, value, rule.threshold) : alertBreached(rule.metric, rule.op, value, rule.threshold);
+  rule.metric === "metric" || rule.metric === "slo" || rule.metric === "not_sending" ? value !== null && opHolds(rule.op, value, rule.threshold) : alertBreached(rule.metric, rule.op, value, rule.threshold);
 
 /** Whether a rule breaks now, and for "above normal" rules what broke it. */
 async function verdictOf(app: CloudApp, rule: AlertRule, now: number): Promise<{ breached: boolean; value: number | null; anomaly?: AnomalyAlertValue }> {

@@ -13,6 +13,8 @@ export interface AlertParseHooks {
   checkSlo?: (id: string) => Promise<string | null>;
   /** The email channel for these recipients, or why not; absent where the host sends no email. */
   email?: (to: unknown) => Promise<AlertChannel | string>;
+  /** True where the host notes the minutes each service sends in, so "Services not sending" can be measured. */
+  tracksSending?: boolean;
 }
 
 const URL_KINDS = new Set(["webhook", "slack", "teams", "discord"]);
@@ -48,7 +50,8 @@ async function metricPart(b: Record<string, unknown>, hooks: AlertParseHooks): P
     return problem ?? { metric: "slo", ...NO_METRIC, sloId };
   }
   if (b.metric === "log_count") return { metric: "log_count", ...NO_METRIC, logSearch: cleanSearchParams(b.logSearch) };
-  if (b.metric !== "metric") return isAlertMetric(b.metric) ? { metric: b.metric, ...NO_METRIC } : "Pick a metric: error_rate, p95_ms, avg_ms, requests, new_errors, slow_queries, log_count, new_security_risks, uptime_failing, metric, or slo.";
+  if (b.metric === "not_sending" && !hooks.tracksSending) return "This host does not track when services stop sending. WizeLens Cloud does.";
+  if (b.metric !== "metric") return isAlertMetric(b.metric) ? { metric: b.metric, ...NO_METRIC } : "Pick a metric: error_rate, p95_ms, avg_ms, requests, new_errors, slow_queries, log_count, new_security_risks, uptime_failing, not_sending, metric, or slo.";
   const name = text(b.metricName, MAX_METRIC_NAME + 1);
   if (!name || name.length > MAX_METRIC_NAME) return "Set metricName to the metric to watch, for example process.cpu.utilization.";
   const stat = b.metricStat ?? "avg";

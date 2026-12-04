@@ -23,6 +23,7 @@ export const ALERT_METRICS = {
   log_count: { label: "Log lines", unit: "" },
   new_security_risks: { label: "New security risks", unit: "" },
   uptime_failing: { label: "Uptime checks failing", unit: "" },
+  not_sending: { label: "Services not sending", unit: "" },
 } as const;
 
 export type AlertMetric = keyof typeof ALERT_METRICS;
@@ -55,6 +56,7 @@ export function alertScopeProblem(metric: AlertMetric, scope: AlertScope): strin
   if (scope.endpoint && metric === "new_security_risks") return "Security risks are counted per service, not per endpoint.";
   if ((scope.service || scope.endpoint) && metric === "log_count") return "A log alert picks its service in the log search.";
   if ((scope.service || scope.endpoint) && metric === "uptime_failing") return "An uptime alert watches every check of the project.";
+  if (scope.endpoint && metric === "not_sending") return "A service sends as a whole, not per endpoint.";
   return null;
 }
 
@@ -70,6 +72,8 @@ function endpointNeeds(metric: AlertMetric, service: string, endpoint: string): 
 
 /** What an alert metric reads: request, error group, or database rollups of the window (and the one before, for "new"), or the lines of a log search. */
 export function alertNeeds(metric: AlertMetric, scope: AlertScope = {}, search: ModelParams = {}): Need[] {
+  // The host measures this one itself, from the minutes each service sent in (not from the stats).
+  if (metric === "not_sending") return [];
   if (metric === "log_count") return [listNeed("logs", "logs", "cur", { filter: logListFilterOf(logFilterOf(search)), limit: 0, count: true })];
   if (metric === "uptime_failing") return [seriesNeed("up", "up.chk", "cur", UPTIME_SLICES, { split: true })];
   const service = scope.service || undefined;
@@ -118,6 +122,8 @@ export function alertValueOf(metric: AlertMetric, d: NeedResults): number | null
       const newest = Object.values(d.series.up?.byKey ?? {}).flatMap((slices) => slices.findLast((a) => a.n > 0) ?? []);
       return newest.length ? newest.filter((a) => a.err > 0).length : null;
     }
+    case "not_sending":
+      return null;
   }
 }
 

@@ -3,8 +3,9 @@ import type { OrgRole } from "@wizeworks/lens-core/internal";
 import { type AccountPrefs, seedAccountPrefs } from "./accountPrefs";
 import { apiFetch, apiSend, onRefused } from "./api";
 import type { AuthClient } from "./auth-client";
-import { getScope, setOrgScope, setProjectScope } from "./prefs";
+import { getScope, onPrefChange, SCOPE, setOrgScope, setProjectScope, writePref } from "./prefs";
 import { ALL_PROJECTS } from "./projectScope";
+import { type ScopeIds, settleScope } from "./scopeSettle";
 import { provider } from "./provider";
 
 export type Role = OrgRole;
@@ -65,11 +66,11 @@ let state: AccountState | null = null;
 
 const emit = () => listeners.forEach((l) => l());
 
-/** The organization shown: the chosen one while we are in it, else the chosen project's, else the first. */
+/** The organization shown: the one the numbers are read in, so the picker never names another. */
 function orgOf(s: AccountState): OrgWithProjects | undefined {
-  const { org, project } = getScope();
   const orgs = s.orgs ?? [];
-  return orgs.find((o) => o.id === org) ?? orgs.find((o) => o.projects.some((p) => p.id === project)) ?? orgs[0];
+  const now = getScope();
+  return orgs.find((o) => o.id === settleScope(orgs, now, now).org);
 }
 
 // A link named a project this person cannot open, so another is shown; the shell says so until they close the note.
@@ -78,16 +79,30 @@ let missedProject = false;
 const linkedProject = typeof location === "undefined" ? null : new URLSearchParams(location.hash.split("?")[1] ?? "").get("project");
 export const closeMissedProject = () => ((missedProject = false), emit());
 
-/** Keep the chosen project when it is still ours and in the shown organization; else all of its projects (one: that one). */
+// The choices as last made to agree: tells which of the two a later write changed.
+let settled: (ScopeIds & { env: string }) | null = null;
+
+/** Make the organization and project choices agree, after any write to either (a link, the picker, another tab). */
 function pickProject(s: AccountState): void {
-  const org = orgOf(s);
-  if (!org) return;
-  if (getScope().org !== org.id) setOrgScope(org.id);
-  const project = getScope().project;
-  if (project === ALL_PROJECTS ? org.projects.length > 0 : org.projects.some((p) => p.id === project)) return;
-  if (project && project !== ALL_PROJECTS && project === linkedProject) missedProject = true;
-  setProjectScope(org.projects.length === 1 ? org.projects[0]!.id : ALL_PROJECTS);
+  const { org, project, env } = getScope();
+  const before = settled;
+  const next = settleScope(s.orgs ?? [], before ?? { org, project }, { org, project });
+  // Environments are an organization's own names: one kept from another organization filters everything out. A link's own env stays.
+  const keepEnv = !before || before.org === next.org || env !== before.env;
+  settled = { ...next, env: keepEnv ? env : "" };
+  if (next.project !== project && project && project !== ALL_PROJECTS && project === linkedProject) missedProject = true;
+  if (!keepEnv && env) writePref(SCOPE.env, "");
+  if (next.org !== org) setOrgScope(next.org);
+  if (next.project !== project) setProjectScope(next.project);
 }
+
+// Writes come in pairs (organization, then project): settle once both have landed.
+let settling = false;
+onPrefChange(() => {
+  if (settling || !state?.signedIn) return;
+  settling = true;
+  queueMicrotask(() => ((settling = false), state?.signedIn && pickProject(state)));
+});
 
 /** Show another organization: all of its projects (one: that one). */
 export function pickOrg(org: OrgWithProjects): void {

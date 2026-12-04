@@ -29,7 +29,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
-    "test": "echo \"(ui) no tests yet\""
+    "test": "vitest run"
   },
   "devDependencies": {
     "@better-auth/oauth-provider": "1.7.10",
@@ -46,7 +46,8 @@
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "uqr": "^0.1.3",
-    "vite": "^8.3.4"
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
   },
   "publishConfig": {
     "access": "public"

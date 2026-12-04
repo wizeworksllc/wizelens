@@ -6,6 +6,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud dashboard: the organization in the picker is always the one the numbers come from.** With two
+  organizations, a saved or linked organization and project could disagree: the picker named one, and the page read
+  the other, so it showed zeros. They are now made to agree after every change (a new project brings its
+  organization, a new organization its projects), and a new organization clears an environment kept from the old one.
 - **Cloud: metric writes no longer wait behind every other project.** All metric writes ran one at a time, for every
   project together. Past one hour of work per hour, add-on batches waited longer than their 5 s timeout, were sent
   again, and the queue grew until the process ran out of memory. Writes now run one at a time per project,

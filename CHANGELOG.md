@@ -10,6 +10,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   project together. Past one hour of work per hour, add-on batches waited longer than their 5 s timeout, were sent
   again, and the queue grew until the process ran out of memory. Writes now run one at a time per project,
   environment, and service, and different services write side by side.
+- **Python: OpenTelemetry stays below 1.46 (instrumentation below 0.67b0).** 1.46 moved `LoggingHandler`, added
+  `is_batch` to the DB-API span hook, and passes `timeout_millis` to log processors, so request logs and SQL
+  parameters failed on a fresh install.
 - **MCP: each tool's title is in its annotations too.** Claude's directory reads `annotations.title` and flagged all
   18 tools as untitled; the title stays on the tool as well.
 - **MCP: no tool description or server instruction names another tool.** Claude's directory and Google's Connected

@@ -4,6 +4,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs
+  open the listing at claude.ai/directory/wizelens, and the page names Glama and the official MCP Registry too.
+
 ### Fixed
 
 - **Cloud dashboard: the organization in the picker is always the one the numbers come from.** With two

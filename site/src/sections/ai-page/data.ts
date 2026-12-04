@@ -3,7 +3,7 @@ type Item = { title: string; body: string; code?: string };
 type Step = Item & { file: string; snippet: string };
 
 export const CONNECT: Step[] = [
-  { title: "Claude", body: "In Settings, open Connectors and add a custom connector with this address. Claude opens WizeLens. Sign in, pick the organization and the projects, and click Allow.", file: "Connector address", snippet: "https://mcp.wizelens.com" },
+  { title: "Claude", body: "WizeLens is in Claude's connector directory. Open it there and click Connect, or add a custom connector with this address. Claude opens WizeLens. Sign in, pick the organization and the projects, and click Allow.", file: "Connector address", snippet: "https://mcp.wizelens.com" },
   { title: "Claude Code, Cursor, and VS Code", body: "Add the address as a remote HTTP server. The client opens the WizeLens sign-in, with OAuth 2.1 and PKCE as the MCP spec asks. In Claude Code, run {code} and choose wizelens.", code: "/mcp", file: "terminal", snippet: "claude mcp add --transport http wizelens https://mcp.wizelens.com" },
   { title: "Scripts and CI", body: "No person to sign in? Make a read key under Connect, AI read keys, and send it as a header. A key for one project reads only that project.", file: ".mcp.json", snippet: '{\n  "mcpServers": {\n    "wizelens": {\n      "type": "http",\n      "url": "https://mcp.wizelens.com",\n      "headers": { "Authorization": "Bearer wl_rk_..." }\n    }\n  }\n}' },
   { title: "On your own machine", body: "Turn MCP on per service, or start the hub with {code} to cover every service at one address. It is off until you turn it on.", code: "--mcp", file: "Program.cs", snippet: "builder.Services.AddWizeLens(o => o.EnableMcp = true);\n\n// http://localhost:5100/_wizelens/mcp" },

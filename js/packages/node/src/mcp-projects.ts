@@ -32,7 +32,7 @@ export function pickProject(ps: readonly McpProject[], wanted: string | undefine
 export function projectsSource(m: McpProjects): Source {
   const together = m.all && m.projects.length > 1;
   const note = together ? "Leave it out to read every project together; services show as \"service · project\"." : "Needed when the key reads more than one project.";
-  const project = z.string().max(200).optional().describe(`Project id or name, from list_projects. ${note}`);
+  const project = z.string().max(200).optional().describe(`Project id or name. ${note}`);
   return {
     defaults: { slowQueryMs: m.slowQueryMs, nPlusOneThreshold: m.nPlusOneThreshold, metrics: m.metrics, metricRanges: m.metricRanges, overview: !!m.overview, alerts: !!m.alerts },
     arg: { project },
@@ -55,7 +55,7 @@ export function projectsSource(m: McpProjects): Source {
 
 /** list_projects: the projects this key reads, for the `project` argument. */
 export function registerProjectTools(server: McpServer, m: McpProjects): void {
-  const description = "List the projects this key can read. Pass one's id or name as `project` to the other tools.";
+  const description = "List the projects this connection can read, with their ids and names.";
   server.registerTool("list_projects", { ...readOnly("List projects"), description, inputSchema: {} }, async (args) => {
     m.audit(auditLine(m.service, "list_projects", args));
     return json(m.projects.map((p) => ({ id: p.id, name: p.name })));

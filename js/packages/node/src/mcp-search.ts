@@ -10,7 +10,7 @@ const LANGUAGE = [
   "field:value with service, env, trace, span, name, method, path, route, status (500, 5xx, ok, error), duration (250ms, 1s), level, category, kind, user, error (true/false), message.",
   "@attribute:value for any span or log attribute, such as @user.id:42 or @db.system.name:postgres.",
   "Use >, >=, <, <= (status:>=500, duration:>1s), ranges a..b, * wildcards (path:/api/*), -term or NOT to exclude, OR, and parentheses.",
-  "tag:name matches a tag rule (list_tags) or a tag the app sets; results come with the tags on each.",
+  "tag:name matches a tag rule or a tag the app sets; results come with the tags on each.",
 ].join(" ");
 
 function registerSearch(server: McpServer, src: Source): void {

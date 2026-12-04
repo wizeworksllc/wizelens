@@ -8,6 +8,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 - **MCP: each tool's title is in its annotations too.** Claude's directory reads `annotations.title` and flagged all
   18 tools as untitled; the title stays on the tool as well.
+- **MCP: no tool description or server instruction names another tool.** Claude's directory and Google's Connected
+  Apps policy both refuse descriptions that steer the model toward other tools. A tool now says what it returns, and
+  the `project` argument says what it takes.
 
 ### Added
 

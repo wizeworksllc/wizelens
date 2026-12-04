@@ -16,7 +16,7 @@ const windowArgs = {
   range: z.enum(RANGES).optional().describe("Time range ending now. Default 24h. Ignored when `from` and `to` are given."),
   from: z.string().optional().describe("Start of a custom window, ISO 8601 (for example 2026-10-19T00:00:00Z). Use with `to`."),
   to: z.string().optional().describe("End of a custom window, ISO 8601. Use with `from`."),
-  service: z.string().optional().describe("Only this service (its name, as get_overview lists it)."),
+  service: z.string().optional().describe("Only this service, by its name."),
 };
 
 type WindowArgs = { range?: TimeRange; from?: string; to?: string; service?: string };
@@ -34,7 +34,7 @@ function paramsOf(args: WindowArgs, more: Record<string, string> = {}): Record<s
 const windowOut = (m: TrafficModel) => ({ from: iso(m.meta.window.from), to: iso(m.meta.window.to), stillSettling: m.meta.settling ?? 0 });
 
 function seriesOut(m: TrafficModel) {
-  const scope = m.scope.found ? m.scope : { ...m.scope, note: `${m.scope.service} had no traffic in this window. get_overview lists the services.` };
+  const scope = m.scope.found ? m.scope : { ...m.scope, note: `${m.scope.service} had no traffic in this window.` };
   const points = m.points.map((p) => ({ start: iso(p.start), ...statsOut(p) }));
   return { window: windowOut(m), scope, bucketMinutes: round(m.bucketMs / 60_000), totals: statsOut(m.totals), points };
 }
@@ -60,7 +60,7 @@ function registerTimeseries(server: McpServer, src: Source): void {
   const inputSchema = {
     ...src.arg,
     ...windowArgs,
-    endpoint: z.string().optional().describe('Only this endpoint, as group_requests lists it (for example "GET /orders/{id}"). With or without `service`.'),
+    endpoint: z.string().optional().describe('Only this endpoint: method and route (for example "GET /orders/{id}"). With or without `service`.'),
     buckets: z.enum(["16", "24", "48"]).optional().describe("Buckets in the window. Default 24 (hourly over 24h)."),
   };
   const description =

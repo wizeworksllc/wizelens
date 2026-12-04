@@ -29,7 +29,7 @@ export async function withPageTags(data: McpDataSource, page: SearchPage): Promi
 
 /** list_tags: the tags `tag:name` reads, with their searches. */
 export function registerTagTools(server: McpServer, src: Source): void {
-  const description = "List the project's tags: built-in and custom tag rules, each a name for a search. Use tag:name in search, list_traces q, or anything that takes a search.";
+  const description = "List the project's tags: built-in and custom tag rules, each a name for a search, written tag:name in a search.";
   server.registerTool("list_tags", { ...readOnly("List tags"), description, inputSchema: { ...src.arg } }, async (args) => {
     const data = await src.open("list_tags", args);
     return json((await tagsOf(data)).map(({ name, query, builtIn, enabled }) => ({ name, query, builtIn, enabled })));

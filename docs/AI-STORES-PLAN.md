@@ -42,7 +42,7 @@ Decisions (2026-12-03):
 
 ### Submission log
 
-| Store | State (2026-12-03) | Next |
+| Store | State (2026-12-04) | Next |
 |---|---|---|
 | Official MCP Registry | Live as `com.wizelens/mcp` 1.0.0 (publish workflow, tag `v1.0.0`) | Tag a new version when `wizelens.json` changes |
 | Kiro registry | Submitted | Wait for review |
@@ -51,16 +51,17 @@ Decisions (2026-12-03):
 | Docker MCP catalog | PR docker/mcp-registry#8173 | Answer review comments |
 | awesome-remote-mcp-servers | PR jaw9c/awesome-remote-mcp-servers#3308 | Wait for merge |
 | Goose | Nothing to send: Goose reads the official registry | — |
-| ChatGPT | ZIP ready | Brandon verifies the OpenAI org as a business, renames it WizeWorks LLC; then upload and domain token |
-| Claude directory | Ready | Submit the connector and the plugin repo |
-| Cursor, grok-build.directory, Glama | Ready | Brandon signs in with GitHub |
+| ChatGPT | ZIP ready; OpenAI is reviewing the org verification | Upload the ZIP; put the domain token in `WIZELENS_CLOUD_STORE_PROOFS` |
+| Claude directory | Live (connector), after PR #153 fixed tool titles and cross-tool wording | Submit the plugin repo and pair the two listings |
+| Cursor marketplace | Application sent 2026-12-04 as WizeWorks LLC (`@wizeworks`, hello@wizelens.com) | Cursor answers from marketplace-publishing@cursor.com |
+| Glama | Claimed (DNS TXT `_glama-claim.wizelens.com`; keep it, Glama re-checks daily). Listing, publisher profile, support contact set; OAuth test profile green as reviewer@wizelens.com | Wait for the TDQS tool rating. The byline "by com.wizelens" is the registry namespace; Glama has no setting for it |
+| grok-build.directory (was cursor.directory) | Site down on 2026-12-04 (TLS error) | Try again |
 | mcp.so, MCP Market | Skipped: paid-only listings ($39, $29) | — |
 | Cline | Waits | Test a real install in Cline first |
 
 ### Follow-ups from Google's Connected Apps policy
 
-- The server instructions tell the model to call `list_projects` first. The policy forbids an app that "references other
-  tools" or sets rules for them. Move that hint into the `project` argument's description, and drop it from the instructions.
+- Done in PR #153: no tool description or server instruction names another tool.
 - The policy wants user help that says how a person manages and deletes their data, apart from the privacy policy.
   Add a docs page (Account → delete data, project deletion, retention) and link it from every listing.
 - The demo org keeps data for 14 days; a review can take longer. Refresh its sample data before each review round.

@@ -82,6 +82,13 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: an agent's MCP calls check its token once per 30 seconds, not on every call.** Each check made Better Auth
+  look up the MCP resource five times, which WizeLens flagged as N+1 and duplicate queries on `POST /mcp`. Only good
+  answers are kept, never past the token's own expiry, and by the token's hash. An app's project list, already checked
+  against its grant, is no longer looked up a second time.
+- **Cloud: batched ClickHouse reads go as up to four calls side by side.** One batch of 16 took about 300 ms on 4 cores
+  and read as a slow query; four batches of four took about 170 ms.
+
 - **Cloud: "Stats are catching up" no longer sticks on the web pods.** A web-only pod loaded the list of traces
   waiting for stats once, at start, and only the worker settles them, so it kept counting a few traces that were long
   done ("2 traces left", for hours). Web-only pods now read the list from ClickHouse again every 15 seconds.

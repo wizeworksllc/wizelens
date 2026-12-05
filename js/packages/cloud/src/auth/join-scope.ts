@@ -13,7 +13,9 @@ export async function joinScope(q: Queryable, access: ProjectAccess): Promise<Te
   const { project, principal } = access;
   const own = principal.kind === "key" ? principal.key.projectIds : principal.kind === "app" ? principal.projectIds : null;
   const hidden = principal.kind === "user" ? await hiddenProjects(q, project.orgId, principal.user.id) : new Set<string>();
-  const ids = own ? await inOrg(q, project.orgId, own) : await orgProjectIds(q, project.orgId);
+  // An app's projects were checked against its grant's organization when its token was read.
+  const checked = principal.kind === "app" && principal.projectIds.includes(project.id);
+  const ids = checked ? own! : own ? await inOrg(q, project.orgId, own) : await orgProjectIds(q, project.orgId);
   return primaryFirst(project.orgId, project.id, ids.filter((id) => !hidden.has(id)));
 }
 

@@ -62,7 +62,8 @@ async function ingest(orgId, projectId) {
   check(key?.startsWith("wl_ik_"), "an ingest key is made");
   const { traceId, list } = spans(Date.now());
   const res = await fetch(`${base}/_wizelens/api/ingest`, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ sender: { service: "smoke-api", environment: "ci" }, spans: list }) });
-  check(res.status === 204, "an add-on batch is accepted");
+  // 202: queued for the writer (the default memory queue); 204: written in the call.
+  check(res.status === 202 || res.status === 204, "an add-on batch is accepted");
   await metrics(projectId, key);
   return traceId;
 }
@@ -73,12 +74,12 @@ async function metrics(projectId, key) {
   const body = { resourceMetrics: [{ resource: { attributes: [{ key: "service.name", value: { stringValue: "smoke-api" } }] }, scopeMetrics: [{ metrics: [point] }] }] };
   const res = await fetch(`${base}/v1/metrics`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   check(res.status === 200, "an OTLP metric is accepted");
-  const page = await call("GET", `api/models/metrics?project=${projectId}&range=1h&metric=process.cpu.utilization`);
+  const page = await until(() => call("GET", `api/models/metrics?project=${projectId}&range=1h&metric=process.cpu.utilization`), (r) => r.body?.selected?.summary.last === 0.42);
   check(page.body.selected?.summary.last === 0.42, "the metric reads back from the metrics page");
 }
 
 async function read(orgId, projectId, traceId) {
-  const trace = await call("GET", `api/traces/${traceId}?project=${projectId}`);
+  const trace = await until(() => call("GET", `api/traces/${traceId}?project=${projectId}`), (r) => r.body?.spans?.length === 2);
   check(trace.status === 200 && trace.body.spans.length === 2, "the trace reads back from the database");
   // Stats come from a background job that sums a trace once it has been quiet for 5 s, so wait for it.
   const week = await until(() => call("GET", `api/models/overview?project=${projectId}&range=7d`), (r) => r.body?.headlines?.total?.value === 1);

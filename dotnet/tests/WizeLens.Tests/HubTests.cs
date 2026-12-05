@@ -20,7 +20,7 @@ public class HubTests
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement.Clone();
+            var body = await HubBody.ReadAsync(request, cancellationToken);
             var list = request.RequestUri!.AbsolutePath.EndsWith("/api/packages", StringComparison.Ordinal) ? Packages : Calls;
             lock (list) list.Add((request.RequestUri!.ToString(), request.Headers.Authorization?.ToString(), body));
             return new HttpResponseMessage(status);

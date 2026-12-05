@@ -4,6 +4,51 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **Python: exports go gzipped and keyed, and wait when the cloud is busy.** Traces, logs, and metrics are sent
+  with gzip unless `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request carries
+  `Idempotency-Key`: the sha256 of the export before compression, so a resent batch has the same key and the cloud
+  counts its metrics once. A key you set yourself, or your own credential-provider session, wins. OpenTelemetry 1.45
+  already waits for `Retry-After`; on 1.30–1.44 the add-on waits for a 503's `Retry-After` (at most 30 s) and sends
+  the same bytes once more.
+- **Java: batches are sent gzip and with an `Idempotency-Key`.** The add-on sets `otel.exporter.otlp.compression=gzip`
+  (your own setting, or a per-signal one, still wins) and puts a new key on each OTLP/HTTP request. The exporter's
+  own retries (429, 502, 503, 504, after `Retry-After`) resend that request with the same key, so the cloud counts it
+  once.
+- **.NET: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
+- **Go: OTLP sends are gzipped and carry an `Idempotency-Key`.** Traces, logs and metrics are gzipped unless
+  `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request's key is the sha256 of its
+  body, so a retry sends the same key and the cloud counts a metric rollup once. A key you set is kept. The exporters
+  already wait for `Retry-After` on 429 and 503. If you set OTLP certificate variables, the exporter keeps its own
+  client (and your TLS files) and sends no key.
+- **Node: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
+  unchanged, with the same key, so the cloud counts it once; new items wait for the next batch. A batch stays under
+  1 MB, follows the hub's `Retry-After` (503 and 429), is split after two timeouts or a 413, and is dropped after a 400.
+- **Cloud: a "Services not sending" alert.** It fires when an add-on service that sent in the last day sends nothing
+  for the rule's window, not even its 10 s heartbeat, and names each one ("api (prod) 15 min ago"). It resolves when
+  they send again. Browser pages and OpenTelemetry apps are left out, because they go quiet when nobody uses them. The
+  self-hosted hub refuses the rule: it does not track when services send.
+- **Cloud: ingest says "busy, retry" instead of falling behind.** A batch whose metric writes are more than 2 s
+  behind, or a call past 256 at once, gets `503` with `Retry-After: 5`. The sender keeps the batch. OTLP calls get the
+  same 503 (code 14, UNAVAILABLE), so exporters retry instead of dropping the data as they do after a 400.
+- **Cloud: a batch whose sender hung up is not written.** The sender sends it again, so writing the first copy too
+  only added work and counted the batch twice.
+- **Cloud: a batch sent again with the same `Idempotency-Key` adds to the metric rollups once.** Each environment
+  and service of a batch is noted for two days (ClickHouse `ingest_seen`). Add-ons send the key in a later release;
+  OTLP exports with the header get one id per resource.
+- **Cloud: MCP clients can sign in with a Client ID Metadata Document.** VS Code and ChatGPT name themselves by an
+  HTTPS address and try that before registering, and the 2026-07-28 MCP spec deprecates registration in its favour.
+  The authorization server now says `client_id_metadata_document_supported: true`. Dynamic registration stays on.
+- **Cloud: `WIZELENS_CLOUD_STORE_PROOFS`.** The files ChatGPT, Gemini, and Glama fetch from `/.well-known/` to prove
+  the MCP address is yours (`openai-apps-challenge`, `google-connected-apps`, `glama.json`), served exactly, never
+  redirected.
+- **MCP: every tool has a title and all four hints, and the server has a title, website, and icon.** Each tool says
+  `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`, as the Claude and
+  ChatGPT directories check. Node, the hub, the cloud, and .NET answer alike.
+- **Site: "Add it to your AI tool."** One-click installs for VS Code, Cursor, Kiro, and Goose, and the one command or
+  setting for Claude, ChatGPT, Codex, Antigravity, Gemini CLI, and Claude Code, on `/ai/` and in the AI access docs.
+
 ### Changed
 
 - **Cloud: ingest answers 202 as soon as the batch is queued.** Add-on, OpenTelemetry, and browser batches are
@@ -44,32 +89,6 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 - **MCP: no tool description or server instruction names another tool.** Claude's directory and Google's Connected
   Apps policy both refuse descriptions that steer the model toward other tools. A tool now says what it returns, and
   the `project` argument says what it takes.
-
-### Added
-
-- **Cloud: a "Services not sending" alert.** It fires when an add-on service that sent in the last day sends nothing
-  for the rule's window, not even its 10 s heartbeat, and names each one ("api (prod) 15 min ago"). It resolves when
-  they send again. Browser pages and OpenTelemetry apps are left out, because they go quiet when nobody uses them. The
-  self-hosted hub refuses the rule: it does not track when services send.
-- **Cloud: ingest says "busy, retry" instead of falling behind.** A batch whose metric writes are more than 2 s
-  behind, or a call past 256 at once, gets `503` with `Retry-After: 5`. The sender keeps the batch. OTLP calls get the
-  same 503 (code 14, UNAVAILABLE), so exporters retry instead of dropping the data as they do after a 400.
-- **Cloud: a batch whose sender hung up is not written.** The sender sends it again, so writing the first copy too
-  only added work and counted the batch twice.
-- **Cloud: a batch sent again with the same `Idempotency-Key` adds to the metric rollups once.** Each environment
-  and service of a batch is noted for two days (ClickHouse `ingest_seen`). Add-ons send the key in a later release;
-  OTLP exports with the header get one id per resource.
-- **Cloud: MCP clients can sign in with a Client ID Metadata Document.** VS Code and ChatGPT name themselves by an
-  HTTPS address and try that before registering, and the 2026-07-28 MCP spec deprecates registration in its favour.
-  The authorization server now says `client_id_metadata_document_supported: true`. Dynamic registration stays on.
-- **Cloud: `WIZELENS_CLOUD_STORE_PROOFS`.** The files ChatGPT, Gemini, and Glama fetch from `/.well-known/` to prove
-  the MCP address is yours (`openai-apps-challenge`, `google-connected-apps`, `glama.json`), served exactly, never
-  redirected.
-- **MCP: every tool has a title and all four hints, and the server has a title, website, and icon.** Each tool says
-  `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`, as the Claude and
-  ChatGPT directories check. Node, the hub, the cloud, and .NET answer alike.
-- **Site: "Add it to your AI tool."** One-click installs for VS Code, Cursor, Kiro, and Goose, and the one command or
-  setting for Claude, ChatGPT, Codex, Antigravity, Gemini CLI, and Claude Code, on `/ai/` and in the AI access docs.
 
 ## [1.0.0-rc.2] — A lighter React hook, and the full list of removed names
 

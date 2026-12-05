@@ -133,6 +133,14 @@ them. It is WizeLens's own server, never sparx's. The cloud reaches it at `nats:
 - Look inside: `kubectl -n wizelens exec nats-0 -- wget -qO- localhost:8222/jsz?streams=1`.
 - Self-hosted installs keep the memory queue (the default) unless they set `WIZELENS_CLOUD_QUEUE_URL`.
 
+## The cloud traces itself
+
+With `WIZELENS-CLOUD-SELF-TOKEN` in Key Vault (an ingest key of a project in the WizeLens organization), every cloud pod
+sends its own dashboard and API calls, logs, and process metrics to the web pods (`http://cloud`), and the worker adds
+queue gauges: `wizelens.ingest.queue.messages`, `.bytes`, `.oldest_age`, `.dead`. Services: `wizelens-cloud-web` and
+`wizelens-cloud-worker`. Intake (ingest, OTLP, browser data, health, the change stream) is never traced, and calls
+outside a request are not traced, so the cloud never traces taking in its own data. Without the secret it is off.
+
 ## Secrets in `kv-wizelens-prod-cus`
 
 Vault names cannot hold `_`, so `DATABASE_URL` is stored as `DATABASE-URL`.

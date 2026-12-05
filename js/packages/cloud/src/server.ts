@@ -28,6 +28,7 @@ import { RESEND_WEBHOOK_PATH, resendWebhook } from "./mail/webhook.js";
 import { openTelemetry } from "./telemetry/index.js";
 import { allRoutes } from "./routes/index.js";
 import { browserKeyOf, ingestBrowser } from "./routes/browser.js";
+import { startSelfTrace } from "./self-trace.js";
 import { limitersFor, relayChanges } from "./pods.js";
 import { doesWork, servesWeb } from "./roles.js";
 import { openQueue } from "./queue/index.js";
@@ -162,11 +163,13 @@ export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
   if (config.publicUrl) ready(config.publicUrl);
   const limits = limitersFor(app);
   const parts: Parts = { app, router: allRoutes(), ingest: limits.ingest, visitor: limits.visitor, gate: new IngestGate(), uiDir: resolveUiDir(config.uiDir), auth: () => handler! };
-  const server = createServer((req, res) => void route(parts, req, res).catch((err: unknown) => onError(err, res)));
+  const self = startSelfTrace(app);
+  const handle = (req: IncomingMessage, res: ServerResponse) => void route(parts, req, res).catch((err: unknown) => onError(err, res));
+  const server = createServer(self ? self.wrap(handle) : handle);
   if (doesWork(config.role)) app.queue.consume(writeMessage(app));
   relayChanges(app);
   const jobs = config.jobs ? startJobs(app) : () => {};
-  const stopJobs = () => (limits.stop(), jobs());
+  const stopJobs = () => (limits.stop(), jobs(), void self?.close());
   return {
     server,
     app,

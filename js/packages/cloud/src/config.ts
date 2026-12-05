@@ -30,6 +30,10 @@ export interface CloudOptions extends BillingOptions {
   ingestPerMinute?: number;
   /** What this process does: "all" (default), "web" (the API and ingest, many pods), or "worker" (writes, settle, jobs; one pod). */
   role?: Role;
+  /** An ingest key: the cloud traces itself into that project. Off when unset. */
+  selfToken?: string;
+  /** Where the cloud sends its own traces. Default: this process. In Kubernetes, the web Service. */
+  selfEndpoint?: string;
   /** Where accepted batches wait: "memory" (default), "inline" (written in the call), or a nats:// address. */
   queue?: string;
   /** Most MB the queue holds before ingest answers 503. Default 64 (memory), 6144 (JetStream). */
@@ -84,7 +88,7 @@ export interface CloudOptions extends BillingOptions {
   jobs?: boolean;
 }
 
-type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs" | "queueMaxMb";
+type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs" | "queueMaxMb" | "selfToken" | "selfEndpoint";
 export type CloudConfig = Required<Omit<CloudOptions, Optional>> & Pick<CloudOptions, Optional> & { secureCookies: boolean; billing: BillingConfig };
 
 /** Mail links must use the public address: a link built from the request's Host header could point anywhere. */
@@ -133,6 +137,8 @@ export function resolveConfig(o: CloudOptions = {}): CloudConfig {
     ingestPerMinute: o.ingestPerMinute ?? 1200,
     queue: o.queue ?? "memory",
     queueMaxMb: o.queueMaxMb,
+    selfToken: o.selfToken,
+    selfEndpoint: o.selfEndpoint,
     alertIntervalMs: o.alertIntervalMs ?? 60_000,
     allowPrivateTargets: o.allowPrivateTargets ?? false,
     pagerDutyUrl: o.pagerDutyUrl,

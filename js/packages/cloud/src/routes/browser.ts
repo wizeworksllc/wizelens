@@ -1,5 +1,5 @@
 // Browser keys: a page with no WizeLens server (a static site) sends here. The key is public: browser data only, from its sites only.
-import { ATTR_BROWSER_APP, annotateErrorFrames, type Attributes, type HubLog, type Span } from "@wizeworks/lens-core/internal";
+import { ATTR_BROWSER_APP, type Attributes, type HubLog, type Span } from "@wizeworks/lens-core/internal";
 import { type HubWrite, MAX_BODY, parseJson, readBody } from "@wizeworks/lens-hub/internal";
 import { browserClockOffset, sanitizeClientLog, sanitizeClientSpan, withVisitorAgent } from "@wizeworks/lens-node/internal";
 import type { Ctx } from "../app.js";
@@ -10,7 +10,7 @@ import { noteExposed, noteRevokedUse } from "../repo/key-exposed.js";
 import { revokedBrowserKey } from "../repo/keys.js";
 import { originAllowed } from "../repo/key-origins.js";
 import { keyByToken } from "../repo/projects.js";
-import { counted, type IngestKey, overLimit, save } from "./ingest.js";
+import { answer, counted, enqueue, type IngestKey, overLimit } from "./ingest.js";
 
 /** `b/<browser key>/api/client-spans` below `/_wizelens/`: the path a page's sender posts to. A secret key there is caught, not ignored. */
 const PATH = /^b\/(wl_(?:bk|ik|rk)_[A-Za-z0-9_-]{16,64})\/api\/client-spans$/;
@@ -95,10 +95,9 @@ async function intake(ctx: Ctx, token: string, limits: BrowserLimits): Promise<v
   }
   if (!raw || typeof raw !== "object") return fail(400, "Send { spans, logs }.");
   const w = browserWrite(raw as Record<string, unknown>, ctx.app.config.redactKeys, ctx.app.config.now(), key.name, ctx.req.headers["user-agent"]);
-  await annotateErrorFrames(w.spans, ctx.app.maps(key.projectIds[0]!));
-  if (w.spans.length > 0 || w.logs.length > 0) await save(ctx, key)(w);
+  const done = w.spans.length > 0 || w.logs.length > 0 ? await enqueue(ctx, key, null)(w) : "written";
   ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
-  ctx.res.writeHead(204).end();
+  ctx.res.writeHead(answer(done)).end();
 }
 
 /** The browser intake: `OPTIONS` and `POST` on `b/<key>/api/client-spans`. */

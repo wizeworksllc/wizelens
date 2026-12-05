@@ -8,12 +8,15 @@ import type { CloudConfig } from "./config.js";
 import type { Db } from "./db/db.js";
 import type { RouteCtx } from "./http/router.js";
 import type { Mailer } from "./mail/mailer.js";
+import type { IngestQueue } from "./queue/index.js";
 import type { SettingsCache } from "./repo/settings.js";
 import type { TelemetryStore } from "./telemetry/store.js";
 
 /** Everything a request handler needs. */
 export interface CloudApp {
   db: Db;
+  /** Accepted batches waiting for the writer. */
+  queue: IngestQueue;
   /** Spans, logs, metrics, and stats: Postgres in small mode, ClickHouse in scale mode. */
   telemetry: TelemetryStore;
   config: CloudConfig;

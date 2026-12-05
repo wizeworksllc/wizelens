@@ -16,37 +16,6 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   (your own setting, or a per-signal one, still wins) and puts a new key on each OTLP/HTTP request. The exporter's
   own retries (429, 502, 503, 504, after `Retry-After`) resend that request with the same key, so the cloud counts it
   once.
-
-### Changed
-
-- **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs
-  open the listing at claude.ai/directory/wizelens, and the page names Glama and the official MCP Registry too.
-
-### Fixed
-
-- **Cloud: a metric write no longer reads the whole histogram table first.** Before adding to a bucket's
-  histogram, the cloud reads the stored one. That read named neither the metric nor used `IN`, so ClickHouse could not
-  use the table's index and scanned the project's whole table. It grew slower all day (up to 9 s, about 3 CPU cores),
-  and senders with histograms timed out. It now names every sort-key column: 0.94 s became 0.01 s on production data.
-- **Cloud dashboard: the organization in the picker is always the one the numbers come from.** With two
-  organizations, a saved or linked organization and project could disagree: the picker named one, and the page read
-  the other, so it showed zeros. They are now made to agree after every change (a new project brings its
-  organization, a new organization its projects), and a new organization clears an environment kept from the old one.
-- **Cloud: metric writes no longer wait behind every other project.** All metric writes ran one at a time, for every
-  project together. Past one hour of work per hour, add-on batches waited longer than their 5 s timeout, were sent
-  again, and the queue grew until the process ran out of memory. Writes now run one at a time per project,
-  environment, and service, and different services write side by side.
-- **Python: OpenTelemetry stays below 1.46 (instrumentation below 0.67b0).** 1.46 moved `LoggingHandler`, added
-  `is_batch` to the DB-API span hook, and passes `timeout_millis` to log processors, so request logs and SQL
-  parameters failed on a fresh install.
-- **MCP: each tool's title is in its annotations too.** Claude's directory reads `annotations.title` and flagged all
-  18 tools as untitled; the title stays on the tool as well.
-- **MCP: no tool description or server instruction names another tool.** Claude's directory and Google's Connected
-  Apps policy both refuse descriptions that steer the model toward other tools. A tool now says what it returns, and
-  the `project` argument says what it takes.
-
-### Added
-
 - **.NET: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
 - **Go: OTLP sends are gzipped and carry an `Idempotency-Key`.** Traces, logs and metrics are gzipped unless
   `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request's key is the sha256 of its
@@ -79,6 +48,40 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   ChatGPT directories check. Node, the hub, the cloud, and .NET answer alike.
 - **Site: "Add it to your AI tool."** One-click installs for VS Code, Cursor, Kiro, and Goose, and the one command or
   setting for Claude, ChatGPT, Codex, Antigravity, Gemini CLI, and Claude Code, on `/ai/` and in the AI access docs.
+
+### Changed
+
+- **Cloud: ingest answers 202 as soon as the batch is queued.** Add-on, OpenTelemetry, and browser batches are
+  parsed, checked, and redacted in the call, then wait in a queue; a writer per partition (project, environment,
+  service) writes them in order. A slow write no longer holds the sender's call open. A full queue answers 503 with
+  `Retry-After`, a failed write is tried 5 times with backoff, and usage is counted when the batch is accepted. The
+  queue is in memory by default (`--queue`, `--queue-max-mb`); on shutdown it writes what waits first.
+
+- **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs
+  open the listing at claude.ai/directory/wizelens, and the page names Glama and the official MCP Registry too.
+
+### Fixed
+
+- **Cloud: a metric write no longer reads the whole histogram table first.** Before adding to a bucket's
+  histogram, the cloud reads the stored one. That read named neither the metric nor used `IN`, so ClickHouse could not
+  use the table's index and scanned the project's whole table. It grew slower all day (up to 9 s, about 3 CPU cores),
+  and senders with histograms timed out. It now names every sort-key column: 0.94 s became 0.01 s on production data.
+- **Cloud dashboard: the organization in the picker is always the one the numbers come from.** With two
+  organizations, a saved or linked organization and project could disagree: the picker named one, and the page read
+  the other, so it showed zeros. They are now made to agree after every change (a new project brings its
+  organization, a new organization its projects), and a new organization clears an environment kept from the old one.
+- **Cloud: metric writes no longer wait behind every other project.** All metric writes ran one at a time, for every
+  project together. Past one hour of work per hour, add-on batches waited longer than their 5 s timeout, were sent
+  again, and the queue grew until the process ran out of memory. Writes now run one at a time per project,
+  environment, and service, and different services write side by side.
+- **Python: OpenTelemetry stays below 1.46 (instrumentation below 0.67b0).** 1.46 moved `LoggingHandler`, added
+  `is_batch` to the DB-API span hook, and passes `timeout_millis` to log processors, so request logs and SQL
+  parameters failed on a fresh install.
+- **MCP: each tool's title is in its annotations too.** Claude's directory reads `annotations.title` and flagged all
+  18 tools as untitled; the title stays on the tool as well.
+- **MCP: no tool description or server instruction names another tool.** Claude's directory and Google's Connected
+  Apps policy both refuse descriptions that steer the model toward other tools. A tool now says what it returns, and
+  the `project` argument says what it takes.
 
 ## [1.0.0-rc.2] — A lighter React hook, and the full list of removed names
 

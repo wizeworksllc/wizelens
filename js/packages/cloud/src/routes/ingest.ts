@@ -1,13 +1,12 @@
 import type { IncomingMessage } from "node:http";
 import { Transform } from "node:stream";
-import { annotateErrorFrames, redactSignals } from "@wizeworks/lens-core/internal";
+import { redactSignals } from "@wizeworks/lens-core/internal";
 import type { Ctx } from "../app.js";
 import { bearerOf, fail, sendJson } from "../http/http.js";
 import type { RateLimiter } from "../http/limiter.js";
 import { type ApiKey, type IngestScope, keyAllows, keyByToken } from "../repo/projects.js";
-import { writeService } from "../repo/trace-write.js";
-import { batchIdOf, type IngestGate, senderGone, shedIfBehind } from "../http/shed.js";
-import type { WriteOptions } from "../telemetry/store.js";
+import { batchIdOf, type IngestGate, shedIfBehind } from "../http/shed.js";
+import type { PutResult } from "../queue/index.js";
 import { handleOtlp, type HubWrite, type OtlpSignal, parseIngest, parseJson, readBody } from "@wizeworks/lens-hub/internal";
 
 export type IngestKey = ApiKey & { orgId: string };
@@ -48,18 +47,20 @@ async function allowed(ctx: Ctx, key: IngestKey, w: HubWrite): Promise<HubWrite>
   return redactSignals({ ...w, spans: may("traces") ? w.spans : [], logs: may("logs") ? w.logs : [], metrics: may("metrics") ? w.metrics : [] }, own);
 }
 
-/** The service registry stays in Postgres; spans, logs, and metrics go to the telemetry store. Each write is counted for usage. */
-export const save = (ctx: Ctx, key: IngestKey, o: WriteOptions = {}) => async (raw: HubWrite) => {
-  if (o.signal?.aborted) return;
+/** Queue one write of the key's project; it counts for usage once the queue has it. */
+export const enqueue = (ctx: Ctx, key: IngestKey, batchId: string | null) => async (raw: HubWrite): Promise<PutResult> => {
   const now = ctx.app.config.now();
   const projectId = key.projectIds[0]!;
   const w = await allowed(ctx, key, raw);
-  shedIfBehind(ctx.app.telemetry, projectId, w, now);
-  await writeService(ctx.app.db, projectId, w, now);
-  await ctx.app.telemetry.write(projectId, w, now, o);
-  // A sender that hung up sends the batch again: it is counted then.
-  if (!o.signal?.aborted) ctx.app.billing.usage.add(key.orgId, { spans: w.spans.length, logs: w.logs.length, points: w.metrics?.length ?? 0 });
+  // Without a queue the write runs in the call: turn it away while its metric lane is behind.
+  if (ctx.app.queue.kind === "inline") shedIfBehind(ctx.app.telemetry, projectId, w, now);
+  const done = await ctx.app.queue.put({ projectId, orgId: key.orgId, batchId, acceptedMs: now, write: w });
+  ctx.app.billing.usage.add(key.orgId, { spans: w.spans.length, logs: w.logs.length, points: w.metrics?.length ?? 0 });
+  return done;
 };
+
+/** 204 when the batch is written, 202 when it is queued to be written. */
+export const answer = (done: PutResult): number => (done === "written" ? 204 : 202);
 
 /** `POST api/ingest`: a WizeLens add-on batch. */
 export async function ingestBatch(ctx: Ctx, limiter: RateLimiter, gate: IngestGate): Promise<void> {
@@ -67,19 +68,16 @@ export async function ingestBatch(ctx: Ctx, limiter: RateLimiter, gate: IngestGa
   if (await overLimit(ctx, key.orgId)) return;
   await gate.run(async () => {
     const body = counted(ctx.req);
-    const o = { signal: senderGone(ctx.res), batchId: batchIdOf(ctx.req) };
     let w: HubWrite | null;
     try {
       w = parseIngest(parseJson(await readBody(body.req)), ctx.app.config.redactKeys);
     } catch {
       return fail(400, "The body is not valid JSON.");
     }
-    if (!w) fail(400, "sender.service is required.");
-    // Browser errors group by their original frame: add it with the project's uploaded maps before they are stored.
-    await annotateErrorFrames(w!.spans, ctx.app.maps(key.projectIds[0]!));
-    await save(ctx, key, o)(w!);
-    if (!o.signal.aborted) ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
-    ctx.res.writeHead(204).end();
+    if (!w) return fail(400, "sender.service is required.");
+    const done = await enqueue(ctx, key, batchIdOf(ctx.req))(w);
+    ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
+    ctx.res.writeHead(answer(done)).end();
   });
 }
 
@@ -90,11 +88,10 @@ export async function ingestOtlp(ctx: Ctx, signal: OtlpSignal, limiter: RateLimi
   if (await overLimit(ctx, key.orgId)) return;
   await gate.run(async () => {
     const body = counted(ctx.req);
-    const gone = senderGone(ctx.res);
     const id = batchIdOf(ctx.req);
-    // One export can hold several writes (one per resource): each gets its own id, the same on a resend.
+    // One export can hold several writes (one per resource): each gets its own id, the same on a resend. OTLP answers 200 either way.
     let n = 0;
-    await handleOtlp(signal, body.req, ctx.res, (w) => save(ctx, key, { signal: gone, batchId: id && `${id}:${n++}` })(w), ctx.app.config.redactKeys);
-    if (ctx.res.statusCode === 200 && !gone.aborted) ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
+    await handleOtlp(signal, body.req, ctx.res, async (w) => void (await enqueue(ctx, key, id && `${id}:${n++}`)(w)), ctx.app.config.redactKeys);
+    if (ctx.res.statusCode === 200) ctx.app.billing.usage.add(key.orgId, { bytes: body.bytes() });
   });
 }

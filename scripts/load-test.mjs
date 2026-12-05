@@ -42,7 +42,7 @@ async function worker(key, until) {
     const res = await fetch(`${base}/_wizelens/api/ingest`, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: batch(size, days) }).catch(() => null);
     const took = performance.now() - t0;
     out.ms.push(took);
-    if (res?.status === 204) out.sent += size;
+    if (res?.status === 202 || res?.status === 204) out.sent += size;
     else out.failed += size;
     await res?.arrayBuffer().catch(() => undefined);
     if (took < gapMs) await new Promise((r) => setTimeout(r, gapMs - took));

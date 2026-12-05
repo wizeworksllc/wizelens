@@ -28,6 +28,8 @@ import { RESEND_WEBHOOK_PATH, resendWebhook } from "./mail/webhook.js";
 import { openTelemetry } from "./telemetry/index.js";
 import { allRoutes } from "./routes/index.js";
 import { browserKeyOf, ingestBrowser } from "./routes/browser.js";
+import { openQueue } from "./queue/index.js";
+import { writeMessage } from "./queue/write.js";
 import { ingestBatch, ingestOtlp } from "./routes/ingest.js";
 import { ingestPackages } from "./routes/packages.js";
 import { listProjectMaps, uploadSourceMap } from "./routes/sourcemaps.js";
@@ -122,7 +124,7 @@ async function openStores(config: CloudConfig) {
   await telemetry.checkFactsVersion();
   const changes = new Changes();
   changes.onAny(forgetModels);
-  return { db, telemetry, changes, maps: cloudMapLoaders(db), settings };
+  return { db, telemetry, changes, maps: cloudMapLoaders(db), settings, queue: openQueue(config.queue, config.queueMaxMb) };
 }
 
 /** Mail, plans and usage (Stripe with billing on), and the auth wiring. */
@@ -136,8 +138,7 @@ async function openServices(config: CloudConfig, db: Awaited<ReturnType<typeof o
 export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
   const config = resolveConfig(options);
   const stores = await openStores(config);
-  const { db, telemetry } = stores;
-  const { mailer, billing, wiring } = await openServices(config, db);
+  const { mailer, billing, wiring } = await openServices(config, stores.db);
   let [auth, handler]: [WizeAuth | undefined, ReturnType<typeof authHandler> | undefined] = [undefined, undefined];
   let listenUrl = config.publicUrl ?? `http://localhost:${config.port}`;
   const app: CloudApp = {
@@ -158,6 +159,7 @@ export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
   if (config.publicUrl) ready(config.publicUrl);
   const parts: Parts = { app, router: allRoutes(), ingest: new RateLimiter(config.ingestPerMinute, 60_000, config.now), visitor: new RateLimiter(VISITOR_PER_MINUTE, 60_000, config.now), gate: new IngestGate(), uiDir: resolveUiDir(config.uiDir), auth: () => handler! };
   const server = createServer((req, res) => void route(parts, req, res).catch((err: unknown) => onError(err, res)));
+  app.queue.consume(writeMessage(app));
   const stopJobs = config.jobs ? startJobs(app) : () => {};
   return {
     server,
@@ -172,14 +174,18 @@ export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
           resolve(config.publicUrl ?? `http://localhost:${port}`);
         });
       }),
-    close: async () => {
-      stopJobs();
-      server.closeAllConnections?.();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-      await billing.usage.flush().catch((err: unknown) => console.error("[wizelens-cloud] usage flush failed:", err));
-      await mailer.close();
-      await telemetry.close();
-      await db.close();
-    },
+    close: () => closeCloud(server, app, stopJobs),
   };
+}
+
+/** Stop jobs and calls, write what waits in the queue, then close the stores. */
+async function closeCloud(server: ReturnType<typeof createServer>, app: CloudApp, stopJobs: () => void): Promise<void> {
+  stopJobs();
+  server.closeAllConnections?.();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await app.queue.close();
+  await app.billing.usage.flush().catch((err: unknown) => console.error("[wizelens-cloud] usage flush failed:", err));
+  await app.mailer.close();
+  await app.telemetry.close();
+  await app.db.close();
 }

@@ -5,7 +5,7 @@ import { migrate } from "../db/migrate.js";
 import { seedOrg, span, T1, T2, testDb } from "../test/db.js";
 import { deleteOrgEverything, listMembers, orgsOfUser } from "./orgs.js";
 import { createKey, createProject, keyByToken, revokeKey } from "./projects.js";
-import { countTraces, getTrace, listServices, queryTraces } from "./trace-read.js";
+import { countTraces, environmentsOf, getTrace, listServices, queryTraces, servicesOf } from "./trace-read.js";
 import { pruneByRetention, writeBatch } from "./trace-write.js";
 import { projectScope, tenantScope } from "../telemetry/store.js";
 
@@ -70,5 +70,16 @@ describe("cloud traces", () => {
     expect((await listServices(db, p.id, 20))[0]).toMatchObject({ service: "orders-api", online: true });
     expect(await pruneByRetention(db, 1_000_000 + 86_400_000 + 1)).toBe(1);
     expect((await queryTraces(db, { scope: projectScope(p), limit: 10 })).map((t) => t.traceId)).toEqual([T2]);
+  });
+
+  it("reads the services and environments of several projects in one query each", async () => {
+    const { orgId } = await seedOrg(db, "Many", 1);
+    const [a, b] = [await createProject(db, orgId, "A", 1), await createProject(db, orgId, "B", 1)];
+    const write = (service: string, environment: string, id: string) => ({ sender: { service, environment }, via: "addon" as const, spans: [span(T1, id)], logs: [], remotes: [] });
+    await db.tx((q) => writeBatch(q, a.id, write("orders-api", "prod", "3".repeat(16)), 10));
+    await db.tx((q) => writeBatch(q, b.id, write("web", "staging", "4".repeat(16)), 10));
+    const both = await servicesOf(db, [a.id, b.id, "none"], 20);
+    expect([...both].map(([id, list]) => [id, list.map((s) => s.service)])).toEqual([[a.id, ["orders-api"]], [b.id, ["web"]], ["none", []]]);
+    expect(await environmentsOf(db, [a.id, b.id], ["dev"])).toEqual(["dev", "prod", "staging"]);
   });
 });

@@ -28,7 +28,16 @@ export async function sessionOf(ctx: Ctx): Promise<{ user: User; sessionId: stri
   return { user: { id, email, name, emailVerified, twoFactorEnabled: !!s.user.twoFactorEnabled }, sessionId: s.session.id };
 }
 
-export async function principalOf(ctx: Ctx): Promise<Principal | undefined> {
+/** One lookup per request: a handler and the scope check it calls both ask. */
+const asked = new WeakMap<object, Promise<Principal | undefined>>();
+
+export function principalOf(ctx: Ctx): Promise<Principal | undefined> {
+  let p = asked.get(ctx.req);
+  if (!p) asked.set(ctx.req, (p = lookUp(ctx)));
+  return p;
+}
+
+async function lookUp(ctx: Ctx): Promise<Principal | undefined> {
   const bearer = bearerOf(ctx.req);
   if (bearer?.startsWith("wl_rk_")) {
     const key = await keyByToken(ctx.app.db, bearer, ctx.app.config.now());

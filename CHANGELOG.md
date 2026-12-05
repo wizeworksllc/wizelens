@@ -82,6 +82,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: the Services list reads all projects in one query.** In the all-projects view it asked Postgres once per
+  project for services and again for environments (an N+1); now each is one query. A request also looks up who is
+  signed in once, where `/api/info` looked them up twice.
+
 - **Cloud: a metric write no longer reads the whole histogram table first.** Before adding to a bucket's
   histogram, the cloud reads the stored one. That read named neither the metric nor used `IN`, so ClickHouse could not
   use the table's index and scanned the project's whole table. It grew slower all day (up to 9 s, about 3 CPU cores),

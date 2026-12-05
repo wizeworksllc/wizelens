@@ -2,7 +2,7 @@ import { activeTags, alignNow, APDEX_PAGES, hostsModelOf, INFRA_PARAMS, ISSUE_PA
 import type { CloudApp, Ctx } from "../app.js";
 import { fail, sendJson } from "../http/http.js";
 import type { Router } from "../http/router.js";
-import { listServices } from "../repo/trace-read.js";
+import { servicesOf } from "../repo/trace-read.js";
 import { metricParamsOf, metricRange, projectMetrics } from "./metrics.js";
 import { projectScope, type TenantScope } from "../telemetry/store.js";
 import { type ProjectRef, type ReadScope, readScopeOf, scopeFacts, scopeRetentionMs } from "./scope.js";
@@ -98,8 +98,7 @@ async function infra(ctx: Ctx, r: ReadScope, page: "hosts" | "kubernetes"): Prom
   const hit = cached(key, ctx.app.config.now());
   if (hit) return sendJson(ctx.res, 200, hit);
   const data = await ctx.app.telemetry.infraData({ scope: r.scope, env }, range, params, now);
-  const lists = await Promise.all(r.projects.map((p) => listServices(ctx.app.db, p.id, ctx.app.config.now())));
-  const registry = lists.flat().filter((s) => !env || (s.environment ?? "") === env);
+  const registry = [...(await servicesOf(ctx.app.db, r.projects.map((p) => p.id), ctx.app.config.now())).values()].flat().filter((s) => !env || (s.environment ?? "") === env);
   const value = page === "hosts" ? hostsModelOf(data, registry) : kubeModelOf(data, registry);
   remember(key, value, ctx.app.config.now(), ids);
   sendJson(ctx.res, 200, value);

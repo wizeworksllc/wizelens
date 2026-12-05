@@ -12,6 +12,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from .env import apply_otel_defaults
+from .export_options import export_options
 from .packages import report_packages
 from .processors import SamplingLogProcessor, SamplingSpanProcessor
 from .request_logs import with_request_span
@@ -41,7 +42,7 @@ def _traces(settings: Settings, sampler: TraceSampler, resource: Resource, expor
     if exporter is None:
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
-        exporter = OTLPSpanExporter()
+        exporter = OTLPSpanExporter(**export_options("TRACES"))
     provider = TracerProvider(resource=resource)
     batch = BatchSpanProcessor(exporter)
     provider.add_span_processor(SamplingSpanProcessor(batch, sampler, settings.keep_errors, settings.keep_slow_ms))
@@ -67,7 +68,7 @@ def _logs(settings: Settings, sampler: TraceSampler, resource: Resource, exporte
     if exporter is None:
         from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 
-        exporter = OTLPLogExporter()
+        exporter = OTLPLogExporter(**export_options("LOGS"))
     provider = LoggerProvider(resource=resource)
     provider.add_log_record_processor(SamplingLogProcessor(BatchLogRecordProcessor(exporter), sampler, settings.keep_errors))
     set_logger_provider(provider)
@@ -109,7 +110,7 @@ def _metrics(resource: Resource) -> Any:
     from opentelemetry.sdk.metrics import MeterProvider
     from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 
-    provider = MeterProvider(resource=resource, metric_readers=[PeriodicExportingMetricReader(OTLPMetricExporter())])
+    provider = MeterProvider(resource=resource, metric_readers=[PeriodicExportingMetricReader(OTLPMetricExporter(**export_options("METRICS")))])
     metrics.set_meter_provider(provider)
     return provider
 

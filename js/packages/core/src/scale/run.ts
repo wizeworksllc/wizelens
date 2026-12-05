@@ -6,6 +6,7 @@ import { FACT_SLOW_QUERY_MS } from "./facts.js";
 import type { Executor, Need, NeedResults, PageContext, PageDef, PageOptions, SyncExecutor } from "./needs.js";
 import { scopeNeed, unscopeResults } from "./scope.js";
 import { snapWindow } from "./window.js";
+import { dedupeNeeds, withCopies } from "./dedupe.js";
 
 /** Pages by name. The page models fill one of these; hosts look pages up in it. */
 export type PageRegistry = Readonly<Record<string, PageDef<unknown>>>;
@@ -33,10 +34,14 @@ export function mergeResults(a: NeedResults, b: NeedResults): NeedResults {
 
 /** Answer needs, reading per-service kinds for `service` needs. */
 async function answer(ex: Executor, needs: readonly Need[], ctx: PageContext): Promise<NeedResults> {
-  return unscopeResults(await ex.run(needs.map(scopeNeed), ctx), needs);
+  const { unique, copies } = dedupeNeeds(needs.map(scopeNeed));
+  return unscopeResults(withCopies(await ex.run(unique, ctx), copies), needs);
 }
 
-const answerSync = (ex: SyncExecutor, needs: readonly Need[], ctx: PageContext): NeedResults => unscopeResults(ex.runSync(needs.map(scopeNeed), ctx), needs);
+function answerSync(ex: SyncExecutor, needs: readonly Need[], ctx: PageContext): NeedResults {
+  const { unique, copies } = dedupeNeeds(needs.map(scopeNeed));
+  return unscopeResults(withCopies(ex.runSync(unique, ctx), copies), needs);
+}
 
 /** Compute a page with a database executor. */
 export async function computePage<M>(def: PageDef<M>, ctx: PageContext, ex: Executor): Promise<M> {

@@ -3,11 +3,13 @@ package com.wizelens;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk;
 import io.opentelemetry.sdk.autoconfigure.internal.AutoConfigureUtil;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -71,8 +73,16 @@ class SettingsTest {
     Map<String, String> p = WizeLensDefaults.properties(WizeLensSettings.from(Map.of("WIZELENS_TOKEN", "t")::get));
     assertEquals("http://localhost:5960", p.get("otel.exporter.otlp.endpoint"));
     assertEquals("Authorization=Bearer t", p.get("otel.exporter.otlp.headers"));
+    assertEquals("gzip", p.get("otel.exporter.otlp.compression"));
     assertEquals("true", p.get("otel.instrumentation.jdbc.experimental.capture-query-parameters"));
     assertEquals("true", WizeLensDefaults.properties(WizeLensSettings.from(Map.of("WIZELENS_ENABLED", "false")::get)).get("otel.sdk.disabled"));
+  }
+
+  @Test
+  void onlyOtlpHttpExportersGetAKey() {
+    InMemorySpanExporter memory = InMemorySpanExporter.create();
+    assertSame(memory, IdempotencyKeys.keyed(memory));
+    assertEquals(36, IdempotencyKeys.next().get("Idempotency-Key").length());
   }
 
   @Test

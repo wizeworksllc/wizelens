@@ -23,6 +23,8 @@ public final class WizeLensDefaults {
     }
     p.put("otel.exporter.otlp.endpoint", s.endpoint());
     p.put("otel.exporter.otlp.protocol", "http/protobuf");
+    // Smaller batches; a per-signal setting (otel.exporter.otlp.metrics.compression) still wins.
+    p.put("otel.exporter.otlp.compression", "gzip");
     if (s.token() != null) p.put("otel.exporter.otlp.headers", "Authorization=Bearer " + s.token());
     // WizeLens samples at the end of each trace, so the head sampler keeps everything.
     p.put("otel.traces.sampler", "parentbased_always_on");

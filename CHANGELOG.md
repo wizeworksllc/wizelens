@@ -4,6 +4,13 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **Java: batches are sent gzip and with an `Idempotency-Key`.** The add-on sets `otel.exporter.otlp.compression=gzip`
+  (your own setting, or a per-signal one, still wins) and puts a new key on each OTLP/HTTP request. The exporter's
+  own retries (429, 502, 503, 504, after `Retry-After`) resend that request with the same key, so the cloud counts it
+  once.
+
 ### Changed
 
 - **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs

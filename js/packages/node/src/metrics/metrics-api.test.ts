@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IngestBatch, MetricPoint, ServiceInfo } from "@wizeworks/lens-core/internal";
 import { metricsOf } from "../adapters/registry.js";
@@ -64,7 +65,7 @@ describe("hub exporter metrics", () => {
     const batches: IngestBatch[] = [];
     let ok = false;
     globalThis.fetch = vi.fn(async (_u: unknown, init?: RequestInit) => {
-      batches.push(JSON.parse(String(init!.body)) as IngestBatch);
+      batches.push(JSON.parse(gunzipSync(init!.body as Uint8Array).toString()) as IngestBatch);
       return new Response(null, { status: ok ? 204 : 503 });
     }) as typeof fetch;
     const clock = { now: 0 };

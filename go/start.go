@@ -114,6 +114,12 @@ func tracerProvider(ctx context.Context, o options, res *resource.Resource) (*sd
 		if o.settings.Token != "" && unset("OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_TRACES_HEADERS") {
 			hopts = append(hopts, otlptracehttp.WithHeaders(map[string]string{"Authorization": "Bearer " + o.settings.Token}))
 		}
+		if gzipByDefault("TRACES") {
+			hopts = append(hopts, otlptracehttp.WithCompression(otlptracehttp.GzipCompression))
+		}
+		if c := keyedClient("TRACES"); c != nil {
+			hopts = append(hopts, otlptracehttp.WithHTTPClient(c))
+		}
 		var err error
 		if exp, err = otlptracehttp.New(ctx, hopts...); err != nil {
 			return nil, err
@@ -137,6 +143,12 @@ func loggerProvider(ctx context.Context, o options, res *resource.Resource) (*sd
 		}
 		if o.settings.Token != "" && unset("OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_LOGS_HEADERS") {
 			lopts = append(lopts, otlploghttp.WithHeaders(map[string]string{"Authorization": "Bearer " + o.settings.Token}))
+		}
+		if gzipByDefault("LOGS") {
+			lopts = append(lopts, otlploghttp.WithCompression(otlploghttp.GzipCompression))
+		}
+		if c := keyedClient("LOGS"); c != nil {
+			lopts = append(lopts, otlploghttp.WithHTTPClient(c))
 		}
 		var err error
 		if exp, err = otlploghttp.New(ctx, lopts...); err != nil {

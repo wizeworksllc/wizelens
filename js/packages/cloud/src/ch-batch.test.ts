@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchedRunner, batchSql, MAX_BATCH, splitRows } from "./telemetry/ch/batch.js";
+import { batchedRunner, batchSql, MAX_CALLS, splitRows } from "./telemetry/ch/batch.js";
 import type { ChClient } from "./telemetry/ch/http.js";
 
 /** A client that records each call and answers with `answer`. */
@@ -31,18 +31,25 @@ describe("batched ClickHouse reads", () => {
     expect(splitRows(rows, 3)).toEqual([[{ k: "x" }], [{ k: "a" }, { k: "b" }], []]);
   });
 
-  it("sends reads started together as one call, and a lone read as itself", async () => {
-    const ch = fakeClient((sql) => (sql.includes("UNION ALL") ? [{ q: 0, i: 0, r: '{"n":1}' }, { q: 1, i: 0, r: '{"n":2}' }] : [{ n: 9 }]));
+  it("gives every read its own rows, batched or alone", async () => {
+    // Each read is "SELECT <v> AS n"; a batch answers one row per read, as ClickHouse would.
+    const values = (sql: string) => [...sql.matchAll(/SELECT (\d+) AS n/g)].map((m) => Number(m[1]));
+    const ch = fakeClient((sql) => (sql.includes("UNION ALL") ? values(sql).map((v, q) => ({ q, i: 0, r: JSON.stringify({ n: v }) })) : [{ n: values(sql)[0] }]));
     const run = batchedRunner(ch);
-    expect(await Promise.all([run.all("SELECT 1 AS n", []), run.all("SELECT 2 AS n", [])])).toEqual([[{ n: 1 }], [{ n: 2 }]]);
+    const reads = [1, 2, 3, 4, 5, 6, 7, 8].map((v) => run.all(`SELECT ${v} AS n`, []));
+    expect(await Promise.all(reads)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((v) => [{ n: v }]));
+    expect(ch.calls).toHaveLength(4);
     expect(await run.all("SELECT 9 AS n", [])).toEqual([{ n: 9 }]);
-    expect(ch.calls).toHaveLength(2);
   });
 
-  it("splits a large tick into several calls", async () => {
+  it("spreads a tick over at most four calls of about the same size", async () => {
     const ch = fakeClient(() => []);
     const run = batchedRunner(ch);
-    await Promise.all(Array.from({ length: MAX_BATCH + 1 }, (_v, i) => run.all(`SELECT ${i}`, [])));
+    await Promise.all(Array.from({ length: 21 }, (_v, i) => run.all(`SELECT ${i}`, [])));
+    expect(ch.calls).toHaveLength(MAX_CALLS);
+    expect(ch.calls.map((sql) => sql.split(" UNION ALL ").length)).toEqual([6, 6, 6, 3]);
+    ch.calls.length = 0;
+    await Promise.all([run.all("SELECT 1", []), run.all("SELECT 2", [])]);
     expect(ch.calls).toHaveLength(2);
   });
 

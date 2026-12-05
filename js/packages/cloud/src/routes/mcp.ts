@@ -7,6 +7,7 @@ import { projectScope } from "../telemetry/store.js";
 import { OAUTH_SCOPES } from "../auth/oauth.js";
 import { appPrincipalOf } from "../auth/oauth-access.js";
 import type { AppPrincipal, Principal, ProjectAccess } from "../auth/principal.js";
+import { readOnce } from "../db/read-once.js";
 import { bearerOf, fail, sendJson } from "../http/http.js";
 import type { Router } from "../http/router.js";
 import { listEvents } from "../repo/alert-events.js";
@@ -118,7 +119,8 @@ async function mcp(ctx: Ctx): Promise<void> {
   const reader = bearer ? await readerOf(ctx, bearer) : undefined;
   if (!reader) return unauthorized(ctx, !!bearer);
   const writes: Writes = [];
-  const data = await sourceOf(ctx, reader, writes);
+  // A tool that reads several pages asks for the same project rows once.
+  const data = await sourceOf({ ...ctx, app: { ...ctx.app, db: readOnce(ctx.app.db) } }, reader, writes);
   const body = ctx.req.method === "POST" ? parseJson(await readBody(ctx.req)) : undefined;
   await handleMcp(data, ctx.req, ctx.res, body);
   // The audit lines are written before this request is done; a failed write is logged, never lost silently.

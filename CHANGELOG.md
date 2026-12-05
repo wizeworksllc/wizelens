@@ -11,6 +11,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   service) writes them in order. A slow write no longer holds the sender's call open. A full queue answers 503 with
   `Retry-After`, a failed write is tried 5 times with backoff, and usage is counted when the batch is accepted. The
   queue is in memory by default (`--queue`, `--queue-max-mb`); on shutdown it writes what waits first.
+- **Cloud: web and worker pods** (`--role web|worker`, `WIZELENS_CLOUD_ROLE`). Web pods answer calls and queue
+  ingest, and can run side by side, so a deploy no longer stops ingest. One worker pod writes the queue, settles, and
+  runs the jobs. Rate limits are shared through Postgres, new data reaches open dashboards over NATS, and migrations
+  take a lock. Splitting needs Postgres and a `nats://` queue; the default is still one process (`all`).
 - **Cloud: the ingest queue can live in NATS JetStream** (`--queue nats://...`). Batches survive a restart or a
   deploy, a writer that crashes mid-batch gets it again (written once, by its batch id), and batches that fail every
   try move to a dead-letter stream for 7 days. WizeLens Cloud runs its own NATS server in its namespace.

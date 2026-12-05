@@ -17,7 +17,7 @@ import { type CloudConfig, type CloudOptions, resolveConfig } from "./config.js"
 import { openDb } from "./db/db.js";
 import { migrate } from "./db/migrate.js";
 import { HttpError, sendJson } from "./http/http.js";
-import { RateLimiter } from "./http/limiter.js";
+import type { Limiter } from "./http/limiter.js";
 import { IngestGate } from "./http/shed.js";
 import { Router } from "./http/router.js";
 import { startJobs } from "./jobs.js";
@@ -28,6 +28,8 @@ import { RESEND_WEBHOOK_PATH, resendWebhook } from "./mail/webhook.js";
 import { openTelemetry } from "./telemetry/index.js";
 import { allRoutes } from "./routes/index.js";
 import { browserKeyOf, ingestBrowser } from "./routes/browser.js";
+import { limitersFor, relayChanges } from "./pods.js";
+import { doesWork, servesWeb } from "./roles.js";
 import { openQueue } from "./queue/index.js";
 import { writeMessage } from "./queue/write.js";
 import { ingestBatch, ingestOtlp } from "./routes/ingest.js";
@@ -41,8 +43,6 @@ import { forgetModels } from "./routes/models.js";
 const require = createRequire(import.meta.url);
 export const CLOUD_VERSION: string = (require("../package.json") as { version: string }).version;
 const BASE = "/_wizelens";
-/** A page sends about once a second while open; this leaves room for a few tabs per visitor. */
-const VISITOR_PER_MINUTE = 300;
 
 export interface Cloud {
   readonly server: Server;
@@ -56,11 +56,11 @@ export interface Cloud {
 interface Parts {
   app: CloudApp;
   router: Router<Ctx>;
-  ingest: RateLimiter;
+  ingest: Limiter;
   /** Ingest calls in progress, capped (see http/shed.ts). */
   gate: IngestGate;
   /** Browser keys: per visitor, on top of the per-key cap. */
-  visitor: RateLimiter;
+  visitor: Limiter;
   uiDir: string | null;
   auth: () => (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 }
@@ -96,6 +96,8 @@ async function route(p: Parts, req: IncomingMessage, res: ServerResponse): Promi
   const path = url.pathname;
   const ctx: Ctx = { req, res, url, params: {}, app: p.app };
   if (path === "/healthz") return void res.writeHead(200, { "Content-Type": "text/plain" }).end("ok");
+  // A worker pod answers only its health check: no Service sends it calls.
+  if (!servesWeb(p.app.config.role)) return sendJson(res, 404, { error: "Not found." });
   if (path === "/" || path === BASE) return void res.writeHead(302, { Location: `${BASE}/${url.search}` }).end();
   if (path === STRIPE_WEBHOOK_PATH && req.method === "POST") return stripeWebhook(p.app, req, res);
   if (path.startsWith(`${AUTH_BASE_PATH}/`)) return p.auth()(req, res);
@@ -121,7 +123,8 @@ async function openStores(config: CloudConfig) {
   await migrate(db);
   const settings = new SettingsCache(db);
   const telemetry = await openTelemetry(config, db, settings);
-  await telemetry.checkFactsVersion();
+  // Only the pod that settles rebuilds stats.
+  if (doesWork(config.role)) await telemetry.checkFactsVersion();
   const changes = new Changes();
   changes.onAny(forgetModels);
   return { db, telemetry, changes, maps: cloudMapLoaders(db), settings, queue: await openQueue(config.queue, config.queueMaxMb) };
@@ -157,10 +160,13 @@ export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
   };
   const ready = (url: string) => ((listenUrl = url), (auth = wiring.start(url)), (handler = authHandler(auth, config.trustProxy)));
   if (config.publicUrl) ready(config.publicUrl);
-  const parts: Parts = { app, router: allRoutes(), ingest: new RateLimiter(config.ingestPerMinute, 60_000, config.now), visitor: new RateLimiter(VISITOR_PER_MINUTE, 60_000, config.now), gate: new IngestGate(), uiDir: resolveUiDir(config.uiDir), auth: () => handler! };
+  const limits = limitersFor(app);
+  const parts: Parts = { app, router: allRoutes(), ingest: limits.ingest, visitor: limits.visitor, gate: new IngestGate(), uiDir: resolveUiDir(config.uiDir), auth: () => handler! };
   const server = createServer((req, res) => void route(parts, req, res).catch((err: unknown) => onError(err, res)));
-  app.queue.consume(writeMessage(app));
-  const stopJobs = config.jobs ? startJobs(app) : () => {};
+  if (doesWork(config.role)) app.queue.consume(writeMessage(app));
+  relayChanges(app);
+  const jobs = config.jobs ? startJobs(app) : () => {};
+  const stopJobs = () => (limits.stop(), jobs());
   return {
     server,
     app,

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { envSwitch } from "@wizeworks/lens-core/internal";
 import type { CloudOptions, SignupMode } from "./config.js";
 import { storeProofsOf } from "./routes/store-proofs.js";
+import { roleOf } from "./roles.js";
 
 export const USAGE = `wizelens-cloud: the WizeLens service for many teams.
 
@@ -25,6 +26,8 @@ Usage: wizelens-cloud [options]
   --retention-days <n>      Default for new organizations. Default 30.  (WIZELENS_CLOUD_RETENTION_DAYS)
   --ingest-per-minute <n>   Ingest calls per key per minute. Default    (WIZELENS_CLOUD_INGEST_PER_MINUTE)
                             1200.
+  --role <all|web|worker>   all (default); web or worker to split the   (WIZELENS_CLOUD_ROLE)
+                            cloud into pods. Needs Postgres and NATS.
   --queue <memory|url>      Where accepted batches wait: memory, or a   (WIZELENS_CLOUD_QUEUE_URL)
                             nats:// address (JetStream). Default memory.
   --queue-max-mb <n>        Queue size before 503. Default 64 (memory), (WIZELENS_CLOUD_QUEUE_MAX_MB)
@@ -95,6 +98,7 @@ const OPTIONS = {
   "allow-private-targets": { type: "boolean" },
   "no-osv": { type: "boolean" },
   queue: { type: "string" },
+  role: { type: "string" },
   "queue-max-mb": { type: "string" },
   "auth-secret": { type: "string" },
   "smtp-url": { type: "string" },
@@ -133,6 +137,7 @@ export function optionsFromArgs(argv: string[], env: NodeJS.ProcessEnv): CloudOp
     retentionDays: int(a["retention-days"] ?? env.WIZELENS_CLOUD_RETENTION_DAYS),
     ingestPerMinute: int(a["ingest-per-minute"] ?? env.WIZELENS_CLOUD_INGEST_PER_MINUTE),
     queue: text(a.queue, env.WIZELENS_CLOUD_QUEUE_URL),
+    role: roleOf(a.role ?? env.WIZELENS_CLOUD_ROLE),
     queueMaxMb: int(a["queue-max-mb"] ?? env.WIZELENS_CLOUD_QUEUE_MAX_MB),
     slowQueryMs: int(a["slow-query-ms"] ?? env.WIZELENS_CLOUD_SLOW_QUERY_MS),
     nPlusOneThreshold: int(a["n-plus-one"] ?? env.WIZELENS_CLOUD_N_PLUS_ONE),

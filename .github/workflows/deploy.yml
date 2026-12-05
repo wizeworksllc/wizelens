@@ -167,7 +167,7 @@ jobs:
             kubectl logs -n "$NAMESPACE" statefulset/nats --tail=100 || true
             failed=1
           fi
-          for app in site cloud; do
+          for app in site cloud cloud-worker; do
             if ! kubectl rollout status -n "$NAMESPACE" "deploy/$app" --timeout=600s; then
               echo "::error::Rollout of $app did not finish."
               kubectl describe deploy "$app" -n "$NAMESPACE" || true

@@ -23,6 +23,7 @@ import { PACKAGES_MIGRATION } from "./schema-packages.js";
 import { BROWSER_KEYS_MIGRATION, KEY_EXPOSED_MIGRATION, KEY_REVOKED_USE_MIGRATION } from "./schema-keys.js";
 import { PAGING_MIGRATION } from "./schema-paging.js";
 import { SEEN_MIGRATION } from "./schema-seen.js";
+import { RATES_MIGRATION } from "./schema-rates.js";
 
 // Cloud schema, one entry per version. Never edit a shipped entry: add a new one (docs/CONTRACT.md, "Cloud storage").
 export const MIGRATIONS: readonly string[] = [
@@ -61,6 +62,7 @@ export const MIGRATIONS: readonly string[] = [
   SHARE_NOTE_MIGRATION,
   UI_PREFS_MIGRATION,
   SSO_CHECKS_MIGRATION,
+  RATES_MIGRATION,
 ];
 
 export const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS wizelens_migrations (version INTEGER PRIMARY KEY, applied_ms DOUBLE PRECISION NOT NULL)`;

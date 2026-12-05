@@ -3,6 +3,7 @@ import { DEFAULT_REDACT_KEYS, FACT_N_PLUS_ONE, FACT_SLOW_QUERY_MS } from "@wizew
 import { type BillingConfig, type BillingOptions, resolveBilling } from "./billing/options.js";
 import type { Mail } from "./mail/mailer.js";
 import type { StoreProofs } from "./routes/store-proofs.js";
+import { checkRole, type Role } from "./roles.js";
 
 export type SignupMode = "open" | "invite";
 
@@ -27,6 +28,8 @@ export interface CloudOptions extends BillingOptions {
   retentionDays?: number;
   /** Ingest calls per key per minute. Default 1200. */
   ingestPerMinute?: number;
+  /** What this process does: "all" (default), "web" (the API and ingest, many pods), or "worker" (writes, settle, jobs; one pod). */
+  role?: Role;
   /** Where accepted batches wait: "memory" (default), "inline" (written in the call), or a nats:// address. */
   queue?: string;
   /** Most MB the queue holds before ingest answers 503. Default 64 (memory), 6144 (JetStream). */
@@ -114,10 +117,13 @@ function mcpUrlOf(o: CloudOptions): string | undefined {
 
 export function resolveConfig(o: CloudOptions = {}): CloudConfig {
   checkMail(o);
+  checkRole(o);
   return {
     database: o.database ?? "pglite:./.wizelens-cloud",
     clickhouseUrl: o.clickhouseUrl,
-    settleWorkers: o.settleWorkers ?? Math.min(4, availableParallelism() - 1),
+    // A web pod never settles.
+    settleWorkers: o.role === "web" ? 0 : (o.settleWorkers ?? Math.min(4, availableParallelism() - 1)),
+    role: o.role ?? "all",
     port: o.port ?? 5970,
     host: o.host ?? "0.0.0.0",
     publicUrl: o.publicUrl?.replace(/\/+$/, ""),

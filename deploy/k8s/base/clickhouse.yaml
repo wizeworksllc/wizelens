@@ -98,5 +98,6 @@ spec:
   ingress:
     - from:
         - podSelector: { matchLabels: { app: cloud } }
+        - podSelector: { matchLabels: { app: cloud-worker } }
         - podSelector: { matchLabels: { app: clickhouse-backup } }
       ports: [{ port: 8123 }]

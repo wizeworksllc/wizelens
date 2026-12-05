@@ -14,6 +14,7 @@ import { runUptime } from "./uptime/run.js";
 import { checkPackages } from "@wizeworks/lens-hub/internal";
 import { pgPackages } from "./repo/packages.js";
 import { queueReport } from "./queue/report.js";
+import { pruneRateCounts } from "./http/shared-limiter.js";
 
 const HOUSEKEEPING_MS = 10 * 60_000;
 const SETTLE_MS = 3_000;
@@ -30,7 +31,7 @@ const PACKAGES_MS = 5 * 60_000;
 const SSO_RECHECK_MS = 5 * 60_000;
 
 /** Run `job` now and then every `everyMs`. A failed run logs and waits for the next one. */
-function every(name: string, everyMs: number, job: () => Promise<unknown>): () => void {
+export function every(name: string, everyMs: number, job: () => Promise<unknown>): () => void {
   let running = false;
   const run = () => {
     if (running) return;
@@ -48,8 +49,11 @@ function every(name: string, everyMs: number, job: () => Promise<unknown>): () =
 
 /** Background work: retention, old services, stats, rollups, sessions, single sign-on checks, alert rules, team and health notices, digests, uptime checks, usage, and the Stripe meter. Returns a function that stops it. */
 export function startJobs(app: CloudApp): () => void {
+  // A web pod only sends its usage counts; the worker runs the rest.
+  if (app.config.role === "web") return every("usage", USAGE_MS, () => app.billing.usage.flush());
   const now = app.config.now;
   const stops = [
+    every("rate counts", HOUSEKEEPING_MS, () => pruneRateCounts(app.db, now())),
     every("retention", HOUSEKEEPING_MS, () => app.telemetry.prune(now())),
     every("services", HOUSEKEEPING_MS, () => pruneServices(app.db, now())),
     every("service minutes", HOUSEKEEPING_MS, () => pruneServiceMinutes(app.db, now())),

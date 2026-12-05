@@ -123,6 +123,15 @@ export class JetStreamQueue implements IngestQueue {
     await this.#js.publish(this.n.dead, encode({ ...m, reason })).catch(() => {});
   }
 
+  announce(projectId: string): void {
+    this.nc.publish(this.n.changes, projectId);
+  }
+
+  onAnnounce(fn: (projectId: string) => void): void {
+    const sub = this.nc.subscribe(this.n.changes, { callback: (err, msg) => void (!err && fn(msg.string())) });
+    this.#stops.push(() => sub.unsubscribe());
+  }
+
   async stats(now: number): Promise<QueueStats> {
     const [work, dead] = await Promise.all([this.jsm.streams.info(this.n.stream), this.jsm.streams.info(this.n.deadStream)]);
     const s = work.state;

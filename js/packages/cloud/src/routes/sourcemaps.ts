@@ -5,7 +5,7 @@ import { joinScope } from "../auth/join-scope.js";
 import { tenantScope } from "../telemetry/store.js";
 import type { ProjectAccess } from "../auth/principal.js";
 import { fail, readJsonBody, sendJson } from "../http/http.js";
-import type { RateLimiter } from "../http/limiter.js";
+import type { Limiter } from "../http/limiter.js";
 import type { Router } from "../http/router.js";
 import { listSourceMaps, saveSourceMap } from "../repo/sourcemaps.js";
 import { projectOf } from "./data.js";
@@ -13,7 +13,7 @@ import { ingestProject } from "./ingest.js";
 import { type ReadScope, readScopeOf } from "./scope.js";
 
 /** `POST api/sourcemaps?release=&file=` with an ingest key: one map for the key's project (body the map JSON, gzip allowed). */
-export async function uploadSourceMap(ctx: Ctx, limiter: RateLimiter): Promise<void> {
+export async function uploadSourceMap(ctx: Ctx, limiter: Limiter): Promise<void> {
   const projectId = await ingestProject(ctx, limiter);
   const q = checkUpload(ctx.url.searchParams);
   if (typeof q === "string") return fail(400, q);
@@ -29,7 +29,7 @@ export async function uploadSourceMap(ctx: Ctx, limiter: RateLimiter): Promise<v
 }
 
 /** `GET api/sourcemaps[?release=]` with an ingest key: the project's maps, newest first. */
-export async function listProjectMaps(ctx: Ctx, limiter: RateLimiter): Promise<void> {
+export async function listProjectMaps(ctx: Ctx, limiter: Limiter): Promise<void> {
   const projectId = await ingestProject(ctx, limiter);
   const release = normalizeRelease(ctx.url.searchParams.get("release")) ?? undefined;
   sendJson(ctx.res, 200, { maps: await listSourceMaps(ctx.app.db, projectId, release) });

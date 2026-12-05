@@ -3,6 +3,7 @@ import type { ClientRequest, IncomingMessage } from "node:http";
 import { type Context, context, isSpanContextValid, type Span as OtelSpan, propagation, SpanKind, trace, type Tracer } from "@opentelemetry/api";
 import { isTracingSuppressed } from "@opentelemetry/core";
 import { HEADER_ENDPOINT, HEADER_HOP } from "@wizeworks/lens-core/internal";
+import { insideDbSpan } from "./db.js";
 import { clientMethod, clientRequestAttributes, clientSpanName, isAbort, type OnRemote, setClientError, setClientStatus } from "./client-attributes.js";
 
 // Node publishes these for every ClientRequest: http.request, http.get, https.*, and new ClientRequest through any Agent.
@@ -48,7 +49,7 @@ export function urlOf(req: ClientRequest): URL | undefined {
 /** Calls inside a request only, never with tracing off (WizeLens's own calls), never federation hops. */
 function shouldTrace(ctx: Context, req: ClientRequest): boolean {
   const parent = trace.getSpanContext(ctx);
-  if (isTracingSuppressed(ctx) || !parent || !isSpanContextValid(parent)) return false;
+  if (isTracingSuppressed(ctx) || insideDbSpan(ctx) || !parent || !isSpanContextValid(parent)) return false;
   return req.method !== "CONNECT" && req.getHeader(HEADER_HOP) === undefined;
 }
 

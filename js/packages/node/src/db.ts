@@ -108,6 +108,9 @@ export function runTraced(span: DbSpan | null, args: unknown[], invoke: (args: u
   }
 }
 
+/** True inside a database span: an HTTP call there is the driver's own (ClickHouse, Elasticsearch), not a separate call. */
+export const insideDbSpan = (ctx: Context = context.active()): boolean => ctx.getValue(INSIDE_DB) === true;
+
 /** Run WizeLens's own database work (its trace storage) so the adapters never trace it. */
 export const untraced = <T>(fn: () => T): T => context.with(ROOT_CONTEXT.setValue(INSIDE_DB, true), fn);
 

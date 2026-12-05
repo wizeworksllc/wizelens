@@ -2,7 +2,8 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
-import { isIntake } from "./self-trace.js";
+import { isSensitiveKey } from "@wizeworks/lens-core/internal";
+import { isIntake, SELF_REDACT } from "./self-trace.js";
 import type { Cloud } from "./server.js";
 import { startCloud } from "./test/cloud.js";
 
@@ -36,6 +37,11 @@ describe("the cloud traces itself", () => {
   it("never traces intake: ingest, OTLP, browser data, health, and the change stream", () => {
     for (const p of ["/healthz", "/v1/traces", "/_wizelens/api/ingest", "/_wizelens/b/wl_bk_x/api/client-spans", "/_wizelens/api/changes"]) expect(isIntake(p)).toBe(true);
     for (const p of ["/_wizelens/api/models/overview", "/_wizelens/", "/api/auth/get-session"]) expect(isIntake(p)).toBe(false);
+  });
+
+  it("hides hashes and verifiers but keeps status codes", () => {
+    for (const k of ["key_hash", "token_hash", "code_verifier", "authorization"]) expect(isSensitiveKey(k, SELF_REDACT)).toBe(true);
+    for (const k of ["http.response.status_code", "state", "db.query.text"]) expect(isSensitiveKey(k, SELF_REDACT)).toBe(false);
   });
 
   it("sends its dashboard calls, not its intake, to the self endpoint", async () => {

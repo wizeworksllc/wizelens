@@ -7,6 +7,7 @@ import { resourceFromAttributes } from "@opentelemetry/resources";
 import { AlwaysOnSampler, BasicTracerProvider } from "@opentelemetry/sdk-trace-base";
 import { HEADER_ENDPOINT, HEADER_HOP } from "@wizeworks/lens-core/internal";
 import { type OnRemote, remoteNoter } from "./client-attributes.js";
+import { insideDbSpan } from "./db.js";
 import { instrumentHttp } from "./http-client.js";
 import { hasRequestHeader, responseHeader } from "./http-util.js";
 import { preciseProvider, preciseTracer } from "./precise.js";
@@ -40,8 +41,8 @@ export function installGlobals(): void {
 function instrumentFetch(provider: BasicTracerProvider, onRemote: OnRemote): UndiciInstrumentation {
   const undici = new UndiciInstrumentation({
     requireParentforSpans: true,
-    // Federation calls carry X-WizeLens-Hop. Do not trace WizeLens talking to itself.
-    ignoreRequestHook: (request) => hasRequestHeader(request.headers, HEADER_HOP),
+    // Not WizeLens talking to itself (X-WizeLens-Hop), nor a database driver's own call inside its query span.
+    ignoreRequestHook: (request) => hasRequestHeader(request.headers, HEADER_HOP) || insideDbSpan(),
     responseHook: (span, { response }) => {
       const endpoint = responseHeader(response.headers, HEADER_ENDPOINT);
       if (endpoint) onRemote(span.spanContext().traceId, endpoint);

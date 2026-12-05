@@ -26,6 +26,8 @@ const scenarios: Record<string, () => Promise<unknown>> = {
   fetch: async () => (await fetch(`${down.base}/fetched`)).text(),
   quiet: () => context.with(suppressTracing(context.active()), () => call(`${down.base}/quiet`)),
   hop: () => call(`${down.base}/hop`, { headers: { [HEADER_HOP]: "1" } }),
+  // An HTTP database driver (ClickHouse, Elasticsearch): its own calls belong to the query span.
+  inDb: () => wl.traceDb({ system: "clickhouse" }, "SELECT 1", [], async () => [await call(`${down.base}/db-http`), await (await fetch(`${down.base}/db-fetch`)).text()]),
 };
 
 beforeAll(async () => {
@@ -108,4 +110,10 @@ it("skips calls outside a request", async () => {
   expect(down.seen.get("/outside")?.traceparent).toBeUndefined();
   const all = wl.store.all().flatMap((t) => clientSpans(t.spans));
   expect(all.some((s) => s.attributes["url.path"] === "/outside")).toBe(false);
+});
+
+it("adds no http.client span for a driver's own call inside a query span, from node:http or fetch", async () => {
+  const { spans } = await run("inDb");
+  expect(spans.filter((s) => s.category === "db").map((s) => s.attributes["db.query.text"])).toEqual(["SELECT 1"]);
+  expect(clientSpans(spans)).toEqual([]);
 });

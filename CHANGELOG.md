@@ -12,7 +12,7 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   hour, without query strings. When no reports come in, the policy is enforced.
 - **Cloud: its own Postgres and ClickHouse calls are query spans when it traces itself.** Slow queries and N+1 now read
   the cloud's own requests with their SQL; before, every ClickHouse call looked the same (a POST to port 8123) and
-  Postgres calls were not seen at all. Values bound to hash, code, state, and verifier columns are hidden too.
+  Postgres calls were not seen at all. Values bound to hash and verifier columns are hidden too.
 - **Python: exports go gzipped and keyed, and wait when the cloud is busy.** Traces, logs, and metrics are sent
   with gzip unless `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request carries
   `Idempotency-Key`: the sha256 of the export before compression, so a resent batch has the same key and the cloud
@@ -81,6 +81,19 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   open the listing at claude.ai/directory/wizelens, and the page names Glama and the official MCP Registry too.
 
 ### Fixed
+
+- **Node: a database driver's own HTTP call is no longer a second span.** Inside a query span (ClickHouse,
+  Elasticsearch), the driver's `fetch` or `node:http` call is part of the query, so it no longer shows up as
+  "Excessive fetch requests" next to the query's own N+1 finding.
+- **Pages ask each question once.** Two parts of a page that need the same rows (the Insights page's route and
+  component insights both read page views) now share one read instead of running the same query twice.
+- **Cloud: a page's ClickHouse reads go as one call.** Reads a page starts together are sent as one query, so the
+  Insights page makes one call where it made nine to twelve, one per kind. A batch that fails runs read by read, so
+  each read still gets its own answer or its own error.
+- **Dashboard: the live stream comes back after a release.** During a rollout the host answers with an error for a
+  few seconds, and browsers then drop an event stream for good: live updates stopped and the "new version" notice
+  never showed until a manual refresh. The tab now opens the stream again (2 s, doubling, at most 60 s), reloads
+  what it missed, and checks for a new version then and 90 s later, when the rollout is done.
 
 - **Cloud: a metric write no longer reads the whole histogram table first.** Before adding to a bucket's
   histogram, the cloud reads the stored one. That read named neither the metric nor used `IN`, so ClickHouse could not

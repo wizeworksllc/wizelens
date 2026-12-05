@@ -111,6 +111,19 @@ kubectl -n wizelens scale deploy/cloud --replicas=1
 
 ClickHouse asks for 200m CPU and 1 Gi, and may use up to 3 Gi (the user pool was 84% reserved before it came; 2026-10-18). It runs on the `user` node pool (sparx.works `main.tf`). If it needs more, grow `node_size` there and the limit here together. Grow the disk by raising the claim: `kubectl -n wizelens patch pvc data-clickhouse-0 -p '{"spec":{"resources":{"requests":{"storage":"128Gi"}}}}'`.
 
+## Ingest queue (NATS JetStream)
+
+Accepted ingest batches wait in NATS JetStream (`k8s/base/nats.yaml`, one pod, 10 Gi disk) until the cloud writes
+them. It is WizeLens's own server, never sparx's. The cloud reaches it at `nats://wizelens:<password>@nats:4222`
+(`WIZELENS_CLOUD_QUEUE_URL` in `cloud.yaml`); a NetworkPolicy lets only cloud pods in. The password is the
+`nats-auth` secret, made once by the deploy workflow and then kept; it is not in Key Vault.
+
+- Streams: `INGEST` (work, subjects `ingest.p.0`..`7`, capped at 6 GB; full means ingest answers 503 + Retry-After)
+  and `INGEST_DEAD` (batches that failed 5 writes, kept 7 days). The cloud makes and updates both when it starts.
+- Behind? The cloud logs `ingest queue: N batches wait ..., oldest S s` once a minute while the oldest waits over 10 s.
+- Look inside: `kubectl -n wizelens exec nats-0 -- wget -qO- localhost:8222/jsz?streams=1`.
+- Self-hosted installs keep the memory queue (the default) unless they set `WIZELENS_CLOUD_QUEUE_URL`.
+
 ## Secrets in `kv-wizelens-prod-cus`
 
 Vault names cannot hold `_`, so `DATABASE_URL` is stored as `DATABASE-URL`.

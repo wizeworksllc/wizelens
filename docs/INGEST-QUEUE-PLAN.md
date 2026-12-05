@@ -82,7 +82,7 @@ WizeLens gets its own NATS, in the `wizelens` namespace. It does not share sparx
 | 0 (done) | #154 lanes; restart the stuck senders | yes |
 | 1. Guardrails | Load shedding (503 + Retry-After when lane wait passes 2 s); stop work for a request the client already dropped; batch id and `ingest_seen`; the "stopped sending" alert | yes |
 | 2. Add-on | Byte cap per batch (1 MB), gzip, smaller batch after a timeout, `Idempotency-Key`; Node first, then .NET, Python, Java, Go | yes, one SDK at a time |
-| 3. Queue | `IngestQueue`, memory driver, ingest answers 202 (memory driver done: `cloud/src/queue/`; `consume(handler)` hides take/ack/retry/dead; OTLP still answers 200, as its spec asks); then the JetStream driver behind `WIZELENS_CLOUD_QUEUE_URL` | yes, memory first |
+| 3. Queue | `IngestQueue`, memory driver, ingest answers 202 (memory driver done: `cloud/src/queue/`; `consume(handler)` hides take/ack/retry/dead; OTLP still answers 200, as its spec asks); then the JetStream driver behind `WIZELENS_CLOUD_QUEUE_URL` (done: `queue/jetstream.ts`; subjects `ingest.p.<n>`, dead-letter stream `INGEST_DEAD`; `deploy/k8s/base/nats.yaml`; password secret `nats-auth` made by the deploy) | yes, memory first |
 | 4. Roles | `WIZELENS_CLOUD_ROLE=web|worker|all`. Web: 2+ replicas, RollingUpdate, so a deploy no longer stops ingest. Worker: settle, jobs, consumers. Rate limiters move to the queue or Postgres. The cloud traces itself (moved from phase 1 on 2026-12-04): the worker sends to the web role, and ingest routes are not traced, so it never traces its own intake in a loop. | after 3 |
 
 ## Not in scope

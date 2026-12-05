@@ -27,7 +27,8 @@ Usage: wizelens-cloud [options]
                             1200.
   --queue <memory|url>      Where accepted batches wait: memory, or a   (WIZELENS_CLOUD_QUEUE_URL)
                             nats:// address (JetStream). Default memory.
-  --queue-max-mb <n>        Memory queue size before 503. Default 64.  (WIZELENS_CLOUD_QUEUE_MAX_MB)
+  --queue-max-mb <n>        Queue size before 503. Default 64 (memory), (WIZELENS_CLOUD_QUEUE_MAX_MB)
+                            6144 (JetStream).
   --slow-query-ms <n>       A database call this slow is slow. Default  (WIZELENS_CLOUD_SLOW_QUERY_MS)
                             100. Projects can set their own.
   --n-plus-one <n>          Similar calls in a request that make an     (WIZELENS_CLOUD_N_PLUS_ONE)

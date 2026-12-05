@@ -113,6 +113,10 @@ jobs:
           kubectl create secret generic clickhouse-backup -n "$NAMESPACE" \
             --from-file=AZURE_CONNECTION="$RUNNER_TEMP/wl/backup-connection" --dry-run=client -o yaml | kubectl apply -f -
           rm -rf "$RUNNER_TEMP/wl"
+          # The ingest queue's password: made once here, then kept. Only nats and cloud read it.
+          if ! kubectl get secret nats-auth -n "$NAMESPACE" >/dev/null 2>&1; then
+            kubectl create secret generic nats-auth -n "$NAMESPACE" --from-literal=NATS_PASSWORD="$(openssl rand -hex 24)"
+          fi
 
       # Azure runs no init scripts, so the app role is made here. It runs inside the cluster: the database is VNet-only.
       - name: Ensure the database role
@@ -156,6 +160,11 @@ jobs:
             echo "::error::ClickHouse did not become ready."
             kubectl describe statefulset clickhouse -n "$NAMESPACE" || true
             kubectl logs -n "$NAMESPACE" statefulset/clickhouse --tail=100 || true
+            failed=1
+          fi
+          if ! kubectl rollout status -n "$NAMESPACE" statefulset/nats --timeout=300s; then
+            echo "::error::NATS did not become ready."
+            kubectl logs -n "$NAMESPACE" statefulset/nats --tail=100 || true
             failed=1
           fi
           for app in site cloud; do

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchedRunner, batchSql, MAX_CALLS, splitRows } from "./telemetry/ch/batch.js";
+import { batchedRunner, batchSql, MAX_BATCH, splitRows } from "./telemetry/ch/batch.js";
 import type { ChClient } from "./telemetry/ch/http.js";
 
 /** A client that records each call and answers with `answer`. */
@@ -38,18 +38,14 @@ describe("batched ClickHouse reads", () => {
     const run = batchedRunner(ch);
     const reads = [1, 2, 3, 4, 5, 6, 7, 8].map((v) => run.all(`SELECT ${v} AS n`, []));
     expect(await Promise.all(reads)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((v) => [{ n: v }]));
-    expect(ch.calls).toHaveLength(4);
+    expect(ch.calls).toHaveLength(1);
     expect(await run.all("SELECT 9 AS n", [])).toEqual([{ n: 9 }]);
   });
 
-  it("spreads a tick over at most four calls of about the same size", async () => {
+  it("splits a large tick into several calls", async () => {
     const ch = fakeClient(() => []);
     const run = batchedRunner(ch);
-    await Promise.all(Array.from({ length: 21 }, (_v, i) => run.all(`SELECT ${i}`, [])));
-    expect(ch.calls).toHaveLength(MAX_CALLS);
-    expect(ch.calls.map((sql) => sql.split(" UNION ALL ").length)).toEqual([6, 6, 6, 3]);
-    ch.calls.length = 0;
-    await Promise.all([run.all("SELECT 1", []), run.all("SELECT 2", [])]);
+    await Promise.all(Array.from({ length: MAX_BATCH + 1 }, (_v, i) => run.all(`SELECT ${i}`, [])));
     expect(ch.calls).toHaveLength(2);
   });
 

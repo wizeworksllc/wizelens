@@ -4,6 +4,15 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **Python: exports go gzipped and keyed, and wait when the cloud is busy.** Traces, logs, and metrics are sent
+  with gzip unless `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request carries
+  `Idempotency-Key`: the sha256 of the export before compression, so a resent batch has the same key and the cloud
+  counts its metrics once. A key you set yourself, or your own credential-provider session, wins. OpenTelemetry 1.45
+  already waits for `Retry-After`; on 1.30–1.44 the add-on waits for a 503's `Retry-After` (at most 30 s) and sends
+  the same bytes once more.
+
 ### Changed
 
 - **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs

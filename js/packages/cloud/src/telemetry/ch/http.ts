@@ -89,6 +89,16 @@ async function call(e: Endpoint, body: string, query: Record<string, string>, ti
   return res.text;
 }
 
+/** Runs one call; when the cloud traces itself, as a query span with its SQL. */
+export type ChTracer = <T>(sql: string, params: readonly unknown[], fn: () => Promise<T>) => Promise<T>;
+const untraced: ChTracer = (_sql, _params, fn) => fn();
+let tracer: ChTracer = untraced;
+
+/** Trace every ClickHouse call from now on, or stop with null. */
+export function traceClickHouse(t: ChTracer | null): void {
+  tracer = t ?? untraced;
+}
+
 const paramsOf = (params: readonly unknown[]) => Object.fromEntries(params.map((v, i) => [`param_p${i + 1}`, paramText(v)]));
 
 /** A client for one database. Nothing connects until the first call. */
@@ -98,16 +108,17 @@ export function chClient(o: ChOptions): ChClient {
   return {
     database: e.database,
     async query<T>(sql: string, params: readonly unknown[] = []) {
-      const text = await call(e, `${sql}\nFORMAT JSONEachRow`, paramsOf(params), timeout, true);
+      const text = await tracer(sql, params, () => call(e, `${sql}\nFORMAT JSONEachRow`, paramsOf(params), timeout, true));
       return text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as T);
     },
     async command(sql, params = [], settings = {}) {
-      await call(e, sql, { ...paramsOf(params), ...settings }, timeout);
+      await tracer(sql, params, () => call(e, sql, { ...paramsOf(params), ...settings }, timeout));
     },
     async insert(target, rows, settings = {}) {
       if (rows.length === 0) return;
       const body = rows.map((r) => JSON.stringify(r)).join("\n");
-      await call(e, body, { query: `INSERT INTO ${target} FORMAT JSONEachRow`, ...settings }, timeout, !!settings.insert_deduplication_token);
+      const query = `INSERT INTO ${target} FORMAT JSONEachRow`;
+      await tracer(query, [], () => call(e, body, { query, ...settings }, timeout, !!settings.insert_deduplication_token));
     },
     async ping() {
       try {

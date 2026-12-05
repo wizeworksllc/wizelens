@@ -34,6 +34,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Go: OTLP sends are gzipped and carry an `Idempotency-Key`.** Traces, logs and metrics are gzipped unless
+  `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request's key is the sha256 of its
+  body, so a retry sends the same key and the cloud counts a metric rollup once. A key you set is kept. The exporters
+  already wait for `Retry-After` on 429 and 503. If you set OTLP certificate variables, the exporter keeps its own
+  client (and your TLS files) and sends no key.
 - **Cloud: a "Services not sending" alert.** It fires when an add-on service that sent in the last day sends nothing
   for the rule's window, not even its 10 s heartbeat, and names each one ("api (prod) 15 min ago"). It resolves when
   they send again. Browser pages and OpenTelemetry apps are left out, because they go quiet when nobody uses them. The

@@ -6,6 +6,12 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: ingest answers 202 as soon as the batch is queued.** Add-on, OpenTelemetry, and browser batches are
+  parsed, checked, and redacted in the call, then wait in a queue; a writer per partition (project, environment,
+  service) writes them in order. A slow write no longer holds the sender's call open. A full queue answers 503 with
+  `Retry-After`, a failed write is tried 5 times with backoff, and usage is counted when the batch is accepted. The
+  queue is in memory by default (`--queue`, `--queue-max-mb`); on shutdown it writes what waits first.
+
 - **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs
   open the listing at claude.ai/directory/wizelens, and the page names Glama and the official MCP Registry too.
 

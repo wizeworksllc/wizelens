@@ -27,6 +27,10 @@ export interface CloudOptions extends BillingOptions {
   retentionDays?: number;
   /** Ingest calls per key per minute. Default 1200. */
   ingestPerMinute?: number;
+  /** Where accepted batches wait: "memory" (default), "inline" (written in the call), or a nats:// address. */
+  queue?: string;
+  /** Most MB the memory queue holds before ingest answers 503. Default 64. */
+  queueMaxMb?: number;
   /** How often alert rules run, in ms. Default 60000. */
   alertIntervalMs?: number;
   /** Let alert webhooks and uptime checks call private and local addresses (webhooks: also plain http). For self-hosting on a private network. Default false. */
@@ -121,6 +125,8 @@ export function resolveConfig(o: CloudOptions = {}): CloudConfig {
     signup: o.signup ?? "invite",
     retentionDays: o.retentionDays ?? 30,
     ingestPerMinute: o.ingestPerMinute ?? 1200,
+    queue: o.queue ?? "memory",
+    queueMaxMb: o.queueMaxMb ?? 64,
     alertIntervalMs: o.alertIntervalMs ?? 60_000,
     allowPrivateTargets: o.allowPrivateTargets ?? false,
     pagerDutyUrl: o.pagerDutyUrl,

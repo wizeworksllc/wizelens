@@ -25,6 +25,9 @@ Usage: wizelens-cloud [options]
   --retention-days <n>      Default for new organizations. Default 30.  (WIZELENS_CLOUD_RETENTION_DAYS)
   --ingest-per-minute <n>   Ingest calls per key per minute. Default    (WIZELENS_CLOUD_INGEST_PER_MINUTE)
                             1200.
+  --queue <memory|url>      Where accepted batches wait: memory, or a   (WIZELENS_CLOUD_QUEUE_URL)
+                            nats:// address (JetStream). Default memory.
+  --queue-max-mb <n>        Memory queue size before 503. Default 64.  (WIZELENS_CLOUD_QUEUE_MAX_MB)
   --slow-query-ms <n>       A database call this slow is slow. Default  (WIZELENS_CLOUD_SLOW_QUERY_MS)
                             100. Projects can set their own.
   --n-plus-one <n>          Similar calls in a request that make an     (WIZELENS_CLOUD_N_PLUS_ONE)
@@ -90,6 +93,8 @@ const OPTIONS = {
   "n-plus-one": { type: "string" },
   "allow-private-targets": { type: "boolean" },
   "no-osv": { type: "boolean" },
+  queue: { type: "string" },
+  "queue-max-mb": { type: "string" },
   "auth-secret": { type: "string" },
   "smtp-url": { type: "string" },
   "resend-api-key": { type: "string" },
@@ -126,6 +131,8 @@ export function optionsFromArgs(argv: string[], env: NodeJS.ProcessEnv): CloudOp
     signup: signupOf(a.signup ?? env.WIZELENS_CLOUD_SIGNUP),
     retentionDays: int(a["retention-days"] ?? env.WIZELENS_CLOUD_RETENTION_DAYS),
     ingestPerMinute: int(a["ingest-per-minute"] ?? env.WIZELENS_CLOUD_INGEST_PER_MINUTE),
+    queue: text(a.queue, env.WIZELENS_CLOUD_QUEUE_URL),
+    queueMaxMb: int(a["queue-max-mb"] ?? env.WIZELENS_CLOUD_QUEUE_MAX_MB),
     slowQueryMs: int(a["slow-query-ms"] ?? env.WIZELENS_CLOUD_SLOW_QUERY_MS),
     nPlusOneThreshold: int(a["n-plus-one"] ?? env.WIZELENS_CLOUD_N_PLUS_ONE),
     allowPrivateTargets: a["allow-private-targets"] ?? envSwitch(env, "WIZELENS_CLOUD_ALLOW_PRIVATE_TARGETS") ?? false,

@@ -1,5 +1,5 @@
 // Ingest load shedding: "busy, send it again later" before work piles up in memory or behind a slow write.
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingMessage } from "node:http";
 import { type HubWrite, RetryLater } from "@wizeworks/lens-hub/internal";
 import type { TelemetryStore } from "../telemetry/store.js";
 
@@ -31,13 +31,6 @@ export class IngestGate {
       this.n--;
     }
   }
-}
-
-/** Aborts when the sender hangs up before its answer. Its add-on sends the batch again, so this copy need not be written. */
-export function senderGone(res: ServerResponse): AbortSignal {
-  const ac = new AbortController();
-  res.once("close", () => !res.writableFinished && ac.abort());
-  return ac.signal;
 }
 
 /** The sender's batch id, from `Idempotency-Key`. Ignored unless it is 1 to 128 plain characters. */

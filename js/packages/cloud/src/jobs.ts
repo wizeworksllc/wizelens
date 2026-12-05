@@ -13,6 +13,7 @@ import { pruneIncidents } from "./repo/uptime.js";
 import { runUptime } from "./uptime/run.js";
 import { checkPackages } from "@wizeworks/lens-hub/internal";
 import { pgPackages } from "./repo/packages.js";
+import { queueReport } from "./queue/report.js";
 
 const HOUSEKEEPING_MS = 10 * 60_000;
 const SETTLE_MS = 3_000;
@@ -57,6 +58,7 @@ export function startJobs(app: CloudApp): () => void {
       const o = { defaultRetentionDays: app.config.retentionDays, defaultFacts, onSettled: (p: string) => app.changes.emit(p) };
       while ((await app.telemetry.settle(now(), o)) >= SETTLE_BACKLOG);
     }),
+    every("ingest queue", 60_000, queueReport(app)),
     every("rollups", ROLLUP_PRUNE_MS, () => app.telemetry.pruneRollups(now())),
     every("sessions", HOUSEKEEPING_MS, () => pruneAuthRows(app.db)),
     every("single sign-on", SSO_RECHECK_MS, () => recheckSso(app)),

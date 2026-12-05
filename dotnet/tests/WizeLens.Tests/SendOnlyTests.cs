@@ -21,7 +21,7 @@ public class SendOnlyTests
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement.Clone();
+            var body = await HubBody.ReadAsync(request, cancellationToken);
             lock (Bodies) Bodies.Add(body);
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }

@@ -29,7 +29,7 @@ export interface CloudOptions extends BillingOptions {
   ingestPerMinute?: number;
   /** Where accepted batches wait: "memory" (default), "inline" (written in the call), or a nats:// address. */
   queue?: string;
-  /** Most MB the memory queue holds before ingest answers 503. Default 64. */
+  /** Most MB the queue holds before ingest answers 503. Default 64 (memory), 6144 (JetStream). */
   queueMaxMb?: number;
   /** How often alert rules run, in ms. Default 60000. */
   alertIntervalMs?: number;
@@ -81,7 +81,7 @@ export interface CloudOptions extends BillingOptions {
   jobs?: boolean;
 }
 
-type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs";
+type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs" | "queueMaxMb";
 export type CloudConfig = Required<Omit<CloudOptions, Optional>> & Pick<CloudOptions, Optional> & { secureCookies: boolean; billing: BillingConfig };
 
 /** Mail links must use the public address: a link built from the request's Host header could point anywhere. */
@@ -126,7 +126,7 @@ export function resolveConfig(o: CloudOptions = {}): CloudConfig {
     retentionDays: o.retentionDays ?? 30,
     ingestPerMinute: o.ingestPerMinute ?? 1200,
     queue: o.queue ?? "memory",
-    queueMaxMb: o.queueMaxMb ?? 64,
+    queueMaxMb: o.queueMaxMb,
     alertIntervalMs: o.alertIntervalMs ?? 60_000,
     allowPrivateTargets: o.allowPrivateTargets ?? false,
     pagerDutyUrl: o.pagerDutyUrl,

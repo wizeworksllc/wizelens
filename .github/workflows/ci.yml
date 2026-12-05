@@ -107,6 +107,18 @@ jobs:
           WIZELENS_TEST_CLICKHOUSE: http://wizelens:ci@127.0.0.1:8123
         run: pnpm exec vitest run $(grep -rl --include='*.test.ts' 'CH_URL' src)
 
+      # The ingest queue's JetStream driver, against the same NATS image and auth production runs.
+      - name: Start NATS
+        run: |
+          docker run -d --name nats -p 4222:4222 -p 8222:8222 nats:2.10-alpine -js -m 8222 --user wizelens --pass ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8222/healthz && break; sleep 1; done
+
+      - name: Test the JetStream queue
+        working-directory: js/packages/cloud
+        env:
+          NATS_URL: nats://wizelens:ci@127.0.0.1:4222
+        run: pnpm exec vitest run src/queue/jetstream.test.ts
+
   real-libraries:
     name: Real libraries
     runs-on: ubuntu-latest

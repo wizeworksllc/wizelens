@@ -9,6 +9,7 @@ resources:
   - cloud.yaml
   - clickhouse.yaml
   - clickhouse-backup.yaml
+  - nats.yaml
   - site.yaml
 labels:
   - pairs: { app.kubernetes.io/part-of: wizelens }

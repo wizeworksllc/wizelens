@@ -21,6 +21,12 @@ spec:
             # DATABASE_URL, WIZELENS_CLOUD_AUTH_SECRET, WIZELENS_CLOUD_SETUP_TOKEN, optional Resend or SMTP.
             - secretRef: { name: cloud-env }
             - configMapRef: { name: cloud-config }
+          # The ingest queue: NATS JetStream in this namespace (nats.yaml).
+          env:
+            - name: NATS_PASSWORD
+              valueFrom: { secretKeyRef: { name: nats-auth, key: NATS_PASSWORD } }
+            - name: WIZELENS_CLOUD_QUEUE_URL
+              value: nats://wizelens:$(NATS_PASSWORD)@nats:4222
           # /healthz never touches the database; startup allows time for migrations at boot.
           startupProbe: { httpGet: { path: /healthz, port: 5970 }, periodSeconds: 5, failureThreshold: 60 }
           readinessProbe: { httpGet: { path: /healthz, port: 5970 }, periodSeconds: 10 }

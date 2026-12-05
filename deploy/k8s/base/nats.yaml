@@ -1,0 +1,91 @@
+# NATS JetStream: the ingest queue (docs/INGEST-QUEUE-PLAN.md). WizeLens's own server, never sparx's: WizeLens must stay up when sparx is down.
+# Copied from sparx.works k8s/self-hosted/nats.yaml. One server; the stream is on its disk, so batches survive a cloud restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nats-config
+data:
+  nats.conf: |
+    port: 4222
+    http: 8222
+    # Queue entries are gzip JSON; an add-on batch is at most 1 MB before gzip, and larger ones are split.
+    max_payload: 8MB
+    jetstream {
+      store_dir: "/data"
+      max_memory_store: 64MB
+      # Under the 10Gi disk. The ingest stream caps itself at 6 GB; past it, ingest answers 503 + Retry-After.
+      max_file_store: 8GB
+    }
+    # NATS_PASSWORD comes from the nats-auth secret (made once by the deploy workflow).
+    authorization {
+      user: wizelens
+      password: $NATS_PASSWORD
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+spec:
+  type: ClusterIP
+  ports:
+    - { name: client, port: 4222, targetPort: 4222 }
+  selector: { app: nats }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nats
+spec:
+  serviceName: nats
+  replicas: 1
+  selector: { matchLabels: { app: nats } }
+  template:
+    metadata: { labels: { app: nats } }
+    spec:
+      enableServiceLinks: false
+      # Let writes in progress land before the server stops.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: nats
+          image: nats:2.10-alpine
+          args: ["--config", "/etc/nats/nats.conf"]
+          ports:
+            - { name: client, containerPort: 4222 }
+            - { name: monitor, containerPort: 8222 }
+          env:
+            - name: NATS_PASSWORD
+              valueFrom: { secretKeyRef: { name: nats-auth, key: NATS_PASSWORD } }
+          volumeMounts:
+            - { name: config, mountPath: /etc/nats, readOnly: true }
+            - { name: data, mountPath: /data }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          # /healthz reports JetStream ready, not only "the process is up".
+          readinessProbe: { httpGet: { path: /healthz, port: 8222 }, periodSeconds: 5, failureThreshold: 12 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8222 }, initialDelaySeconds: 20, periodSeconds: 30, failureThreshold: 5 }
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false }
+      securityContext: { fsGroup: 1000 }
+      volumes:
+        - name: config
+          configMap: { name: nats-config }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: managed-csi
+        resources: { requests: { storage: 10Gi } }
+---
+# Only the cloud reaches the queue. Health probes come from the node, which this does not block.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nats
+spec:
+  podSelector: { matchLabels: { app: nats } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: cloud } }
+      ports: [{ port: 4222 }]

@@ -129,7 +129,7 @@ apps**; admins see everyone's under **People & access → Connected apps**. See 
 | `--retention-days <n>` | `WIZELENS_CLOUD_RETENTION_DAYS` | `30` |
 | `--ingest-per-minute <n>` | `WIZELENS_CLOUD_INGEST_PER_MINUTE` | `1200` ingest calls per key |
 | `--queue <memory\|url>` | `WIZELENS_CLOUD_QUEUE_URL` | `memory`: accepted batches wait in the process; a `nats://` address keeps them in NATS JetStream |
-| `--queue-max-mb <n>` | `WIZELENS_CLOUD_QUEUE_MAX_MB` | `64` MB in the memory queue; past it, ingest answers 503 + `Retry-After` |
+| `--queue-max-mb <n>` | `WIZELENS_CLOUD_QUEUE_MAX_MB` | `64` MB in memory, `6144` in JetStream; past it, ingest answers 503 + `Retry-After` |
 | `--slow-query-ms <n>` | `WIZELENS_CLOUD_SLOW_QUERY_MS` | `100`: a database call this slow is slow |
 | `--n-plus-one <n>` | `WIZELENS_CLOUD_N_PLUS_ONE` | `5` similar calls in a request make an N+1 |
 | `--settle-workers <n>` | `WIZELENS_CLOUD_SETTLE_WORKERS` | Scale mode: threads that index new traces. `0` uses the main thread. Default: CPUs − 1, at most 4 |

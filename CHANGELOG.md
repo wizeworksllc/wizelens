@@ -11,6 +11,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   service) writes them in order. A slow write no longer holds the sender's call open. A full queue answers 503 with
   `Retry-After`, a failed write is tried 5 times with backoff, and usage is counted when the batch is accepted. The
   queue is in memory by default (`--queue`, `--queue-max-mb`); on shutdown it writes what waits first.
+- **Cloud: the ingest queue can live in NATS JetStream** (`--queue nats://...`). Batches survive a restart or a
+  deploy, a writer that crashes mid-batch gets it again (written once, by its batch id), and batches that fail every
+  try move to a dead-letter stream for 7 days. WizeLens Cloud runs its own NATS server in its namespace.
 
 - **Site and docs: WizeLens is in Claude's connector directory.** The Claude row on /ai and the AI access docs
   open the listing at claude.ai/directory/wizelens, and the page names Glama and the official MCP Registry too.

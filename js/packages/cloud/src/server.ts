@@ -124,7 +124,7 @@ async function openStores(config: CloudConfig) {
   await telemetry.checkFactsVersion();
   const changes = new Changes();
   changes.onAny(forgetModels);
-  return { db, telemetry, changes, maps: cloudMapLoaders(db), settings, queue: openQueue(config.queue, config.queueMaxMb) };
+  return { db, telemetry, changes, maps: cloudMapLoaders(db), settings, queue: await openQueue(config.queue, config.queueMaxMb) };
 }
 
 /** Mail, plans and usage (Stripe with billing on), and the auth wiring. */

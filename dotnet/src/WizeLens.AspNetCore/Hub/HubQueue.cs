@@ -5,6 +5,7 @@ internal sealed class HubQueue(int max)
 {
     private readonly LinkedList<HubItem> _items = new();
     private readonly object _lock = new();
+    private int _held;
 
     public long Dropped { get; private set; }
 
@@ -16,16 +17,25 @@ internal sealed class HubQueue(int max)
         }
     }
 
+    /// <summary>Items of the batch in flight: they count toward the bound, but are never dropped here.</summary>
+    public int Held
+    {
+        get
+        {
+            lock (_lock) return _held;
+        }
+        set
+        {
+            lock (_lock) _held = value;
+        }
+    }
+
     public void Add(HubItem item)
     {
         lock (_lock)
         {
             _items.AddLast(item);
-            while (_items.Count > max)
-            {
-                _items.RemoveFirst();
-                Dropped++;
-            }
+            Trim();
         }
     }
 
@@ -43,17 +53,28 @@ internal sealed class HubQueue(int max)
         }
     }
 
-    /// <summary>Puts a batch that could not be sent back at the front, in order.</summary>
+    /// <summary>Puts items that could not be sent back at the front, in order.</summary>
     public void PutBack(List<HubItem> items)
     {
         lock (_lock)
         {
             for (var i = items.Count - 1; i >= 0; i--) _items.AddFirst(items[i]);
-            while (_items.Count > max)
-            {
-                _items.RemoveFirst();
-                Dropped++;
-            }
+            Trim();
+        }
+    }
+
+    /// <summary>Counts items the hub refused for good.</summary>
+    public void Drop(int count)
+    {
+        lock (_lock) Dropped += count;
+    }
+
+    private void Trim()
+    {
+        while (_items.Count > 0 && _items.Count + _held > max)
+        {
+            _items.RemoveFirst();
+            Dropped++;
         }
     }
 }

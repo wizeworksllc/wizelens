@@ -48,6 +48,8 @@ What it sets (anything you set yourself with `-D` or `OTEL_*` wins):
 | `otel.exporter.otlp.endpoint` | `WIZELENS_ENDPOINT`, else `http://localhost:5960` |
 | `otel.exporter.otlp.protocol` | `http/protobuf` |
 | `otel.exporter.otlp.headers` | `Authorization=Bearer <WIZELENS_TOKEN>` |
+| `otel.exporter.otlp.compression` | `gzip` |
+| `Idempotency-Key` header | A new key on each OTLP request; the exporter's retries (429, 502, 503, 504, after `Retry-After`) keep it, so the cloud counts a batch once |
 | `otel.traces.sampler` | `parentbased_always_on`: WizeLens samples at the end of the trace instead |
 | `otel.instrumentation.jdbc.experimental.capture-query-parameters` | `true` (off with `WIZELENS_CAPTURE_SQL_PARAMETERS=false`) |
 | `otel.instrumentation.http.server.capture-request-headers` | Common headers; `authorization` and `cookie` arrive redacted |

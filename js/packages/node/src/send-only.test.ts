@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -14,9 +15,11 @@ let wl: ReturnType<typeof createWizeLens>;
 
 beforeAll(async () => {
   hub = createServer((req, res) => {
-    let raw = "";
-    req.on("data", (c: Buffer) => (raw += c.toString()));
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
+      const buf = Buffer.concat(chunks);
+      const raw = (req.headers["content-encoding"] === "gzip" ? gunzipSync(buf) : buf).toString();
       bodies.push(JSON.parse(raw || "{}") as (typeof bodies)[number]);
       res.writeHead(204).end();
     });

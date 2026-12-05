@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IngestBatch, Span } from "@wizeworks/lens-core/internal";
 import { HubExporter } from "./hub-export.js";
@@ -11,7 +12,7 @@ afterEach(() => {
 function fakeHub(ok: () => boolean) {
   const batches: IngestBatch[] = [];
   globalThis.fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
-    batches.push(JSON.parse(String(init!.body)) as IngestBatch);
+    batches.push(JSON.parse(gunzipSync(init!.body as Uint8Array).toString()) as IngestBatch);
     return new Response(null, { status: ok() ? 204 : 503 });
   }) as typeof fetch;
   return batches;
@@ -98,7 +99,8 @@ describe("HubExporter warnings", () => {
     expect(await said(401)).toContain("needs a key (401)");
     expect(await said(401, "wl_ik_old")).toContain("refused the key (401)");
     expect(await said(429, "wl_ik_x")).toContain("slow down (429)");
-    expect(await said(503, "wl_ik_x")).toContain("answered 503");
+    expect(await said(503, "wl_ik_x")).toContain("is busy (503)");
+    expect(await said(502, "wl_ik_x")).toContain("answered 502");
     expect(await said(0, "wl_ik_x")).toContain("Could not reach the hub");
   });
 });
@@ -112,7 +114,7 @@ describe("HubExporter send state", () => {
     expect(e.sendState).toEqual({ state: "waiting" });
     e.add({ type: "span", span: span("1".repeat(16)) });
     await e.tick();
-    expect(e.sendState).toEqual({ state: "failing", reason: "The hub at http://hub answered 503." });
+    expect(e.sendState).toEqual({ state: "failing", reason: "The hub at http://hub is busy (503) and asked to send again later." });
     up = true;
     clock.now = 10_000;
     await e.tick();

@@ -11,8 +11,8 @@ interface Pending {
   reject: (err: unknown) => void;
 }
 
-/** A tick's reads go as at most this many calls, side by side: measured on 4 cores, 4 batches of 4 took 170 ms where one of 16 took 300 ms. Under 5, so they never read as N+1. */
-export const MAX_CALLS = 4;
+/** More than this many reads in one tick go as several calls. Side-by-side calls are faster (4x4: 170 ms, 1x16: 300 ms) but a page of three models then makes 13 calls, which reads as N+1 and database wait. */
+export const MAX_BATCH = 16;
 
 /** Each read's own `{pN:Type}` placeholders, moved past the reads before it. */
 const shift = (sql: string, by: number) => (by ? sql.replace(/\{p(\d+):/g, (_m, n: string) => `{p${Number(n) + by}:`) : sql);
@@ -61,8 +61,7 @@ export function batchedRunner(ch: ChClient): SqlRunner {
   const send = () => {
     const all = waiting;
     waiting = [];
-    const size = Math.ceil(all.length / Math.min(MAX_CALLS, all.length));
-    for (let i = 0; i < all.length; i += size) void flush(ch, all.slice(i, i + size));
+    for (let i = 0; i < all.length; i += MAX_BATCH) void flush(ch, all.slice(i, i + MAX_BATCH));
   };
   return {
     all: (sql, params) =>

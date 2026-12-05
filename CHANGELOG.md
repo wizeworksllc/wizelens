@@ -89,9 +89,6 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 - **Cloud: one MCP call reads the same project rows once.** A tool that builds several pages asked Postgres for the
   project's retention three times and its issues twice. Within one MCP request a repeated SELECT now reuses the first
   answer; any write forgets them all.
-- **Cloud: batched ClickHouse reads go as up to four calls side by side.** One batch of 16 took about 300 ms on 4 cores
-  and read as a slow query; four batches of four took about 170 ms.
-
 - **Cloud: "Stats are catching up" no longer sticks on the web pods.** A web-only pod loaded the list of traces
   waiting for stats once, at start, and only the worker settles them, so it kept counting a few traces that were long
   done ("2 traces left", for hours). Web-only pods now read the list from ClickHouse again every 15 seconds.

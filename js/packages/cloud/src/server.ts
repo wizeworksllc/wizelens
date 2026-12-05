@@ -25,6 +25,7 @@ import { createMailer } from "./mail/mailer.js";
 import { stopRoute } from "./mail/stop-route.js";
 import { UNSUBSCRIBE_PATH } from "./mail/unsubscribe.js";
 import { RESEND_WEBHOOK_PATH, resendWebhook } from "./mail/webhook.js";
+import { CSP_REPORT_PATH, cspReport, dashboardCspHeaders } from "./http/csp.js";
 import { openTelemetry } from "./telemetry/index.js";
 import { allRoutes } from "./routes/index.js";
 import { browserKeyOf, ingestBrowser } from "./routes/browser.js";
@@ -84,11 +85,14 @@ async function routeBase(p: Parts, ctx: Ctx, sub: string): Promise<void> {
   if (sub === RESEND_WEBHOOK_PATH && req.method === "POST") return resendWebhook(ctx);
   // Stop links come from mail apps (RFC 8058 one-click POST), with the signed token as the only proof.
   if (sub === UNSUBSCRIBE_PATH && (req.method === "GET" || req.method === "POST")) return stopRoute(ctx);
+  // Browsers send policy reports themselves, without the dashboard header.
+  if (sub === CSP_REPORT_PATH && req.method === "POST") return cspReport(ctx);
   if (needsClientHeader(req, sub) && req.headers["x-wizelens-client"] !== "dashboard") throw new HttpError(403, "Missing the X-WizeLens-Client header.");
   const m = p.router.match(req.method ?? "GET", sub);
   if (m) return m.handler({ ...ctx, params: m.params });
   if (sub.startsWith("api/") || sub === "mcp") throw new HttpError(p.router.hasPath(sub) ? 405 : 404, "Not found.");
   if (req.method !== "GET" && req.method !== "HEAD") return void res.writeHead(405).end();
+  for (const [k, v] of Object.entries(dashboardCspHeaders(`${p.app.baseUrl(req)}/_wizelens/${CSP_REPORT_PATH}`))) res.setHeader(k, v);
   await serveUi(p.uiDir, sub, res);
 }
 

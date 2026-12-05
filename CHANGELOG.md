@@ -6,6 +6,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Cloud: the dashboard sends a Content-Security-Policy, report-only for now.** Pages below `/_wizelens/` carry
+  `Content-Security-Policy-Report-Only` (only the site's own scripts, styles, fonts, and calls; no plugins). Browsers
+  block nothing yet: they post what the policy would block to `/_wizelens/api/csp-report`, which logs each kind once an
+  hour, without query strings. When no reports come in, the policy is enforced.
 - **Cloud: its own Postgres and ClickHouse calls are query spans when it traces itself.** Slow queries and N+1 now read
   the cloud's own requests with their SQL; before, every ClickHouse call looked the same (a POST to port 8123) and
   Postgres calls were not seen at all. Values bound to hash, code, state, and verifier columns are hidden too.

@@ -86,6 +86,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   look up the MCP resource five times, which WizeLens flagged as N+1 and duplicate queries on `POST /mcp`. Only good
   answers are kept, never past the token's own expiry, and by the token's hash. An app's project list, already checked
   against its grant, is no longer looked up a second time.
+- **Cloud: one MCP call reads the same project rows once.** A tool that builds several pages asked Postgres for the
+  project's retention three times and its issues twice. Within one MCP request a repeated SELECT now reuses the first
+  answer; any write forgets them all.
 - **Cloud: batched ClickHouse reads go as up to four calls side by side.** One batch of 16 took about 300 ms on 4 cores
   and read as a slow query; four batches of four took about 170 ms.
 

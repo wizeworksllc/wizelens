@@ -86,14 +86,25 @@ interface ServiceRow {
   last_seen: number;
 }
 
-export async function listServices(q: Queryable, projectId: string, now: number): Promise<HubService[]> {
-  const rows = await q.query<ServiceRow>("SELECT via, info, first_seen, last_seen FROM services WHERE project_id = $1 ORDER BY last_seen DESC", [projectId]);
-  return rows.map((r) => ({ ...(JSON.parse(r.info) as HubSender), via: r.via, firstSeenMs: r.first_seen, lastSeenMs: r.last_seen, online: now - r.last_seen <= HUB_ONLINE_MS }));
+/** Services of several projects in one query, newest first within each project. */
+export async function servicesOf(q: Queryable, projectIds: readonly string[], now: number): Promise<Map<string, HubService[]>> {
+  const out = new Map<string, HubService[]>(projectIds.map((id) => [id, []]));
+  if (!projectIds.length) return out;
+  const sql = "SELECT project_id, via, info, first_seen, last_seen FROM services WHERE project_id = ANY($1::text[]) ORDER BY last_seen DESC";
+  for (const r of await q.query<ServiceRow & { project_id: string }>(sql, [[...projectIds]])) {
+    out.get(r.project_id)?.push({ ...(JSON.parse(r.info) as HubSender), via: r.via, firstSeenMs: r.first_seen, lastSeenMs: r.last_seen, online: now - r.last_seen <= HUB_ONLINE_MS });
+  }
+  return out;
 }
 
-/** Environments of the project's services, plus those seen on traces (from the telemetry store). */
-export async function environmentsOf(q: Queryable, projectId: string, traceEnvs: readonly string[]): Promise<string[]> {
-  const rows = await q.query<{ e: string }>("SELECT DISTINCT environment AS e FROM services WHERE project_id = $1", [projectId]);
+export async function listServices(q: Queryable, projectId: string, now: number): Promise<HubService[]> {
+  return (await servicesOf(q, [projectId], now)).get(projectId) ?? [];
+}
+
+/** Environments of the projects' services, plus those seen on traces (from the telemetry store). */
+export async function environmentsOf(q: Queryable, projectIds: string | readonly string[], traceEnvs: readonly string[]): Promise<string[]> {
+  const ids = typeof projectIds === "string" ? [projectIds] : [...projectIds];
+  const rows = ids.length ? await q.query<{ e: string }>("SELECT DISTINCT environment AS e FROM services WHERE project_id = ANY($1::text[])", [ids]) : [];
   return [...new Set([...rows.map((r) => r.e), ...traceEnvs])].filter(Boolean).sort();
 }
 

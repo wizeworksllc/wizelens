@@ -82,6 +82,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: the Services list reads all projects in one query.** In the all-projects view it asked Postgres once per
+  project for services and again for environments (an N+1); now each is one query. A request also looks up who is
+  signed in once, where `/api/info` looked them up twice.
 - **Node: a database driver's own HTTP call is no longer a second span.** Inside a query span (ClickHouse,
   Elasticsearch), the driver's `fetch` or `node:http` call is part of the query, so it no longer shows up as
   "Excessive fetch requests" next to the query's own N+1 finding.

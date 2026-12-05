@@ -6,7 +6,7 @@ import { fail, sendJson } from "../http/http.js";
 import type { Router } from "../http/router.js";
 import { audit } from "../repo/audit.js";
 import { forgetOfflineServices } from "../repo/services.js";
-import { environmentsOf, listServices, type TraceQuery } from "../repo/trace-read.js";
+import { environmentsOf, servicesOf, type TraceQuery } from "../repo/trace-read.js";
 import { factsWith } from "../repo/settings.js";
 import { projectScope, type TenantScope } from "../telemetry/store.js";
 import { projectLabels, readScopeOf, scopeFacts, scopeRetentionMs } from "./scope.js";
@@ -85,11 +85,12 @@ async function services(ctx: Ctx): Promise<void> {
   const r = await readScopeOf(ctx);
   const db = ctx.app.db;
   const labels = r.project ? null : projectLabels(r.projects);
-  const lists = await Promise.all(r.projects.map(async (p) => (await listServices(db, p.id, ctx.app.config.now())).map((s) => (labels ? { ...s, project: labels[p.id] } : s))));
-  const envs = await Promise.all(r.projects.map((p) => environmentsOf(db, p.id, [])));
+  const ids = r.projects.map((p) => p.id);
+  const byProject = await servicesOf(db, ids, ctx.app.config.now());
+  const lists = r.projects.map((p) => (byProject.get(p.id) ?? []).map((s) => (labels ? { ...s, project: labels[p.id] } : s)));
   sendJson(ctx.res, 200, {
     services: lists.flat(),
-    environments: [...new Set([...envs.flat(), ...(await ctx.app.telemetry.traceEnvs(r.scope))])].filter(Boolean).sort(),
+    environments: await environmentsOf(db, ids, await ctx.app.telemetry.traceEnvs(r.scope)),
     projects: [],
     ...(await ctx.app.telemetry.counts(r.scope)),
   });

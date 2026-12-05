@@ -6,6 +6,13 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Cloud: the dashboard sends a Content-Security-Policy, report-only for now.** Pages below `/_wizelens/` carry
+  `Content-Security-Policy-Report-Only` (only the site's own scripts, styles, fonts, and calls; no plugins). Browsers
+  block nothing yet: they post what the policy would block to `/_wizelens/api/csp-report`, which logs each kind once an
+  hour, without query strings. When no reports come in, the policy is enforced.
+- **Cloud: its own Postgres and ClickHouse calls are query spans when it traces itself.** Slow queries and N+1 now read
+  the cloud's own requests with their SQL; before, every ClickHouse call looked the same (a POST to port 8123) and
+  Postgres calls were not seen at all. Values bound to hash, code, state, and verifier columns are hidden too.
 - **Python: exports go gzipped and keyed, and wait when the cloud is busy.** Traces, logs, and metrics are sent
   with gzip unless `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request carries
   `Idempotency-Key`: the sha256 of the export before compression, so a resent batch has the same key and the cloud
@@ -51,6 +58,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Dashboard: new data reloads the page at most every 10 s, and never in a hidden tab.** A busy project announces new
+  data every 2 s, and each reload ran every query of the page again (22 ClickHouse queries for the overview). An open
+  tab now reloads at once, then at most once per 10 s; a hidden tab reloads once when it is shown again.
 - **Cloud: ingest answers 202 as soon as the batch is queued.** Add-on, OpenTelemetry, and browser batches are
   parsed, checked, and redacted in the call, then wait in a queue; a writer per partition (project, environment,
   service) writes them in order. A slow write no longer holds the sender's call open. A full queue answers 503 with

@@ -1,12 +1,16 @@
 // The cloud traces itself (WIZELENS_CLOUD_SELF_TOKEN), but never its intake, so it never traces taking in its own data.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
-import { createWizeLens, wizeLensMetricExporter } from "@wizeworks/lens-node";
+import { DEFAULT_REDACT_KEYS } from "@wizeworks/lens-core/internal";
+import { createWizeLens, instrumentPg, wizeLensMetricExporter } from "@wizeworks/lens-node";
 import type { CloudApp } from "./app.js";
 import type { QueueStats } from "./queue/index.js";
 import { doesWork } from "./roles.js";
+import { traceClickHouse } from "./telemetry/ch/http.js";
 
 const METRICS_MS = 15_000;
+/** Query values bound to these columns are hidden too: hashes, OAuth codes, states, and verifiers. */
+const SELF_REDACT = [...DEFAULT_REDACT_KEYS, "hash", "code", "state", "verifier"];
 
 type Handle = (req: IncomingMessage, res: ServerResponse) => void;
 
@@ -26,15 +30,23 @@ export function startSelfTrace(app: CloudApp): SelfTrace | null {
   const { config } = app;
   if (!config.selfToken) return null;
   const service = config.role === "all" ? "wizelens-cloud" : `wizelens-cloud-${config.role}`;
-  const wl = createWizeLens({ service, endpoint: config.selfEndpoint ?? `http://localhost:${config.port}`, token: config.selfToken, dashboard: false, mcp: false, storage: "memory", basePath: "/_wizelens-self", enabled: true });
+  const wl = createWizeLens({ service, endpoint: config.selfEndpoint ?? `http://localhost:${config.port}`, token: config.selfToken, dashboard: false, mcp: false, storage: "memory", basePath: "/_wizelens-self", enabled: true, redactKeys: SELF_REDACT });
+  traceQueries(app, wl);
   const meters = doesWork(config.role) ? queueMeters(app, wl) : null;
   return {
     wrap: (handle) => (req, res) => (isIntake(new URL(req.url ?? "/", "http://x").pathname) ? handle(req, res) : wl.middleware(req, res, () => handle(req, res))),
     close: async () => {
+      traceClickHouse(null);
       await meters?.shutdown();
       await wl.shutdown();
     },
   };
+}
+
+/** Postgres and ClickHouse calls inside a request become query spans, so slow queries and N+1 read the cloud too. */
+function traceQueries(app: CloudApp, wl: ReturnType<typeof createWizeLens>): void {
+  traceClickHouse((sql, params, fn) => wl.traceDb({ system: "clickhouse", adapter: "wizelens-ch", requireParent: true }, sql, params, fn));
+  if (app.db.kind === "postgres") void import("pg").then((pg) => instrumentPg(wl, pg.default), () => {});
 }
 
 /** Queue depth, bytes, oldest age, and given-up batches, as gauges. */

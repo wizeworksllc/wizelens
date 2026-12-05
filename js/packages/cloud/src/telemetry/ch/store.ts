@@ -32,6 +32,8 @@ export interface ChStoreOptions {
   now: () => number;
   /** False leaves the TTLs out (tests on a fixed clock). Default true. */
   ttl?: boolean;
+  /** This process never settles (the web role): reload the waiting list from ClickHouse so its count does not freeze. */
+  followSettling?: boolean;
   /** Worker threads for settle. Default 0: settle in this thread. */
   settleWorkers?: number;
   /** For tests: traces per page of a stats rebuild. */
@@ -85,7 +87,17 @@ export async function openClickHouse(o: ChStoreOptions): Promise<TelemetryStore>
   await stampOrgs(ch, o.orgOf);
   const reader = readerOf(o.url);
   await ensureReader(ch, reader);
-  return chTelemetry(ch, settlerOf(ch, o, queue, rebuild), { days: o.retentionOf, logDays: o.logRetentionOf ?? o.retentionOf, orgOf: o.orgOf, reader });
+  const store = chTelemetry(ch, settlerOf(ch, o, queue, rebuild), { days: o.retentionOf, logDays: o.logRetentionOf ?? o.retentionOf, orgOf: o.orgOf, reader });
+  return o.followSettling ? following(store, queue, ch) : store;
+}
+
+const FOLLOW_MS = 15_000;
+
+/** Another process settles, so this one's list only goes stale: read it again every few seconds. */
+function following(store: TelemetryStore, queue: SettleQueue, ch: ChClient): TelemetryStore {
+  const timer = setInterval(() => void queue.resync(ch, Date.now()).catch((err: unknown) => console.warn(`[wizelens-cloud] settle list not reloaded: ${String(err)}`)), FOLLOW_MS);
+  timer.unref();
+  return { ...store, close: async () => (clearInterval(timer), store.close()) };
 }
 
 function chTelemetry(ch: ChClient, { settler, pool, rebuild }: ReturnType<typeof settlerOf>, upkeep: Upkeep): TelemetryStore {

@@ -82,6 +82,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: "Stats are catching up" no longer sticks on the web pods.** A web-only pod loaded the list of traces
+  waiting for stats once, at start, and only the worker settles them, so it kept counting a few traces that were long
+  done ("2 traces left", for hours). Web-only pods now read the list from ClickHouse again every 15 seconds.
+
 - **Cloud: the Services list reads all projects in one query.** In the all-projects view it asked Postgres once per
   project for services and again for environments (an N+1); now each is one query. A request also looks up who is
   signed in once, where `/api/info` looked them up twice.

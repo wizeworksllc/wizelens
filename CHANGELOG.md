@@ -12,6 +12,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   counts its metrics once. A key you set yourself, or your own credential-provider session, wins. OpenTelemetry 1.45
   already waits for `Retry-After`; on 1.30–1.44 the add-on waits for a 503's `Retry-After` (at most 30 s) and sends
   the same bytes once more.
+- **Java: batches are sent gzip and with an `Idempotency-Key`.** The add-on sets `otel.exporter.otlp.compression=gzip`
+  (your own setting, or a per-signal one, still wins) and puts a new key on each OTLP/HTTP request. The exporter's
+  own retries (429, 502, 503, 504, after `Retry-After`) resend that request with the same key, so the cloud counts it
+  once.
 
 ### Changed
 
@@ -43,6 +47,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Node: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
+  unchanged, with the same key, so the cloud counts it once; new items wait for the next batch. A batch stays under
+  1 MB, follows the hub's `Retry-After` (503 and 429), is split after two timeouts or a 413, and is dropped after a 400.
 - **Cloud: a "Services not sending" alert.** It fires when an add-on service that sent in the last day sends nothing
   for the rule's window, not even its 10 s heartbeat, and names each one ("api (prod) 15 min ago"). It resolves when
   they send again. Browser pages and OpenTelemetry apps are left out, because they go quiet when nobody uses them. The

@@ -16,7 +16,7 @@ const BUSY_MS = 30_000;
 const RECOVER_MS = 6 * 3_600_000;
 
 export class SettleQueue {
-  private readonly items = new Map<string, Dirty>();
+  private items = new Map<string, Dirty>();
   /** Keys a settle batch holds, so an overlapping batch skips them. */
   private readonly busy = new Set<string>();
 
@@ -73,15 +73,14 @@ export class SettleQueue {
 
   /** On start: traces written lately that never settled (or changed after), from the update log. */
   async recover(ch: ChClient, now: number): Promise<number> {
-    const rows = await ch.query<{ project_id: string; trace_id: string; env: string; u: number; s: number }>(
-      `SELECT u.project_id, u.trace_id, any(u.env) AS env, max(u.updated_ms) AS u, any(s.settled_ms) AS s FROM trace_updates u
-       LEFT JOIN (SELECT project_id, trace_id, settled_ms FROM settle_state FINAL
-         PREWHERE (project_id, trace_id) IN (SELECT project_id, trace_id FROM trace_updates WHERE updated_ms > {p1:Float64})) s ON s.project_id = u.project_id AND s.trace_id = u.trace_id
-       WHERE u.updated_ms > {p1:Float64} GROUP BY u.project_id, u.trace_id HAVING u > s`,
-      [now - RECOVER_MS],
-    );
-    for (const r of rows) this.items.set(`${r.project_id} ${r.trace_id}`, { project: r.project_id, traceId: r.trace_id, env: r.env, updatedMs: r.u, settledMs: r.s });
-    return rows.length;
+    const found = await unsettled(ch, now);
+    for (const [k, d] of found) this.items.set(k, d);
+    return found.size;
+  }
+
+  /** A process that does not settle (the web role): the list as ClickHouse has it now, in place of the one it had. */
+  async resync(ch: ChClient, now: number): Promise<void> {
+    this.items = await unsettled(ch, now);
   }
 
   /** A trace whose stats are rebuilt from scratch (see `Rebuild`). Returns its key. */
@@ -96,4 +95,16 @@ export class SettleQueue {
   has(key: string): boolean {
     return this.items.has(key);
   }
+}
+
+/** Traces written in the last hours that never settled, or changed after they did. */
+async function unsettled(ch: ChClient, now: number): Promise<Map<string, Dirty>> {
+  const rows = await ch.query<{ project_id: string; trace_id: string; env: string; u: number; s: number }>(
+    `SELECT u.project_id, u.trace_id, any(u.env) AS env, max(u.updated_ms) AS u, any(s.settled_ms) AS s FROM trace_updates u
+     LEFT JOIN (SELECT project_id, trace_id, settled_ms FROM settle_state FINAL
+       PREWHERE (project_id, trace_id) IN (SELECT project_id, trace_id FROM trace_updates WHERE updated_ms > {p1:Float64})) s ON s.project_id = u.project_id AND s.trace_id = u.trace_id
+     WHERE u.updated_ms > {p1:Float64} GROUP BY u.project_id, u.trace_id HAVING u > s`,
+    [now - RECOVER_MS],
+  );
+  return new Map(rows.map((r) => [`${r.project_id} ${r.trace_id}`, { project: r.project_id, traceId: r.trace_id, env: r.env, updatedMs: r.u, settledMs: r.s }]));
 }

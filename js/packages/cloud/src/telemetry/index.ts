@@ -6,6 +6,7 @@ import { logDaysOf } from "../repo/log-retention.js";
 import { pgTelemetry } from "./pg-store.js";
 import type { OrgOf, RetentionOf, TelemetryStore } from "./store.js";
 import { KEEP_DAYS, type SettingsCache } from "../repo/settings.js";
+import { doesWork } from "../roles.js";
 
 export type { MetricQuery, SettleOptions, TelemetryStore, TraceQuery } from "./store.js";
 
@@ -28,7 +29,7 @@ export const pgLogRetentionOf = (db: Db): RetentionOf => (ids) => logDaysOf(db, 
 export async function openTelemetry(config: CloudConfig, db: Db, settings?: SettingsCache): Promise<TelemetryStore> {
   const settingsOf = settings && ((id: string) => settings.get(id));
   const store = config.clickhouseUrl
-    ? await openClickHouse({ url: config.clickhouseUrl, retentionOf: pgRetentionOf(db), orgOf: pgOrgOf(db), logRetentionOf: pgLogRetentionOf(db), settingsOf, defaultRetentionDays: config.retentionDays, now: config.now, settleWorkers: config.settleWorkers })
+    ? await openClickHouse({ url: config.clickhouseUrl, retentionOf: pgRetentionOf(db), orgOf: pgOrgOf(db), logRetentionOf: pgLogRetentionOf(db), settingsOf, defaultRetentionDays: config.retentionDays, now: config.now, settleWorkers: config.settleWorkers, followSettling: !doesWork(config.role) })
     : pgTelemetry(db);
   return withCachedCounts(store, Date.now);
 }

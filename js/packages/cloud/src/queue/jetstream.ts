@@ -60,7 +60,8 @@ export class JetStreamQueue implements IngestQueue {
     const data = encode(msg);
     if (data.length > (this.nc.info?.max_payload ?? Infinity)) return this.#putSplit(msg);
     try {
-      await this.#js.publish(this.n.subject(partitionOf(msg)), data, m.batchId ? { msgID: m.batchId } : undefined);
+      // NATS drops a repeated id inside its window; scoped by project, like ingest_seen.
+      await this.#js.publish(this.n.subject(partitionOf(msg)), data, m.batchId ? { msgID: `${m.projectId}:${m.batchId}` } : undefined);
     } catch (err) {
       (this.o.log ?? console.error)(`[wizelens-cloud] ingest queue refused a batch: ${err instanceof Error ? err.message : String(err)}`);
       throw busy("The ingest queue is full or unreachable.");

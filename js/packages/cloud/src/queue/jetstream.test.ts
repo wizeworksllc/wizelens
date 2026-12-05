@@ -47,7 +47,8 @@ describe.skipIf(!url)("JetStreamQueue", () => {
   });
 
   it("answers 503 when the stream is full", async () => {
-    const { q } = await open(2000);
+    // Room for one gzip entry of 8000 random hex characters (about 4.3 KB), not two.
+    const { q } = await open(6000);
     // Random filler: gzip shrinks a repeated character to almost nothing.
     await q.put(msg("api", 1, randomBytes(4000).toString("hex")));
     await expect(q.put(msg("api", 2, randomBytes(4000).toString("hex")))).rejects.toMatchObject({ afterS: 5 });

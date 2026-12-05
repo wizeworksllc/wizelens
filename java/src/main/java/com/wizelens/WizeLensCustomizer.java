@@ -33,6 +33,7 @@ public final class WizeLensCustomizer implements AutoConfigurationCustomizerProv
       PackageReport.start(settings, resource);
       return resource;
     });
+    IdempotencyKeys.install(customizer);
     TraceSampler sampler = new TraceSampler(settings.sampleRate());
     customizer.addSpanProcessorCustomizer(
         (processor, config) -> new SamplingSpanProcessor(processor, sampler, settings.keepErrors(), settings.keepSlowMs()));

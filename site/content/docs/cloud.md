@@ -128,6 +128,8 @@ apps**; admins see everyone's under **People & access → Connected apps**. See 
 | `--signup <invite\|open>` | `WIZELENS_CLOUD_SIGNUP` | `invite` |
 | `--retention-days <n>` | `WIZELENS_CLOUD_RETENTION_DAYS` | `30` |
 | `--ingest-per-minute <n>` | `WIZELENS_CLOUD_INGEST_PER_MINUTE` | `1200` ingest calls per key |
+| (environment only) | `WIZELENS_CLOUD_SELF_TOKEN` | off: an ingest key, and the cloud traces its own dashboard calls, logs, and queue metrics into that project |
+| (environment only) | `WIZELENS_CLOUD_SELF_ENDPOINT` | this process: where the cloud sends its own traces |
 | `--role <all\|web\|worker>` | `WIZELENS_CLOUD_ROLE` | `all`: one process. `web` and `worker` split the cloud into pods (needs Postgres and a `nats://` queue) |
 | `--queue <memory\|url>` | `WIZELENS_CLOUD_QUEUE_URL` | `memory`: accepted batches wait in the process; a `nats://` address keeps them in NATS JetStream |
 | `--queue-max-mb <n>` | `WIZELENS_CLOUD_QUEUE_MAX_MB` | `64` MB in memory, `6144` in JetStream; past it, ingest answers 503 + `Retry-After` |

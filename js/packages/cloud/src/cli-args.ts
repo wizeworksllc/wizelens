@@ -138,6 +138,9 @@ export function optionsFromArgs(argv: string[], env: NodeJS.ProcessEnv): CloudOp
     ingestPerMinute: int(a["ingest-per-minute"] ?? env.WIZELENS_CLOUD_INGEST_PER_MINUTE),
     queue: text(a.queue, env.WIZELENS_CLOUD_QUEUE_URL),
     role: roleOf(a.role ?? env.WIZELENS_CLOUD_ROLE),
+    // No flag: a key belongs in the environment, not in the process list.
+    selfToken: text(undefined, env.WIZELENS_CLOUD_SELF_TOKEN),
+    selfEndpoint: text(undefined, env.WIZELENS_CLOUD_SELF_ENDPOINT),
     queueMaxMb: int(a["queue-max-mb"] ?? env.WIZELENS_CLOUD_QUEUE_MAX_MB),
     slowQueryMs: int(a["slow-query-ms"] ?? env.WIZELENS_CLOUD_SLOW_QUERY_MS),
     nPlusOneThreshold: int(a["n-plus-one"] ?? env.WIZELENS_CLOUD_N_PLUS_ONE),

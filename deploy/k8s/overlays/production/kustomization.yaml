@@ -23,6 +23,8 @@ configMapGenerator:
       - WIZELENS_CLOUD_MCP_URL=https://mcp.wizelens.com
       # Caddy writes the real visitor address as the only X-Forwarded-For entry (see the sparx Caddyfile).
       - WIZELENS_CLOUD_TRUST_PROXY=1
+      # The cloud's own traces go to the web pods, like any app's (on only when WIZELENS-CLOUD-SELF-TOKEN is in Key Vault).
+      - WIZELENS_CLOUD_SELF_ENDPOINT=http://cloud
       # The worker pod settles in two threads (it has 2 CPUs); web pods never settle.
       - WIZELENS_CLOUD_SETTLE_WORKERS=2
       # Anyone can sign up from the pricing page; each new person gets their own organization.

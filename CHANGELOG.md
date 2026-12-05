@@ -56,6 +56,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   service) writes them in order. A slow write no longer holds the sender's call open. A full queue answers 503 with
   `Retry-After`, a failed write is tried 5 times with backoff, and usage is counted when the batch is accepted. The
   queue is in memory by default (`--queue`, `--queue-max-mb`); on shutdown it writes what waits first.
+- **Cloud: traces itself** (`WIZELENS_CLOUD_SELF_TOKEN`, `WIZELENS_CLOUD_SELF_ENDPOINT`). Dashboard and API calls,
+  logs, process metrics, and ingest-queue gauges (waiting batches, bytes, oldest age, given up) go to a project like
+  any app's. Intake is never traced, so the cloud never traces taking in its own data.
 - **Cloud: web and worker pods** (`--role web|worker`, `WIZELENS_CLOUD_ROLE`). Web pods answer calls and queue
   ingest, and can run side by side, so a deploy no longer stops ingest. One worker pod writes the queue, settles, and
   runs the jobs. Rate limits are shared through Postgres, new data reaches open dashboards over NATS, and migrations

@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import type { HubLog, HubSender, IngestBatch, Span } from "@wizeworks/lens-core/internal";
+import { gunzipSync } from "node:zlib";
 
 /** The built auto entry. Tests run after `pnpm build`, like CI. */
 export const AUTO_ENTRY = new URL("../../dist/auto.js", import.meta.url).href;
@@ -21,9 +22,12 @@ export interface FakeHub {
 export async function fakeHub(): Promise<FakeHub> {
   const hub: Omit<FakeHub, "url" | "close"> = { spans: [], logs: [], senders: [] };
   const server = createServer((req, res) => {
-    let body = "";
-    req.on("data", (chunk: Buffer) => (body += chunk.toString()));
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => chunks.push(chunk));
     req.on("end", () => {
+      // Add-ons send gzip, like the hub takes it.
+      const raw = Buffer.concat(chunks);
+      const body = (req.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString();
       if (req.url === "/_wizelens/api/ingest" && body) {
         const batch = JSON.parse(body) as IngestBatch;
         hub.senders.push(batch.sender);

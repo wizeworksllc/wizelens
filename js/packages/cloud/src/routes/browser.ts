@@ -5,7 +5,7 @@ import { browserClockOffset, sanitizeClientLog, sanitizeClientSpan, withVisitorA
 import type { Ctx } from "../app.js";
 import { clientIp } from "../auth/bridge.js";
 import { fail } from "../http/http.js";
-import type { RateLimiter } from "../http/limiter.js";
+import type { Limiter } from "../http/limiter.js";
 import { noteExposed, noteRevokedUse } from "../repo/key-exposed.js";
 import { revokedBrowserKey } from "../repo/keys.js";
 import { originAllowed } from "../repo/key-origins.js";
@@ -22,9 +22,9 @@ export const browserKeyOf = (sub: string): string | null => PATH.exec(sub)?.[1] 
 
 export interface BrowserLimits {
   /** Per key: shared with ingest keys, so a key's cap is the same wherever it sends. */
-  key: RateLimiter;
+  key: Limiter;
   /** Per key and visitor address, so one visitor cannot use up a site's whole cap. */
-  visitor: RateLimiter;
+  visitor: Limiter;
 }
 
 const corsHeaders = (origin: string) => ({

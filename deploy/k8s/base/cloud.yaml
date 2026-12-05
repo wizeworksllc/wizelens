@@ -1,13 +1,13 @@
-# WizeLens Cloud at app.wizelens.com.
+# WizeLens Cloud at app.wizelens.com, as two kinds of pod (docs/INGEST-QUEUE-PLAN.md phase 4):
+# `cloud` (web: API, dashboard, ingest into the queue) and `cloud-worker` (writes the queue, settles, runs jobs).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: cloud
 spec:
-  # One instance: migrations and background jobs (alerts, retention, settling) run inside the process.
-  replicas: 1
-  # Recreate, so two versions never migrate or send alerts at the same time.
-  strategy: { type: Recreate }
+  # Two web pods, replaced one at a time, so a deploy never stops ingest. Migrations take a lock and must suit both versions.
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   selector: { matchLabels: { app: cloud } }
   template:
     metadata: { labels: { app: cloud } }
@@ -23,6 +23,7 @@ spec:
             - configMapRef: { name: cloud-config }
           # The ingest queue: NATS JetStream in this namespace (nats.yaml).
           env:
+            - { name: WIZELENS_CLOUD_ROLE, value: web }
             - name: NATS_PASSWORD
               valueFrom: { secretKeyRef: { name: nats-auth, key: NATS_PASSWORD } }
             - name: WIZELENS_CLOUD_QUEUE_URL
@@ -32,11 +33,47 @@ spec:
           readinessProbe: { httpGet: { path: /healthz, port: 5970 }, periodSeconds: 10 }
           livenessProbe: { httpGet: { path: /healthz, port: 5970 }, periodSeconds: 20 }
           resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1536Mi }
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-worker
+spec:
+  # One worker, Recreate: two versions never send alerts or run jobs at the same time. Ingest waits in NATS meanwhile.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: cloud-worker } }
+  template:
+    metadata: { labels: { app: cloud-worker } }
+    spec:
+      enableServiceLinks: false
+      # Lets the batch being written finish before the pod stops.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: cloud
+          image: wizelens/cloud:latest
+          ports: [{ containerPort: 5970 }]
+          envFrom:
+            - secretRef: { name: cloud-env }
+            - configMapRef: { name: cloud-config }
+          env:
+            - { name: WIZELENS_CLOUD_ROLE, value: worker }
+            - name: NATS_PASSWORD
+              valueFrom: { secretKeyRef: { name: nats-auth, key: NATS_PASSWORD } }
+            - name: WIZELENS_CLOUD_QUEUE_URL
+              value: nats://wizelens:$(NATS_PASSWORD)@nats:4222
+          startupProbe: { httpGet: { path: /healthz, port: 5970 }, periodSeconds: 5, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /healthz, port: 5970 }, periodSeconds: 20 }
+          resources:
             requests: { cpu: 50m, memory: 512Mi }
             # Two settle worker threads beside the main thread; a stats rebuild after a FACTS_VERSION bump went past 1Gi.
             limits: { cpu: "2", memory: 3Gi }
           securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, allowPrivilegeEscalation: false }
 ---
+# Web pods only: the worker answers nothing but its health check.
 apiVersion: v1
 kind: Service
 metadata:

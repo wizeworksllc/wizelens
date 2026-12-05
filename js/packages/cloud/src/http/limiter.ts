@@ -1,5 +1,11 @@
+/** Allows at most a number of calls per key and time window. */
+export interface Limiter {
+  /** True when the call is allowed. */
+  take(key: string): boolean;
+}
+
 /** A fixed-window counter per key: at most `limit` calls per `windowMs`. In memory, per process. */
-export class RateLimiter {
+export class RateLimiter implements Limiter {
   readonly #counts = new Map<string, { start: number; n: number }>();
 
   constructor(

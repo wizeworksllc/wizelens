@@ -17,6 +17,8 @@ export function namesOf(prefix: string) {
     deadStream: `${prefix.toUpperCase()}_DEAD`,
     subject: (p: number) => `${prefix}.p.${p}`,
     dead: `${prefix}.dead`,
+    // Plain NATS (not stored): new data per project, for dashboards open on other pods.
+    changes: `${prefix}.changes`,
     durable: (p: number) => `${prefix}-writer-${p}`,
   };
 }

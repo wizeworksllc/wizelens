@@ -33,6 +33,10 @@ export interface IngestQueue {
   /** Run `handle` for every message, in order within a partition. */
   consume(handle: Handler): void;
   stats(now: number): Promise<QueueStats>;
+  /** Tell every pod a project has new data (open dashboards refresh). Split roles only. */
+  announce?(projectId: string): void;
+  /** Hear `announce` from other pods. */
+  onAnnounce?(fn: (projectId: string) => void): void;
   /** Stop taking messages; the memory driver first writes what waits, for up to `drainMs`. */
   close(drainMs?: number): Promise<void>;
 }

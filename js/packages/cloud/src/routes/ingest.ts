@@ -3,7 +3,7 @@ import { Transform } from "node:stream";
 import { redactSignals } from "@wizeworks/lens-core/internal";
 import type { Ctx } from "../app.js";
 import { bearerOf, fail, sendJson } from "../http/http.js";
-import type { RateLimiter } from "../http/limiter.js";
+import type { Limiter } from "../http/limiter.js";
 import { type ApiKey, type IngestScope, keyAllows, keyByToken } from "../repo/projects.js";
 import { batchIdOf, type IngestGate, shedIfBehind } from "../http/shed.js";
 import type { PutResult } from "../queue/index.js";
@@ -12,7 +12,7 @@ import { handleOtlp, type HubWrite, type OtlpSignal, parseIngest, parseJson, rea
 export type IngestKey = ApiKey & { orgId: string };
 
 /** The ingest key of the call. Add-ons send it from WIZELENS_TOKEN, OTLP apps as a bearer header. */
-async function ingestKey(ctx: Ctx, limiter: RateLimiter): Promise<IngestKey> {
+async function ingestKey(ctx: Ctx, limiter: Limiter): Promise<IngestKey> {
   const token = bearerOf(ctx.req);
   if (!token?.startsWith("wl_ik_")) return fail(401, "Send an ingest key: Authorization: Bearer wl_ik_...");
   const key = await keyByToken(ctx.app.db, token, ctx.app.config.now());
@@ -22,7 +22,7 @@ async function ingestKey(ctx: Ctx, limiter: RateLimiter): Promise<IngestKey> {
 }
 
 /** The project of an ingest key, for calls that are not telemetry (source map uploads). */
-export const ingestProject = async (ctx: Ctx, limiter: RateLimiter): Promise<string> => (await ingestKey(ctx, limiter)).projectIds[0]!;
+export const ingestProject = async (ctx: Ctx, limiter: Limiter): Promise<string> => (await ingestKey(ctx, limiter)).projectIds[0]!;
 
 /** 429 when the organization reached its Free GB or its spend cap. Add-ons and OTLP exporters back off and retry. */
 export async function overLimit(ctx: Ctx, orgId: string): Promise<boolean> {
@@ -63,7 +63,7 @@ export const enqueue = (ctx: Ctx, key: IngestKey, batchId: string | null) => asy
 export const answer = (done: PutResult): number => (done === "written" ? 204 : 202);
 
 /** `POST api/ingest`: a WizeLens add-on batch. */
-export async function ingestBatch(ctx: Ctx, limiter: RateLimiter, gate: IngestGate): Promise<void> {
+export async function ingestBatch(ctx: Ctx, limiter: Limiter, gate: IngestGate): Promise<void> {
   const key = await ingestKey(ctx, limiter);
   if (await overLimit(ctx, key.orgId)) return;
   await gate.run(async () => {
@@ -82,7 +82,7 @@ export async function ingestBatch(ctx: Ctx, limiter: RateLimiter, gate: IngestGa
 }
 
 /** `POST /v1/traces`, `/v1/logs`, and `/v1/metrics`: OpenTelemetry apps and collectors. A key may be limited to some of them. */
-export async function ingestOtlp(ctx: Ctx, signal: OtlpSignal, limiter: RateLimiter, gate: IngestGate): Promise<void> {
+export async function ingestOtlp(ctx: Ctx, signal: OtlpSignal, limiter: Limiter, gate: IngestGate): Promise<void> {
   const key = await ingestKey(ctx, limiter);
   if (!keyAllows(key, signal)) fail(403, `This ingest key may not send ${signal}.`);
   if (await overLimit(ctx, key.orgId)) return;

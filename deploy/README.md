@@ -37,7 +37,16 @@ There is no Ingress object. The shared Caddy in `sparx-prod` sends traffic to th
 4. Runs the `db-role` Job, which makes the `wizelens_app` database role. The app migrates its own tables when it starts.
 5. Applies the manifests with the images pinned to the commit, then waits for both rollouts.
 
-The cloud runs one pod with `Recreate`, because migrations and alert jobs run inside the process. A deploy has a few seconds of downtime.
+The cloud runs as two Deployments (`WIZELENS_CLOUD_ROLE`):
+
+- `cloud` (web): 2 pods, `RollingUpdate` one at a time, so a deploy never stops ingest. They answer the API, the
+  dashboard, MCP, and ingest, which they put in the NATS queue. Rate limits are shared through Postgres (`rate_counts`).
+- `cloud-worker`: 1 pod, `Recreate`. It writes the queue to ClickHouse and Postgres, settles traces, and runs every
+  job (alerts, mail, uptime, retention). While it restarts, ingest waits in NATS. It tells web pods about new data
+  over NATS, so open dashboards still refresh.
+
+Every pod migrates Postgres at start under a lock. With a rolling deploy, the old version runs beside the new one for a
+minute: a migration must not break the version before it (add first, remove a release later).
 
 ## First-time setup, in this order
 

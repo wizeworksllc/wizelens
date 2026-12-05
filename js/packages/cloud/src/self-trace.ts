@@ -9,8 +9,8 @@ import { doesWork } from "./roles.js";
 import { traceClickHouse } from "./telemetry/ch/http.js";
 
 const METRICS_MS = 15_000;
-/** Query values bound to these columns are hidden too: hashes, OAuth codes, states, and verifiers. */
-const SELF_REDACT = [...DEFAULT_REDACT_KEYS, "hash", "code", "state", "verifier"];
+/** Values bound to hash and verifier columns are hidden too. Not "code": it would hide status_code (OAuth codes are matched whole already). */
+export const SELF_REDACT = [...DEFAULT_REDACT_KEYS, "hash", "verifier"];
 
 type Handle = (req: IncomingMessage, res: ServerResponse) => void;
 

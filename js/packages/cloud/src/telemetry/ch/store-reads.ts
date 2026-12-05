@@ -1,6 +1,7 @@
 // Scoped reads on ClickHouse: each goes as the reader user for its scope's organization, so row policies hold it there too.
 import { alignNow, CH_DIALECT, infraSteps, metricAlertSteps, metricPageSteps, type MetricRows, runMetricAsync, searchSql, sqlExecutor, type SqlRunner } from "@wizeworks/lens-core/internal";
 import { metricScope, sqlScope, type TelemetryStore, type TenantScope } from "../store.js";
+import { batchedRunner } from "./batch.js";
 import type { ChClient } from "./http.js";
 import { activeHours, counts, slowestEndpoints, traceEnvs } from "./queries.js";
 import type { SettleQueue } from "./queue.js";
@@ -26,7 +27,7 @@ export function chReads(as: (org: string) => ChClient, queue: SettleQueue): Read
     counts: (s) => counts(read(s), s),
     traceEnvs: (s) => traceEnvs(read(s), s),
     activeHours: (s, from, to) => activeHours(read(s), s, from, to),
-    executor: (s, retentionMs, env) => sqlExecutor({ ...src(s, env), retentionMs, loadTrace: (id) => getTrace(read(s), s, id).then((t) => t ?? null) }),
+    executor: (s, retentionMs, env) => sqlExecutor({ ...src(s, env), run: batchedRunner(read(s)), retentionMs, loadTrace: (id) => getTrace(read(s), s, id).then((t) => t ?? null) }),
     settling: async (s, o = {}) => s.projects.reduce((n, p) => n + queue.count(p, o.env, o.before), 0) || null,
     search: (s, q) => searchSql(src(s), q),
     suggest: (s, r) => suggestCh(read(s), s, src(s), r),

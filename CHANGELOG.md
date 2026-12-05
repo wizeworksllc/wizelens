@@ -6,6 +6,12 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Python: exports go gzipped and keyed, and wait when the cloud is busy.** Traces, logs, and metrics are sent
+  with gzip unless `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request carries
+  `Idempotency-Key`: the sha256 of the export before compression, so a resent batch has the same key and the cloud
+  counts its metrics once. A key you set yourself, or your own credential-provider session, wins. OpenTelemetry 1.45
+  already waits for `Retry-After`; on 1.30–1.44 the add-on waits for a 503's `Retry-After` (at most 30 s) and sends
+  the same bytes once more.
 - **Java: batches are sent gzip and with an `Idempotency-Key`.** The add-on sets `otel.exporter.otlp.compression=gzip`
   (your own setting, or a per-signal one, still wins) and puts a new key on each OTLP/HTTP request. The exporter's
   own retries (429, 502, 503, 504, after `Retry-After`) resend that request with the same key, so the cloud counts it
@@ -42,6 +48,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 ### Added
 
 - **.NET: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
+- **Go: OTLP sends are gzipped and carry an `Idempotency-Key`.** Traces, logs and metrics are gzipped unless
+  `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request's key is the sha256 of its
+  body, so a retry sends the same key and the cloud counts a metric rollup once. A key you set is kept. The exporters
+  already wait for `Retry-After` on 429 and 503. If you set OTLP certificate variables, the exporter keeps its own
+  client (and your TLS files) and sends no key.
 - **Node: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
   unchanged, with the same key, so the cloud counts it once; new items wait for the next batch. A batch stays under
   1 MB, follows the hub's `Retry-After` (503 and 429), is split after two timeouts or a 413, and is dropped after a 400.

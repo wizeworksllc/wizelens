@@ -27,6 +27,12 @@ func meterProvider(ctx context.Context, o options, res *resource.Resource) (*sdk
 		if o.settings.Token != "" && unset("OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_METRICS_HEADERS") {
 			mopts = append(mopts, otlpmetrichttp.WithHeaders(map[string]string{"Authorization": "Bearer " + o.settings.Token}))
 		}
+		if gzipByDefault("METRICS") {
+			mopts = append(mopts, otlpmetrichttp.WithCompression(otlpmetrichttp.GzipCompression))
+		}
+		if c := keyedClient("METRICS"); c != nil {
+			mopts = append(mopts, otlpmetrichttp.WithHTTPClient(c))
+		}
 		exp, err := otlpmetrichttp.New(ctx, mopts...)
 		if err != nil {
 			return nil, err

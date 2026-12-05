@@ -47,6 +47,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Go: OTLP sends are gzipped and carry an `Idempotency-Key`.** Traces, logs and metrics are gzipped unless
+  `OTEL_EXPORTER_OTLP_COMPRESSION` (or the per-signal variable) says otherwise. Each request's key is the sha256 of its
+  body, so a retry sends the same key and the cloud counts a metric rollup once. A key you set is kept. The exporters
+  already wait for `Retry-After` on 429 and 503. If you set OTLP certificate variables, the exporter keeps its own
+  client (and your TLS files) and sends no key.
 - **Node: batches are sent whole, gzip, and with an `Idempotency-Key`.** A batch the hub did not take is sent again
   unchanged, with the same key, so the cloud counts it once; new items wait for the next batch. A batch stays under
   1 MB, follows the hub's `Retry-After` (503 and 429), is split after two timeouts or a 413, and is dropped after a 400.

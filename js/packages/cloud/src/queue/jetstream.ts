@@ -96,6 +96,8 @@ export class JetStreamQueue implements IngestQueue {
   /** Write one message; on a failure wait and try again (its partition waits too), then move it to the dead stream. */
   async #deliver(msg: JsMsg, handle: Handler): Promise<void> {
     this.#working++;
+    // A slow write keeps its claim: NATS sends a message again only after ack_wait (60 s) of silence.
+    const beat = setInterval(() => msg.working(), 20_000);
     try {
       const m = JSON.parse(gunzipSync(msg.data).toString()) as IngestMessage;
       for (let tries = 1; ; tries++) {
@@ -113,6 +115,7 @@ export class JetStreamQueue implements IngestQueue {
       (this.o.log ?? console.error)(`[wizelens-cloud] ingest: dropped an unreadable queue entry: ${String(err)}`);
       msg.term();
     } finally {
+      clearInterval(beat);
       this.#working--;
     }
   }

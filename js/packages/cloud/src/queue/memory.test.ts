@@ -56,6 +56,25 @@ describe("MemoryQueue failures", () => {
     expect(lines[0]).toContain("after 5 tries: bad row");
   });
 
+  it("never gives up a batch while the store is away, and writes it once it is back", async () => {
+    const waits: number[] = [];
+    const lines: string[] = [];
+    const q = new MemoryQueue({ maxBytes: 1e6, sleep: async (ms) => void waits.push(ms), log: (l) => void lines.push(l) });
+    let fails = 8;
+    const done: string[] = [];
+    q.consume(async (m) => {
+      if (fails-- > 0) throw new TypeError("fetch failed");
+      done.push(m.batchId!);
+    });
+    await q.put(msg("api", 1));
+    await q.idle();
+    expect(done).toEqual(["b1"]);
+    expect(waits).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000]);
+    expect((await q.stats(0)).dead).toBe(0);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("the store is away");
+  });
+
   it("writes what waits before it closes", async () => {
     const q = new MemoryQueue({ maxBytes: 1e6 });
     const done: string[] = [];

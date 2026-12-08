@@ -1,6 +1,6 @@
 // The in-process queue: bounded, one writer per partition. Nothing survives a restart (self-hosted default).
 import { busy } from "../http/shed.js";
-import { deadText, MAX_TRIES, PARTITIONS, partitionOf, retryDelayMs } from "./retry.js";
+import { deadText, giveUp, MAX_TRIES, PARTITIONS, partitionOf, retryDelayMs, waitText } from "./retry.js";
 import type { Handler, IngestMessage, IngestQueue, PutResult, QueueStats } from "./types.js";
 
 type Item = { m: IngestMessage; size: number };
@@ -89,10 +89,11 @@ export class MemoryQueue implements IngestQueue {
       try {
         return await this.#handle!(m);
       } catch (err) {
-        if (tries >= MAX_TRIES || this.#closed) {
+        if (giveUp(err, tries) || this.#closed) {
           this.#dead++;
           return (this.#o.log ?? console.error)(deadText(m, err));
         }
+        if (tries === MAX_TRIES) (this.#o.log ?? console.error)(waitText(m, err));
         await (this.#o.sleep ?? wait)(retryDelayMs(tries));
       }
     }

@@ -82,6 +82,12 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: the ingest queue waits out a database outage instead of giving batches up.** A batch was given up (moved
+  to the dead stream) after 5 tries in about 15 seconds, so an outage longer than that lost data until someone
+  requeued it by hand, and the dead alert emailed every hour for 7 days. Now a failure where the store did not answer
+  or was not ready (no connection, a timeout, a ClickHouse 5xx, a Postgres connection error) keeps its batch and tries
+  every 30 seconds until the write works. Only a batch the store refused (for example a ClickHouse 4xx) is given up.
+
 - **Cloud: an agent's MCP calls check its token once per 30 seconds, not on every call.** Each check made Better Auth
   look up the MCP resource five times, which WizeLens flagged as N+1 and duplicate queries on `POST /mcp`. Only good
   answers are kept, never past the token's own expiry, and by the token's hash. An app's project list, already checked

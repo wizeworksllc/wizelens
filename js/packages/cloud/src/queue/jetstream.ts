@@ -6,7 +6,7 @@ import { connect, type NatsConnection } from "@nats-io/transport-node";
 import { fail } from "../http/http.js";
 import { busy } from "../http/shed.js";
 import { ensureStreams, type Names, namesOf } from "./jetstream-setup.js";
-import { deadText, MAX_TRIES, PARTITIONS, partitionOf, retryDelayMs } from "./retry.js";
+import { deadText, giveUp, MAX_TRIES, PARTITIONS, partitionOf, retryDelayMs, waitText } from "./retry.js";
 import { splitMessage } from "./split.js";
 import type { Handler, IngestMessage, IngestQueue, PutResult, QueueStats } from "./types.js";
 
@@ -94,7 +94,7 @@ export class JetStreamQueue implements IngestQueue {
     }
   }
 
-  /** Write one message; on a failure wait and try again (its partition waits too), then move it to the dead stream. */
+  /** Write one message; on a failure wait and try again (its partition waits too). A batch the store refused goes to the dead stream; an outage waits. */
   async #deliver(msg: JsMsg, handle: Handler): Promise<void> {
     this.#working++;
     // A slow write keeps its claim: NATS sends a message again only after ack_wait (60 s) of silence.
@@ -108,7 +108,8 @@ export class JetStreamQueue implements IngestQueue {
           return msg.ack();
         } catch (err) {
           if (this.#closed) return msg.nak();
-          if (tries >= MAX_TRIES) return (await this.#bury(m, err), msg.term());
+          if (giveUp(err, tries)) return (await this.#bury(m, err), msg.term());
+          if (tries === MAX_TRIES) (this.o.log ?? console.error)(waitText(m, err));
           await (this.o.sleep ?? wait)(retryDelayMs(tries));
         }
       }

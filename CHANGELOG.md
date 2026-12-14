@@ -82,6 +82,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: the ingest queue puts back in line batches its server lost track of.** After a crash, the queue server
+  (NATS) could lose its newest batches and hand their numbers out again; the writers were already past those numbers,
+  so new batches sat unwritten and the queue looked stuck (395 batches for an hour on 2026-12-14). The writer now
+  checks every minute and re-sends any batch left behind, and NATS writes each batch to disk before it answers
+  (`sync_interval: always`), so a crash no longer loses them.
 - **Cloud: the ingest queue waits out a database outage instead of giving batches up.** A batch was given up (moved
   to the dead stream) after 5 tries in about 15 seconds, so an outage longer than that lost data until someone
   requeued it by hand, and the dead alert emailed every hour for 7 days. Now a failure where the store did not answer

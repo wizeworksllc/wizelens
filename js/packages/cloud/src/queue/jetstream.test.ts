@@ -68,3 +68,15 @@ describe.skipIf(!url)("JetStreamQueue", () => {
     expect((await q.stats(Date.now())).dead).toBe(1);
   });
 });
+
+describe.skipIf(!url)("JetStreamQueue unstick", () => {
+  it("moves nothing on a healthy queue, waiting or written", async () => {
+    const { q } = await open();
+    await q.put(msg("api", 1));
+    const later = Date.now() + 3_600_000;
+    expect(await q.unstick(later)).toBe(0);
+    q.consume(async () => {});
+    await q.idle();
+    expect(await q.unstick(later)).toBe(0);
+  });
+});

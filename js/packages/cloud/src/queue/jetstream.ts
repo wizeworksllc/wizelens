@@ -8,6 +8,7 @@ import { busy } from "../http/shed.js";
 import { ensureStreams, type Names, namesOf } from "./jetstream-setup.js";
 import { deadText, giveUp, MAX_TRIES, PARTITIONS, partitionOf, retryDelayMs, waitText } from "./retry.js";
 import { splitMessage } from "./split.js";
+import { allSubjects, natsUnstickIo, unstick } from "./unstick.js";
 import type { Handler, IngestMessage, IngestQueue, PutResult, QueueStats } from "./types.js";
 
 export interface JetStreamOptions {
@@ -18,6 +19,8 @@ export interface JetStreamOptions {
   log?: (line: string) => void;
 }
 
+/** How often the writer looks for batches the queue server lost track of. */
+const UNSTICK_MS = 60_000;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms).unref());
 const encode = (m: unknown): Uint8Array => gzipSync(JSON.stringify(m));
 
@@ -78,6 +81,19 @@ export class JetStreamQueue implements IngestQueue {
 
   consume(handle: Handler): void {
     for (let p = 0; p < PARTITIONS; p++) void this.#run(p, handle);
+    const timer = setInterval(() => void this.unstick(Date.now()), UNSTICK_MS);
+    timer.unref();
+    this.#stops.push(() => clearInterval(timer));
+  }
+
+  /** Puts back in line batches a crashed queue server left behind its writers. */
+  async unstick(now: number): Promise<number> {
+    const moved = await unstick(natsUnstickIo(this.jsm, this.#js, this.n), allSubjects(this.n), now).catch((err) => {
+      (this.o.log ?? console.error)(`[wizelens-cloud] ingest: could not check for stuck batches: ${err instanceof Error ? err.message : String(err)}`);
+      return 0;
+    });
+    if (moved > 0) (this.o.log ?? console.error)(`[wizelens-cloud] ingest: put ${moved} stuck batches back in line (the queue server lost its place after a restart).`);
+    return moved;
   }
 
   /** One partition's writer: takes the next message, writes it, acks; reconnects after an error. */

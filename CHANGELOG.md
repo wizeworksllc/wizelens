@@ -6,6 +6,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Website analytics are optional.** On wizelens.com, Google Analytics loads only after you agree. Use
+  **Analytics settings** in the footer to change your choice or clear the site's analytics cookies.
 - **Cloud: the dashboard sends a Content-Security-Policy, report-only for now.** Pages below `/_wizelens/` carry
   `Content-Security-Policy-Report-Only` (only the site's own scripts, styles, fonts, and calls; no plugins). Browsers
   block nothing yet: they post what the policy would block to `/_wizelens/api/csp-report`, which logs each kind once an

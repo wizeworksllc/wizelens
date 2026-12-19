@@ -24,6 +24,24 @@
 }
 .wl-footer-legal { display: flex; flex-wrap: wrap; gap: 20px; }
 .wl-footer-legal a { font-size: 14px; }
+.wl-analytics-link { padding: 0; border: 0; background: none; cursor: pointer; }
+.wl-analytics-link:hover { color: var(--wl-night-fg); }
+.wl-analytics {
+  position: fixed; z-index: 100; bottom: max(16px, env(safe-area-inset-bottom)); right: 16px;
+  width: min(412px, calc(100% - 32px)); max-height: 80dvh; overflow: auto;
+  padding: 20px; border: 1px solid var(--wl-line-strong); border-radius: 16px;
+  background: var(--wl-surface); color: var(--wl-fg); box-shadow: 0 8px 36px #0002;
+  font-size: 15px;
+}
+.wl-analytics h2 { font-size: 18px; letter-spacing: -0.02em; }
+.wl-analytics p { margin: 6px 0 16px; color: var(--wl-fg-2); }
+.wl-analytics a { color: var(--wl-accent-text); text-decoration: underline; }
+.wl-analytics div { display: flex; gap: 10px; flex-wrap: wrap; }
+.wl-analytics button {
+  flex: 1 1 132px; padding: 10px 6px; border: 1px solid var(--wl-line-strong);
+  border-radius: 9px; background: var(--wl-paper); cursor: pointer; font-weight: 600;
+}
+.wl-analytics button:hover { border-color: var(--wl-accent); }
 
 /* The 404 page. */
 .wl-404 { padding: clamp(140px, 18vw, 200px) 0 clamp(96px, 12vw, 140px); }

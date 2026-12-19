@@ -1,5 +1,6 @@
 import { Logo } from "@/components/brand/Logo";
 import { LINKS } from "@/lib/links";
+import { AnalyticsChoice } from "./AnalyticsChoice";
 
 const COLUMNS = [
   {
@@ -72,6 +73,7 @@ export function Footer() {
         <span>© 2026 WizeWorks LLC. Made by <b>WizeWorks</b> in Visalia, California.</span>
         <nav className="wl-footer-legal" aria-label="Legal">
           <a href="/privacy/">Privacy</a>
+          <AnalyticsChoice />
           <a href="/terms/">Terms</a>
           <a href="/security/">Security</a>
           <a href="/license/">License</a>

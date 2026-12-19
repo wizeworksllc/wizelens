@@ -1,18 +1,18 @@
 ---
 title: Privacy
-description: What this site collects (nothing), what the WizeLens software sends, what WizeLens Cloud at app.wizelens.com keeps, and the choices you have.
-updated: December 3, 2026
+description: Your choices about optional website analytics, what the WizeLens software sends, and what WizeLens Cloud keeps.
+updated: December 19, 2026
 ---
 
 This policy covers the website at wizelens.com, the WizeLens software, and WizeLens Cloud at app.wizelens.com. It is written
-by WizeWorks LLC, Visalia, California ("we"). The short version: this site does not track you, the software does not send us
+by WizeWorks LLC, Visalia, California ("we"). Website analytics are optional, the software does not send us
 your data, and the hosted cloud keeps only what it needs to run your account and show you your telemetry.
 
 ## This website
 
-- **No cookies.** This site sets no cookies.
-- **No analytics or tracking.** We do not use analytics, ad pixels, or tracking scripts.
-- **No third-party requests.** Fonts and images are served from this site. Your browser does not contact other companies when you read it.
+- **Your choice.** We keep analytics off unless you choose “Allow analytics.” We store your preference in this browser’s local storage. You can use the whole site if you decline.
+- **Optional Google Analytics.** If you agree, we load Google Tag Manager and Google Analytics on wizelens.com. Google receives information such as the pages you visit, the referring site, campaign information, interactions with links, and browser and device details. Analytics cookies help distinguish visits. We use the reports to understand which content and campaigns bring visitors to the site. [How Google uses this information](https://policies.google.com/technologies/partner-sites).
+- **Changing your mind.** Choose **Analytics settings** in the footer to turn off future collection in this browser. This reloads the page and clears the site's Google Analytics cookies. It does not erase previously collected reports. The website setting does not enable analytics in WizeLens Cloud or the software you install.
 - **Server logs.** Our servers may keep standard request logs, such as IP address, browser type, and the page asked for, for
   a short time to keep the site running and safe. We do not use these logs to identify you.
 

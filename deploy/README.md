@@ -78,7 +78,7 @@ Spans, logs, metrics, and their stats can live in ClickHouse (`k8s/base/clickhou
 | --- | --- |
 | Password, backup storage account (14-day expiry) | `sparx.works/terraform/envs/azure/wizelens-clickhouse.tf` |
 | StatefulSet (one node, 64 Gi premium disk), config, NetworkPolicy | `k8s/base/clickhouse.yaml` |
-| Nightly `BACKUP DATABASE` to Azure Blob, 03:17 UTC | `k8s/base/clickhouse-backup.yaml` |
+| Nightly `BACKUP DATABASE` to Azure Blob, 03:17 UTC, held to 25 MB/s so ClickHouse keeps answering | `k8s/base/clickhouse-backup.yaml` |
 | The switch | the vault secret `WIZELENS-CLICKHOUSE-ENABLED` (`true` = scale mode) |
 
 ### Switching on, in this order

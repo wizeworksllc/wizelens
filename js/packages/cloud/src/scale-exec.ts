@@ -15,6 +15,13 @@ export async function projectRetentionMs(q: Queryable, projectId: string, fallba
   return (row?.d ?? fallbackDays) * DAY_MS;
 }
 
+/** The longest any of these projects keeps data, in ms, in one query; `fallbackDays` for a project without an organization. */
+export async function longestRetentionMs(q: Queryable, projectIds: readonly string[], fallbackDays: number): Promise<number> {
+  const rows = await q.query<{ id: string; d: number }>(`SELECT p.id, ${KEEP_DAYS} AS d FROM projects p JOIN orgs o ON o.id = p.org_id WHERE p.id = ANY($1)`, [[...projectIds]]);
+  const days = new Map(rows.map((r) => [r.id, r.d]));
+  return Math.max(...projectIds.map((id) => days.get(id) ?? fallbackDays)) * DAY_MS;
+}
+
 /** A project's own read scope, with its organization from Postgres. Throws for a project that is gone. */
 export async function projectScopeOf(q: Queryable, projectId: string): Promise<TenantScope> {
   const [row] = await q.query<{ org_id: string }>("SELECT org_id FROM projects WHERE id = $1", [projectId]);

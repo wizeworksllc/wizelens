@@ -3,7 +3,7 @@ import { type ApdexTargets, type IssueState, issueStatesOf, type IssueStates, la
 import { packageRisks } from "@wizeworks/lens-hub/internal";
 import { pgPackages } from "../repo/packages.js";
 import type { CloudApp } from "../app.js";
-import { listIssues } from "../repo/issues.js";
+import { listIssuesOf } from "../repo/issues.js";
 import { apdexTargets } from "../repo/slos.js";
 import { projectTags } from "../repo/tags.js";
 import { projectLabels, type ProjectRef } from "./scope.js";
@@ -15,8 +15,8 @@ const labelsOf = (projects: readonly ProjectRef[]) => (projects.length > 1 ? pro
 export async function scopeIssues(app: CloudApp, projects: readonly ProjectRef[]): Promise<IssueStates> {
   const labels = labelsOf(projects);
   const label = (s: IssueState, id: string): IssueState => (labels && s.kind === "error" ? { ...s, key: labelKey("err.g", s.key, labels[id]!) } : s);
-  const lists = await Promise.all(projects.map(async (p) => (await listIssues(app.db, p.id)).map((s) => label(s, p.id))));
-  return issueStatesOf(lists.flat());
+  const rows = await listIssuesOf(app.db, projects.map((p) => p.id));
+  return issueStatesOf(rows.map((r) => label(r.state, r.projectId)));
 }
 
 /** Apdex targets of every project, by service as shown. */

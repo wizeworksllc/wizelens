@@ -28,6 +28,13 @@ export async function listIssues(q: Queryable, projectId: string): Promise<Issue
   return rows.map(stateOf);
 }
 
+/** Every issue state of many projects, read in one query. Each keeps its project's id. */
+export async function listIssuesOf(q: Queryable, projectIds: readonly string[]): Promise<{ projectId: string; state: IssueState }[]> {
+  if (projectIds.length === 0) return [];
+  const rows = await q.query<Row & { project_id: string }>("SELECT project_id, kind, key, status, until_ms, resolved_ms, assignee, updated_ms FROM issues WHERE project_id = ANY($1)", [[...projectIds]]);
+  return rows.map((r) => ({ projectId: r.project_id, state: stateOf(r) }));
+}
+
 /** One issue's state, or undefined. */
 export async function issueOf(q: Queryable, projectId: string, kind: IssueKind, key: string): Promise<IssueState | undefined> {
   const [row] = await q.query<Row>("SELECT kind, key, status, until_ms, resolved_ms, assignee, updated_ms FROM issues WHERE project_id = $1 AND kind = $2 AND key = $3", [projectId, kind, key]);

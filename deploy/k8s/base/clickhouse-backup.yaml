@@ -29,9 +29,10 @@ spec:
               args:
                 - |
                   set -eu
+                  # 25 MB/s: at full speed the backup takes the whole disk (100 MB/s) and ClickHouse stops answering for minutes.
                   name="wizelens/$(date -u +%Y-%m-%d)"
                   printf "BACKUP DATABASE wizelens TO AzureBlobStorage('%s', 'clickhouse-backups', '%s')" "$AZURE_CONNECTION" "$name" |
-                    curl -sS --fail-with-body --max-time 7200 -u "wizelens:$CLICKHOUSE_PASSWORD" --data-binary @- http://clickhouse:8123/
+                    curl -sS --fail-with-body --max-time 7200 -u "wizelens:$CLICKHOUSE_PASSWORD" --data-binary @- "http://clickhouse:8123/?max_backup_bandwidth=25000000"
                   echo "backup written: $name"
               resources:
                 requests: { cpu: 10m, memory: 16Mi }

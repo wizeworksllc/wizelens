@@ -93,6 +93,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: busy pages load again.** Pages with many groups (Database above all, whose groups are whole SQL texts)
+  failed with "Something went wrong on the server": the example read sent every group name to ClickHouse as one value,
+  past its size limit. ClickHouse now finds those groups itself.
 - **Cloud: a connected agent stays connected while its maker's site is down.** Claude, VS Code, and ChatGPT name
   themselves by a web address, and the cloud read it again on a token check at most an hour old (for VS Code, on nearly
   every one). When that site did not answer, the agent got a 401 and had to sign in again. The last good answer now

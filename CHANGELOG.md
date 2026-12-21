@@ -84,6 +84,12 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: a connected agent stays connected while its maker's site is down.** Claude, VS Code, and ChatGPT name
+  themselves by a web address, and the cloud read it again on a token check at most an hour old (for VS Code, on nearly
+  every one). When that site did not answer, the agent got a 401 and had to sign in again. The last good answer now
+  counts for a day, and a check that could not be done is a 503.
+- **Cloud: connecting an agent always shows the consent page.** For 10 minutes after you allowed an app, the same app
+  could get a new code without asking.
 - **Cloud: the nightly ClickHouse backup no longer stops the cloud for minutes.** It read the disk at full speed, so
   ClickHouse did not answer and the ingest queue backed up every night at 03:20 UTC. It now reads at 25 MB/s.
 - **Cloud: web pods no longer deadlock on shared rate counts.** Each pod wrote its counts in its own order; now every pod

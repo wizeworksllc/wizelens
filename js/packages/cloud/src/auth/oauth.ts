@@ -1,4 +1,4 @@
-import { oauthProvider } from "@better-auth/oauth-provider";
+import { getOAuthProviderState, oauthProvider } from "@better-auth/oauth-provider";
 import type { BetterAuthPlugin } from "better-auth";
 import { pendingGrantId } from "../repo/grants.js";
 import type { AuthDeps } from "./deps.js";
@@ -11,6 +11,7 @@ export const OFFLINE_SCOPE = "offline_access";
 export const OAUTH_SCOPES = [MCP_SCOPE, OFFLINE_SCOPE];
 /** The access token claim that names the grant (repo/grants.ts) behind it. */
 export const GRANT_CLAIM = "wl_grant";
+export const ACCESS_PREFIX = "wl_at_";
 /** The dashboard pages Better Auth sends people to. The signed query rides in the hash, so it never reaches a server log. */
 export const OAUTH_LOGIN_PAGE = "/_wizelens/#/oauth";
 export const OAUTH_CONSENT_PAGE = "/_wizelens/#/oauth-consent";
@@ -22,6 +23,15 @@ const DAY = 24 * HOUR;
 export function mcpResources(publicUrl: string, mcpUrl: string | undefined): string[] {
   const own = `${publicUrl}/_wizelens/mcp`;
   return mcpUrl ? [own, mcpUrl, `${mcpUrl}/`, `${mcpUrl}/mcp`] : [own];
+}
+
+/** The words of a space-separated parameter, such as `scope` or `prompt`. */
+export const words = (v: unknown): string[] => (typeof v === "string" ? v.split(" ").filter(Boolean) : []);
+
+/** The choice behind a consent. `prompt=none` asks for no page, so it gets no choice and ends as `consent_required`. */
+async function choiceOf(deps: AuthDeps, sessionId: string): Promise<string | undefined> {
+  const prompt = new URLSearchParams((await getOAuthProviderState())?.query).get("prompt");
+  return words(prompt).includes("none") ? undefined : pendingGrantId(deps.db, sessionId, Date.now());
 }
 
 /** OAuth 2.1 for MCP clients: open dynamic registration, PKCE, opaque tokens, one read scope, and consent tied to a grant. */
@@ -43,9 +53,9 @@ export function oauthPlugin(deps: AuthDeps): BetterAuthPlugin {
     accessTokenExpiresIn: HOUR,
     refreshTokenExpiresIn: 30 * DAY,
     clientPrivileges: () => false,
-    postLogin: { page: OAUTH_CONSENT_PAGE, shouldRedirect: () => false, consentReferenceId: ({ session }) => pendingGrantId(deps.db, session.id, Date.now()) },
+    postLogin: { page: OAUTH_CONSENT_PAGE, shouldRedirect: () => false, consentReferenceId: ({ session }) => choiceOf(deps, session.id) },
     customAccessTokenClaims: ({ referenceId }) => (referenceId ? { [GRANT_CLAIM]: referenceId } : {}),
-    prefix: { opaqueAccessToken: "wl_at_", refreshToken: "wl_rt_" },
+    prefix: { opaqueAccessToken: ACCESS_PREFIX, refreshToken: "wl_rt_" },
     // Claude and other hosted agents share a few addresses, so the token and register limits are per many people.
     rateLimit: { token: { window: 60, max: 600 }, register: { window: 60, max: 60 }, authorize: { window: 60, max: 60 } },
   }) as unknown as BetterAuthPlugin;

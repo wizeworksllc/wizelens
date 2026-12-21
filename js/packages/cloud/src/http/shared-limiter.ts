@@ -33,6 +33,8 @@ export class SharedRateLimiter implements Limiter {
     for (const [k, c] of this.#counts) if (c.window < window) this.#counts.delete(k);
     const sent = [...this.#counts].map(([k, c]) => ({ k, c, n: c.unsynced }));
     if (sent.length === 0) return;
+    // Every pod locks the rows in the same order, so two syncs wait for each other instead of deadlocking.
+    sent.sort((x, y) => (x.k < y.k ? -1 : 1));
     const rows = await this.db.query<{ bucket: string; n: number }>(
       `INSERT INTO rate_counts (bucket, window_ms, n) SELECT b, $2, n FROM unnest($1::text[], $3::int[]) AS t(b, n)
        ON CONFLICT (bucket, window_ms) DO UPDATE SET n = rate_counts.n + EXCLUDED.n RETURNING bucket, n`,

@@ -29,6 +29,17 @@ describe("SharedRateLimiter", () => {
     expect(a!.take("k1")).toBe(true);
   });
 
+  it("locks the rows in the same order on every pod, whatever order the keys came in", async () => {
+    const seen: unknown[] = [];
+    const fake = { query: async (_sql: string, params: unknown[] = []) => (seen.push(params[0]), []) } as unknown as Db;
+    for (const keys of [["b", "c", "a"], ["c", "a", "b"]]) {
+      const l = new SharedRateLimiter(fake, "ingest", 5, 60_000, () => 0);
+      keys.forEach((k) => l.take(k));
+      await l.sync();
+    }
+    expect(seen).toEqual([["ingest:a", "ingest:b", "ingest:c"], ["ingest:a", "ingest:b", "ingest:c"]]);
+  });
+
   it("prunes windows older than an hour", async () => {
     db = await openDb("memory");
     await migrate(db);

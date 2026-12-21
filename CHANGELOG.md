@@ -84,6 +84,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: the nightly ClickHouse backup no longer stops the cloud for minutes.** It read the disk at full speed, so
+  ClickHouse did not answer and the ingest queue backed up every night at 03:20 UTC. It now reads at 25 MB/s.
+- **Cloud: web pods no longer deadlock on shared rate counts.** Each pod wrote its counts in its own order; now every pod
+  uses the same order.
+- **Cloud: "All projects" pages read issue states and retention in one query each**, not one per project.
 - **Cloud: the ingest queue puts back in line batches its server lost track of.** After a crash, the queue server
   (NATS) could lose its newest batches and hand their numbers out again; the writers were already past those numbers,
   so new batches sat unwritten and the queue looked stuck (395 batches for an hour on 2026-12-14). The writer now

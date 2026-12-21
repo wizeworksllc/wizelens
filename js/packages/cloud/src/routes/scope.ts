@@ -5,7 +5,7 @@ import { type ProjectAccess, requireProject } from "../auth/principal.js";
 import { fail } from "../http/http.js";
 import type { Project } from "../repo/projects.js";
 import { factsWith } from "../repo/settings.js";
-import { projectRetentionMs } from "../scale-exec.js";
+import { longestRetentionMs } from "../scale-exec.js";
 import { projectScope, type TenantScope, tenantScope } from "../telemetry/store.js";
 
 /** The `project` value that asks for every project of `org`. */
@@ -49,10 +49,8 @@ export async function readScopeOf(ctx: Ctx): Promise<ReadScope> {
 }
 
 /** How long the read keeps data: the longest of its projects (older rows of the others are gone by then). */
-export async function scopeRetentionMs(app: CloudApp, projects: readonly ProjectRef[]): Promise<number> {
-  const each = await Promise.all(projects.map((p) => projectRetentionMs(app.db, p.id, app.config.retentionDays)));
-  return Math.max(...each);
-}
+export const scopeRetentionMs = (app: CloudApp, projects: readonly ProjectRef[]): Promise<number> =>
+  longestRetentionMs(app.db, projects.map((p) => p.id), app.config.retentionDays);
 
 /** The read's thresholds: its projects' when they all agree, else the cloud's. */
 export async function scopeFacts(app: CloudApp, projects: readonly ProjectRef[]): Promise<{ slowQueryMs: number; nPlusOneThreshold: number }> {

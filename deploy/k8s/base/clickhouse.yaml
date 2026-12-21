@@ -64,7 +64,8 @@ spec:
           startupProbe: { httpGet: { path: /ping, port: 8123 }, periodSeconds: 5, failureThreshold: 120 }
           # At 4Gi (3.2 GiB server cap) concurrent FINAL reads plus async inserts hit MEMORY_LIMIT_EXCEEDED (2026-10-24).
           resources:
-            requests: { cpu: 200m, memory: 3Gi }
+            # 1 CPU: it uses about 0.8 all day (measured 2026-12-21); 200m let other pods take its share.
+            requests: { cpu: "1", memory: 3Gi }
             limits: { memory: 6Gi }
       volumes:
         - name: config

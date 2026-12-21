@@ -60,6 +60,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: ClickHouse has 1 CPU reserved, not 0.2.** It uses about 0.8 CPU all day, so other pods on its node can no
+  longer take its share. Reads stop waiting for CPU when the node is busy.
 - **Cloud: pages load fast as data grows.** Metric reads join only the series they found (one alert read 1.6M rows;
   now 51 ms). Whole traces load without `FINAL` (6.2M rows read; now 163k in 69 ms). Group examples are found in two
   steps. The metric writer keeps each series' last value in memory, so ClickHouse is not asked for it on every batch.

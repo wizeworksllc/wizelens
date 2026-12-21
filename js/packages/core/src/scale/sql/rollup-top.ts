@@ -21,13 +21,12 @@ function winnersSql(q: SqlText, src: SqlSource, need: GroupNeed, segs: readonly 
   return `SELECT ${k}, tier, bucket_ms, r, l FROM (${ranked}) t WHERE rn = 1`;
 }
 
-/** The examples of the winning buckets of one tier table, by shown key and bucket. */
-async function examplesOf(src: SqlSource, need: GroupNeed, table: string, wins: readonly Row[]): Promise<Map<string, unknown>> {
+/** The examples of the winning buckets of one tier table. ClickHouse finds the winners again itself: a list of keys (whole SQL texts) can pass its size limit for one value. */
+async function examplesOf(src: SqlSource, need: GroupNeed, table: string, segs: readonly Segment[], keys: string[] | null): Promise<Map<string, unknown>> {
   const q = new SqlText(src.d);
   const k = keyCols(src, need.kind);
-  const shown = [...new Set(wins.map((w) => shownKey(src, need.kind, w)))];
-  const buckets = [...new Set(wins.map((w) => num(w.bucket_ms)))];
-  const where = [...kindWhere(q, src, need.kind, need.filter), keyIn(q, src, need.kind, shown), `bucket_ms IN ${q.p(buckets)}`];
+  const wins = `SELECT ${k}, bucket_ms FROM (${winnersSql(q, src, need, segs, keys)}) w WHERE tier = '${table}'`;
+  const where = [...kindWhere(q, src, need.kind, need.filter), `(${k}, bucket_ms) IN (${wins})`];
   const sql = `SELECT ${k}, bucket_ms, argMaxMerge(top) AS top FROM ${table}_t WHERE ${where.join(" AND ")} GROUP BY ${k}, bucket_ms`;
   const out = new Map<string, unknown>();
   for (const r of await src.run.all(sql, q.params)) out.set(`${shownKey(src, need.kind, r)} ${num(r.bucket_ms)}`, r.top);
@@ -38,9 +37,8 @@ async function examplesOf(src: SqlSource, need: GroupNeed, table: string, wins: 
 export async function chTopRows(src: SqlSource, need: GroupNeed, segs: readonly Segment[], keys: string[] | null): Promise<Row[]> {
   const q = new SqlText(src.d);
   const wins = await src.run.all(winnersSql(q, src, need, segs, keys), q.params);
-  const byTable = new Map<string, Row[]>();
-  for (const w of wins) byTable.set(String(w.tier), [...(byTable.get(String(w.tier)) ?? []), w]);
+  const tables = [...new Set(wins.map((w) => String(w.tier)))];
   const examples = new Map<string, unknown>();
-  for (const [table, list] of byTable) for (const [id, top] of await examplesOf(src, need, table, list)) examples.set(`${table} ${id}`, top);
+  for (const table of tables) for (const [id, top] of await examplesOf(src, need, table, segs, keys)) examples.set(`${table} ${id}`, top);
   return wins.map((w) => ({ ...w, top: examples.get(`${String(w.tier)} ${shownKey(src, need.kind, w)} ${num(w.bucket_ms)}`) ?? null, top_rank: w.r, last_ms: w.l }));
 }

@@ -98,8 +98,8 @@ export interface TelemetryStore {
   activeHours(scope: TenantScope, from: number, to: number): Promise<number>;
   /** The newest trace start per project; projects without traces are left out. */
   lastTraceMs(): Promise<Map<string, number>>;
-  /** Page needs from the scope's stats. */
-  executor(scope: TenantScope, retentionMs: number, env?: string): Executor;
+  /** Page needs from the scope's stats. `tag` names the page in the database's query log. */
+  executor(scope: TenantScope, retentionMs: number, env?: string, tag?: string): Executor;
   /** Traces still waiting for their stats, or null when none. */
   settling(scope: TenantScope, o?: SettlingScope): Promise<number | null>;
   search(scope: TenantScope, q: SearchQuery): Promise<SearchPage>;

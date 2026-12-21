@@ -107,7 +107,7 @@ function chTelemetry(ch: ChClient, { settler, pool, rebuild }: ReturnType<typeof
   let settled: Promise<unknown> = Promise.resolve();
   return {
     kind: "clickhouse",
-    ...chReads((org) => readerClient(upkeep.reader, org), queue),
+    ...chReads((org, tag) => readerClient(upkeep.reader, org, tag), queue),
     async write(projectId, w, now, o = {}) {
       if (o.signal?.aborted) return;
       const retentionMs = await retention.msOf(projectId);

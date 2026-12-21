@@ -16,9 +16,9 @@ type Reads = Pick<
 >;
 
 /** Every scoped read; `as(org)` is the reader client for one organization. */
-export function chReads(as: (org: string) => ChClient, queue: SettleQueue): Reads {
-  const read = (s: TenantScope) => as(s.org);
-  const src = (s: TenantScope, env?: string) => ({ d: CH_DIALECT, run: chRunner(read(s)), scope: sqlScope(s, env) });
+export function chReads(as: (org: string, tag?: string) => ChClient, queue: SettleQueue): Reads {
+  const read = (s: TenantScope, tag?: string) => as(s.org, tag);
+  const src = (s: TenantScope, env?: string, tag?: string) => ({ d: CH_DIALECT, run: chRunner(read(s, tag)), scope: sqlScope(s, env) });
   const runMetric = (s: TenantScope) => (q: { sql: string; args: unknown[] }) => read(s).query(q.sql, q.args) as Promise<MetricRows>;
   return {
     traces: async (t) => loadTraces(read(t.scope), t.scope, await findTraceIds(read(t.scope), t, Date.now())),
@@ -27,7 +27,7 @@ export function chReads(as: (org: string) => ChClient, queue: SettleQueue): Read
     counts: (s) => counts(read(s), s),
     traceEnvs: (s) => traceEnvs(read(s), s),
     activeHours: (s, from, to) => activeHours(read(s), s, from, to),
-    executor: (s, retentionMs, env) => sqlExecutor({ ...src(s, env), run: batchedRunner(read(s)), retentionMs, loadTrace: (id) => getTrace(read(s), s, id).then((t) => t ?? null) }),
+    executor: (s, retentionMs, env, tag) => sqlExecutor({ ...src(s, env, tag), run: batchedRunner(read(s, tag)), retentionMs, loadTrace: (id) => getTrace(read(s, tag), s, id).then((t) => t ?? null) }),
     settling: async (s, o = {}) => s.projects.reduce((n, p) => n + queue.count(p, o.env, o.before), 0) || null,
     search: (s, q) => searchSql(src(s), q),
     suggest: (s, r) => suggestCh(read(s), s, src(s), r),

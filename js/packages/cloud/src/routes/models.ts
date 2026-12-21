@@ -12,16 +12,17 @@ const CACHE_MS = 15_000;
 const CACHE_MAX = 500;
 const DAY_MS = 86_400_000;
 const RESERVED = new Set(["project", "org", "range", "env"]);
-const cache = new Map<string, { atMs: number; value: unknown; projects: readonly string[] }>();
+const cache = new Map<string, { atMs: number; value: Promise<unknown>; projects: readonly string[] }>();
 
-function cached(key: string, now: number): unknown {
+/** The kept answer, or one run of `make` that every request for the same page shares while it runs. A failed run is not kept. */
+function shared<T>(key: string, now: number, projects: readonly string[], make: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
-  return hit && now - hit.atMs < CACHE_MS ? hit.value : undefined;
-}
-
-function remember(key: string, value: unknown, now: number, projects: readonly string[]): void {
+  if (hit && now - hit.atMs < CACHE_MS) return hit.value as Promise<T>;
+  const value = make();
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
   cache.set(key, { atMs: now, value, projects });
+  value.catch(() => cache.get(key)?.value === value && cache.delete(key));
+  return value;
 }
 
 /** Drop the cached pages of every read with this project when it gets new data, so the dashboard's reload sees it. */
@@ -61,15 +62,13 @@ export async function scopePage<P extends PageName>(app: CloudApp, r: PageScope,
   const { slowQueryMs } = await scopeFacts(app, r.projects);
   const ids = [...r.scope.projects].sort();
   const key = JSON.stringify([ids, page, range, env, params, now, slowQueryMs]);
-  const hit = cached(key, app.config.now());
-  if (hit) return hit as ModelOf<P>;
-  const t = app.telemetry;
-  const pc = pageContext(range, now, params, { slowQueryMs, scope: ids.join(",") }, await t.settling(r.scope, { env, before: app.config.now() - SETTLE_BEHIND_MS }));
-  // Only a custom window (`from`, `to`) can start before what is kept; a named range snaps into a bucket that is still kept.
-  if (pc.custom && now - pc.window.from > keepMs + 15 * 60_000) fail(400, "This time window starts before these projects keep data.");
-  const value = await runPage(page, { ...pc, ...(await pageExtras(app, r, page, params, pc.window, env)) }, t.executor(r.scope, keepMs, env));
-  remember(key, value, app.config.now(), ids);
-  return value;
+  return shared(key, app.config.now(), ids, async () => {
+    const t = app.telemetry;
+    const pc = pageContext(range, now, params, { slowQueryMs, scope: ids.join(",") }, await t.settling(r.scope, { env, before: app.config.now() - SETTLE_BEHIND_MS }));
+    // Only a custom window (`from`, `to`) can start before what is kept; a named range snaps into a bucket that is still kept.
+    if (pc.custom && now - pc.window.from > keepMs + 15 * 60_000) fail(400, "This time window starts before these projects keep data.");
+    return runPage(page, { ...pc, ...(await pageExtras(app, r, page, params, pc.window, env)) }, t.executor(r.scope, keepMs, env, page));
+  });
 }
 
 /** `GET api/models/metrics?project=&range=&env=&metric=&service=&group=&stat=&q=`: the metrics page, from the newest points. */
@@ -80,11 +79,7 @@ async function metrics(ctx: Ctx, r: ReadScope): Promise<void> {
   const params = metricParamsOf(ctx.url.searchParams);
   const ids = [...r.scope.projects].sort();
   const key = JSON.stringify([ids, "metrics", range, env, params, now]);
-  const hit = cached(key, ctx.app.config.now());
-  if (hit) return sendJson(ctx.res, 200, hit);
-  const value = await projectMetrics(ctx.app.telemetry, r.scope, range, params, { now, env });
-  remember(key, value, ctx.app.config.now(), ids);
-  sendJson(ctx.res, 200, value);
+  sendJson(ctx.res, 200, await shared(key, ctx.app.config.now(), ids, () => projectMetrics(ctx.app.telemetry, r.scope, range, params, { now, env })));
 }
 
 /** `GET api/models/hosts` and `api/models/kubernetes`: host and Kubernetes metrics with the services on them. */
@@ -95,13 +90,12 @@ async function infra(ctx: Ctx, r: ReadScope, page: "hosts" | "kubernetes"): Prom
   const params = Object.fromEntries(INFRA_PARAMS.flatMap((k) => (ctx.url.searchParams.get(k) ? [[k, ctx.url.searchParams.get(k)!.slice(0, 300)]] : [])));
   const ids = [...r.scope.projects].sort();
   const key = JSON.stringify([ids, page, range, env, params, now]);
-  const hit = cached(key, ctx.app.config.now());
-  if (hit) return sendJson(ctx.res, 200, hit);
-  const data = await ctx.app.telemetry.infraData({ scope: r.scope, env }, range, params, now);
-  const registry = [...(await servicesOf(ctx.app.db, r.projects.map((p) => p.id), ctx.app.config.now())).values()].flat().filter((s) => !env || (s.environment ?? "") === env);
-  const value = page === "hosts" ? hostsModelOf(data, registry) : kubeModelOf(data, registry);
-  remember(key, value, ctx.app.config.now(), ids);
-  sendJson(ctx.res, 200, value);
+  const value = shared(key, ctx.app.config.now(), ids, async () => {
+    const data = await ctx.app.telemetry.infraData({ scope: r.scope, env }, range, params, now);
+    const registry = [...(await servicesOf(ctx.app.db, r.projects.map((p) => p.id), ctx.app.config.now())).values()].flat().filter((s) => !env || (s.environment ?? "") === env);
+    return page === "hosts" ? hostsModelOf(data, registry) : kubeModelOf(data, registry);
+  });
+  sendJson(ctx.res, 200, await value);
 }
 
 /** `GET api/models/<page>?project=&range=&env=&...`: one page's numbers, from the stats tables of one project or all of an organization's. */

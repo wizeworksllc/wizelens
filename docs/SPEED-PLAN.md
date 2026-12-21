@@ -31,7 +31,24 @@ One commit per phase, one PR at the end.
 4. **The metric writer keeps series state in memory.** The last value of each series stays in memory for 10 minutes (200,000 series at most); ClickHouse is read only on a miss, without FINAL. Histograms are still read from ClickHouse, so a clear on another pod cannot bring old counts back. Later: one insert per table for many batches.
 5. **One answer per page at a time.** The model route shares a request in flight, so ten people on one page start one set of queries. Reader queries carry the page name in `log_comment` (`wizelens:<page>`).
 6. **Loading that does not jump.** Pages show skeletons shaped like their content (after 0.15 s, so a fast answer never flashes). A page opened again shows its last numbers at once. Old numbers stay on screen with a thin bar under the top bar while new ones load. The dashboard keeps its own `wl-` styles; it does not use Silica UI.
-7. **Measure in production** and write the numbers here.
+7. **Measure in production** and write the numbers here. Done: see "Results in production".
+
+## Results in production (2026-12-21, PR #186)
+
+Measured in `system.query_log` in the first minutes after the deploy at 21:03 UTC.
+
+| What | Before | After |
+| --- | --- | --- |
+| ClickHouse CPU, all users | 36.7 s per minute | 17.9 s per minute |
+| Writer CPU (same 5 minutes, one day apart) | 159.7 s | 75.3 s |
+| Reader CPU (same 5 minutes) | 22 s for 40 queries | 4.2 s for 278 queries |
+| Reader p95 | 840 ms | 104 ms |
+| Metric alert query | 1,091 ms, 1,986 ms CPU, 1.8M rows | 119 ms, 66 ms CPU, 74k rows |
+| `metric_series FINAL` state reads | 351k a day | 0 |
+| Overview page queries (`wizelens:overview`) | seconds | p50 12 ms, p95 327 ms |
+
+Every reader query now is under 1 s. Watch slow pages with:
+`SELECT log_comment, quantile(0.95)(query_duration_ms) FROM system.query_log WHERE user = 'wizelens_reader' AND event_time > now() - INTERVAL 1 HOUR GROUP BY log_comment`.
 
 ## Decisions for Brandon
 

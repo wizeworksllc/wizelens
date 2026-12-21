@@ -1,11 +1,13 @@
 // Rollup reads: groups (totals per key over the planned tier segments) and series (per page bucket), shaped like the memory executor's.
 import type { TimeWindow } from "../../stats/common.js";
 import { type Agg, emptyAgg, trimAgg } from "../agg.js";
-import { KEY_SEP, KIND_SPEC, type KindSpec, type RollupKind } from "../kinds.js";
-import { type AggOrder, type GroupNeed, type GroupRows, type KeyFilter, lowerAscii, type SeriesNeed, type SeriesRows } from "../needs.js";
+import { KIND_SPEC, type KindSpec } from "../kinds.js";
+import { type AggOrder, type GroupNeed, type GroupRows, type SeriesNeed, type SeriesRows } from "../needs.js";
 import { planSeries, planTotals, type Segment, spreadBucket, type Tier } from "../window.js";
-import { collate, floorOf, lit, msLit, num, type SqlSource, SqlText, scopeWhere } from "./dialect.js";
-import { keyCols, keyIn, shownKey, shownTop, unlabeledFilter } from "./rollup-keys.js";
+import { collate, floorOf, lit, msLit, num, type SqlSource, SqlText } from "./dialect.js";
+import { keyCols, keyIn, shownKey, shownTop } from "./rollup-keys.js";
+import { chTopRows } from "./rollup-top.js";
+import { kindWhere } from "./rollup-where.js";
 import { idsOfText } from "./write-sql.js";
 
 const COUNTERS = ["c0", "c1", "c2", "c3", "c4", "c5"];
@@ -17,22 +19,6 @@ type Row = Record<string, unknown>;
 // ClickHouse sums raw rollup rows (merged FINAL views cost 3-4 times as much); a row may hold part of a bucket, so "n > 0.5" moves to the key, and a bucket netted to zero adds nothing but may stretch first and last seen.
 const sumTable = (src: SqlSource, name: string): string => (src.d.name === "ch" ? `${name}_t` : name);
 const liveRow = (src: SqlSource): string[] => (src.d.name === "ch" ? [] : ["n > 0.5"]);
-
-/** Conditions on a rollup or hist table for the scope, the kind, and the key filter. */
-function kindWhere(q: SqlText, src: SqlSource, kind: RollupKind, filter: KeyFilter | undefined): string[] {
-  const out = [...scopeWhere(q, src.scope), `kind = ${q.p(kind)}`];
-  const { f, where } = unlabeledFilter(q, src, kind, filter);
-  out.push(...where);
-  if (f?.prefix !== undefined) out.push(q.startsWith("key", f.prefix));
-  if (f?.keys) out.push(keyIn(q, src, kind, f.keys));
-  for (const t of f?.contains ?? []) out.push(q.contains("lower(key)", lowerAscii(t)));
-  if (f?.exclude?.length) out.push(`NOT ${keyIn(q, src, kind, f.exclude)}`);
-  if (f?.parts) {
-    const pieces = f.parts.flatMap((p, i) => (i ? [KEY_SEP, p] : [p]));
-    out.push(q.matches("key", pieces), `length(key) - length(replace(key, ${q.p(KEY_SEP)}, '')) = ${lit(f.parts.length - 1)}`);
-  }
-  return out;
-}
 
 interface Branches {
   segs: readonly Segment[];
@@ -102,6 +88,7 @@ async function addHists(src: SqlSource, need: GroupNeed, segs: readonly Segment[
 
 /** Ranked rows per key over the segments: the best top, or the newest buckets' ids. */
 async function rankedRows(src: SqlSource, need: GroupNeed, segs: readonly Segment[], keys: string[] | null, what: "top" | "ids"): Promise<Row[]> {
+  if (what === "top" && src.d.name === "ch") return chTopRows(src, need, segs, keys);
   const q = new SqlText(src.d);
   const k = keyCols(src, need.kind);
   const cols = what === "top" ? `${k}, top, top_rank, last_ms` : `${k}, ids, last_ms`;

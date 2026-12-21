@@ -35,12 +35,28 @@ export async function findTraceIds(ch: ChClient, t: TraceQuery, now: number): Pr
   return [];
 }
 
+/** Each table's row key within a trace: a resent span or log line is one row, its newest version. */
+const ROW_KEY = { spans_raw: "span_id", logs_raw: "key" } as const;
+
+type RawRow = { trace_id: string; k: string; ver: number; json: string };
+
+/** The newest version of each row, by trace: what FINAL gives, without FINAL. */
+function newestByTrace(rows: readonly RawRow[], out: Map<string, string[]>): void {
+  const best = new Map<string, RawRow>();
+  for (const r of rows) {
+    const id = `${r.trace_id} ${r.k}`;
+    const old = best.get(id);
+    if (!old || Number(r.ver) > Number(old.ver)) best.set(id, r);
+  }
+  for (const r of best.values()) out.set(r.trace_id, [...(out.get(r.trace_id) ?? []), r.json]);
+}
+
 async function jsonOf(ch: ChClient, table: "spans_raw" | "logs_raw", s: TenantScope, ids: readonly string[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (let i = 0; i < ids.length; i += CHUNK) {
-    // FINAL turns off the automatic PREWHERE; without it every granule's json is read (~20x the memory).
-    const sql = `SELECT trace_id, json FROM ${table} FINAL PREWHERE has({p3:Array(String)}, trace_id) WHERE org_id = {p1:String} AND has({p2:Array(String)}, project_id)`;
-    for (const r of await ch.query<{ trace_id: string; json: string }>(sql, [s.org, s.projects, ids.slice(i, i + CHUNK)])) out.set(r.trace_id, [...(out.get(r.trace_id) ?? []), r.json]);
+    // No FINAL: it turns off the trace id index and PREWHERE, and read every row of the table (6.2 million for 500 traces, 2026-12-21).
+    const sql = `SELECT trace_id, ${ROW_KEY[table]} AS k, ver, json FROM ${table} PREWHERE trace_id IN {p3:Array(String)} WHERE org_id = {p1:String} AND project_id IN {p2:Array(String)}`;
+    newestByTrace(await ch.query<RawRow>(sql, [s.org, s.projects, ids.slice(i, i + CHUNK)]), out);
   }
   return out;
 }

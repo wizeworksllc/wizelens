@@ -2,7 +2,7 @@ import { request } from "node:http";
 import { afterEach, expect, it } from "vitest";
 import type { Cloud } from "./server.js";
 import { Client, PASSWORD, setupOwner, startCloud } from "./test/cloud.js";
-import { hashQuery, REDIRECT } from "./test/oauth.js";
+import { consentAs, hashQuery, REDIRECT } from "./test/oauth.js";
 
 let cloud: Cloud;
 afterEach(async () => {
@@ -60,6 +60,22 @@ it("sends a signed-out person to sign in, and signing in goes on to the consent 
   expect(signIn.status).toBe(200);
   expect(signIn.body.url).toMatch(/^\/_wizelens\/#\/oauth-consent\?/);
   expect(new URLSearchParams(hashQuery(signIn.body.url!)).get("scope")).toBe("wizelens:read offline_access");
+});
+
+it("shows the consent page every time, and an app that asks for no page gets no code", async () => {
+  let url: string;
+  ({ cloud, url } = await startCloud());
+  const { owner, orgId, projectId } = await setupOwner(cloud, url);
+  const clientId = await register(url);
+  const link = (more: Record<string, string> = {}) =>
+    new URL(`${url}/_wizelens/api/auth/oauth2/authorize?${new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: REDIRECT, scope: "wizelens:read", code_challenge: "x".repeat(43), code_challenge_method: "S256", state: "s1", ...more })}`);
+  // It throws when the consent page does not come.
+  const allow = consentAs(url, owner, { organizationId: orgId, projectIds: [projectId] });
+  await allow(link());
+  const silent = await fetch(link({ prompt: "none" }), { headers: { Cookie: owner.cookie, Accept: "text/html" }, redirect: "manual" });
+  const back = new URL(silent.headers.get("location") ?? ((await silent.json()) as { url: string }).url);
+  expect([back.searchParams.get("error"), back.searchParams.get("code")]).toEqual(["consent_required", null]);
+  await allow(link());
 });
 
 it("refuses an app that registers for machine tokens without an account", async () => {

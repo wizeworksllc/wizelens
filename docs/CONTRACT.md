@@ -1136,6 +1136,9 @@ retention, and the audit log.
   removing the app stops it at once. Audit: `app.connect`, `app.disconnect`, and `mcp.call` with `app`. Expired tokens,
   grants never consented to (a day), ended grants (90 days), and apps nobody connected (a day) are pruned. Client CRUD,
   introspection, userinfo, and consent routes of the plugin are off; limits: token 600 and register 60 per minute per address.
+  Every authorization shows the consent page; one with `prompt=none` ends as `consent_required`. A client that names itself by
+  an HTTPS address (Client ID Metadata Document) has that document read once an hour, and while its site is down the last good
+  one counts for 24 hours. A token the cloud could not check gets a 503, never a 401, because a client drops its tokens on a 401.
 - **MCP origin** (`--mcp-url https://mcp.example.com`, `WIZELENS_CLOUD_MCP_URL`): another origin a proxy sends to MCP
   (`/` and `/mcp` to `/_wizelens/mcp`, `/.well-known/*` as is). Requests on that host get its metadata (`resource` is the
   origin, or `<origin>/mcp`) and its `resource_metadata` pointer; sign-in stays on the public URL. The hosted cloud uses

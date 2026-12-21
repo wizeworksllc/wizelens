@@ -6,6 +6,7 @@ import { inOrg, orgProjectIds } from "../repo/trace-join.js";
 import { GRANT_CLAIM, MCP_SCOPE, mcpResources } from "./oauth.js";
 import type { AppPrincipal } from "./principal.js";
 import { can } from "./roles.js";
+import { fail } from "../http/http.js";
 import { verifiedClaims } from "./verify-cache.js";
 
 interface Claims {
@@ -27,7 +28,11 @@ function fitsMcp(ctx: Ctx, c: Claims): boolean {
 /** A connected app's access token: what its grant lets it read now. Undefined when the token, grant, or membership is gone. */
 export async function appPrincipalOf(ctx: Ctx, token: string): Promise<{ orgId: string; principal: AppPrincipal } | undefined> {
   const verify = () => ctx.app.auth.api.wizelensOAuthVerify({ body: { token } });
-  const claims = (await verifiedClaims(token, ctx.app.config.now(), verify)) as Claims | null;
+  // An agent that hears 401 drops its tokens, so "could not check" is a 503.
+  const claims = (await verifiedClaims(token, ctx.app.config.now(), verify).catch((err: unknown) => {
+    console.error("[wizelens-cloud] could not check an app's token:", err);
+    return fail(503, "Could not check the sign-in. Try again.");
+  })) as Claims | null;
   if (!claims || !fitsMcp(ctx, claims) || typeof claims[GRANT_CLAIM] !== "string") return undefined;
   const { db } = ctx.app;
   const grant = await grantById(db, claims[GRANT_CLAIM], ctx.app.config.now());

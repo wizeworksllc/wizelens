@@ -15,6 +15,7 @@ import { TimeChart } from "../../ui/TimeChart";
 import { SloForm } from "./SloForm";
 import { chartOutages, SloOutages, useSloOutages } from "./SloOutages";
 import { budgetTone, fmtBudget, fmtBurn, fmtSli, sloGoal, useSlosApi } from "./sloTypes";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 /** Google's fast-burn page: 14.4× over an hour spends 2% of a 30-day budget. */
 const FAST_BURN = "14.4";
@@ -75,5 +76,5 @@ export function SloPage({ id }: { id: string }) {
   const url = api.url(`/${encodeURIComponent(id)}`);
   const { data, error, reload } = useApi<SloReport>(api.ready ? url : null);
   if (error) return <Panel><Empty title="This SLO was not found">{error} Go back to <a href="#/slos">all SLOs</a>.</Empty></Panel>;
-  return <div className="wl-dpage">{data ? <Body r={data} url={url} canWrite={api.canWrite} reload={reload} /> : <Panel><Empty>Loading…</Empty></Panel>}</div>;
+  return <div className="wl-dpage">{data ? <Body r={data} url={url} canWrite={api.canWrite} reload={reload} /> : <PageSkeleton layout="detail" what="this SLO" />}</div>;
 }

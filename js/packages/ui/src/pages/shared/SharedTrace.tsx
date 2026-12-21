@@ -6,6 +6,7 @@ import { Logo } from "../../shell/Logo";
 import { Empty, Panel } from "../../ui/Panel";
 import { TraceBody } from "../trace/TraceDetailPage";
 import { SharedPage } from "./SharedPage";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 /** A link into the app would ask the reader to sign in: on a shared page it does nothing. */
 const stayHere = (e: MouseEvent) => {
@@ -34,7 +35,7 @@ export function SharedTrace({ token }: { token: string }) {
         <span className="wl-muted wl-small">{state ? `${what} · link works until ${fmtDate(state.expiresMs)}` : what}</span>
       </header>
       <main className="wl-page" onClickCapture={stayHere}>
-        {!state ? <Panel><Empty title={error ? "This link does not work" : "Loading…"}>{error}</Empty></Panel> : "trace" in state ? <TraceBody trace={state.trace} shared /> : <SharedPage page={state.page} params={state.params} model={state.model} />}
+        {!state ? (error ? <Panel><Empty title="This link does not work">{error}</Empty></Panel> : <PageSkeleton layout="detail" what="this link" />) : "trace" in state ? <TraceBody trace={state.trace} shared /> : <SharedPage page={state.page} params={state.params} model={state.model} />}
       </main>
     </div>
   );

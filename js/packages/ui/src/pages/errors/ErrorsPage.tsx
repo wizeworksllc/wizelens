@@ -37,7 +37,7 @@ export function AllErrors() {
   return (
     <div className="wl-errors-page">
       <PageHeader title="Errors" subtitle="Investigate exceptions, failures, and request-level problems across your stack." />
-      <ModelState model={model} loading={loading} error={error} what="errors" />
+      <ModelState model={model} loading={loading} error={error} what="errors" layout="chart-list" />
       {model && <ErrorsBody stats={model} loading={loading} />}
     </div>
   );

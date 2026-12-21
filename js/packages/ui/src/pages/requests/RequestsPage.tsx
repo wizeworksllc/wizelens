@@ -42,7 +42,7 @@ export function RequestsPage() {
       <PageHeader title="Requests" subtitle="Inspect and analyze recent request activity across your stack.">
         <LiveToggle paused={paused} onChange={setPaused} />
       </PageHeader>
-      <ModelState model={model} loading={loading} error={error} what="requests" />
+      <ModelState model={model} loading={loading} error={error} what="requests" layout="chart-list" />
       {model && model.total === 0 && !model.filtered && <PagesOnly views={model.meta.pageViews} what="requests" />}
       <RequestFilters filter={filter} methods={model?.options.methods ?? []} services={model?.options.services ?? []} />
       {model && <RequestsCards headlines={model.headlines} compareLabel={model.meta.compareLabel} empty={model.total === 0} />}

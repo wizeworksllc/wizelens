@@ -54,18 +54,31 @@ function ownerWhere(a: Args, s: MetricSqlScope): string[] {
   return out;
 }
 
-function scopeWhere(a: Args, s: MetricSqlScope): string[] {
+/** Rows of the scope. `since` is the earliest bucket read: a series last seen before it has no row there. */
+function scopeWhere(a: Args, s: MetricSqlScope, since: number): string[] {
   const out = ownerWhere(a, s);
   if (s.env !== undefined) out.push(`env = ${a.p(s.env)}`);
   if (s.names) out.push(a.in("name", s.names));
   if (s.keys) out.push(a.in("series_key", s.keys));
   if (s.service !== undefined) {
-    const where = [`service = ${a.p(s.service)}`, ...ownerWhere(a, s)];
+    const where = [`service = ${a.p(s.service)}`, ...ownerWhere(a, s), `(last_ms >= ${a.p(since)} OR last_ms < 0)`];
     out.push(`series_key IN (SELECT series_key FROM metric_series WHERE ${where.join(" AND ")})`);
   }
   return out;
 }
 
+/** The series a join may meet: the scope's, seen since `since` (-1 is a Postgres placeholder with no point yet). Dead series, such as finished job pods, stay out. */
+function seriesWhere(a: Args, s: MetricSqlScope, since: number): string[] {
+  const out = ownerWhere(a, s);
+  if (s.env !== undefined) out.push(`env = ${a.p(s.env)}`);
+  if (s.names) out.push(a.in("name", s.names));
+  if (s.keys) out.push(a.in("series_key", s.keys));
+  if (s.service !== undefined) out.push(`service = ${a.p(s.service)}`);
+  out.push(`(last_ms >= ${a.p(since)} OR last_ms < 0)`);
+  return out;
+}
+
+const SERIES_META = "name, service, kind, unit, description, monotonic, temporality, attributes";
 const KEYS = (d: MetricDialect) => `${metricProjectColumn(d)} AS project, env, series_key`;
 const SUMMED = ["cnt", "vsum", "rate_delta", "rate_ms"];
 const AGG = "SUM(cnt) AS cnt, SUM(vsum) AS vsum, MIN(vmin) AS vmin, MAX(vmax) AS vmax, MIN(first_ms) AS first_ms, MAX(last_ms) AS last_ms, SUM(rate_delta) AS rate_delta, SUM(rate_ms) AS rate_ms";
@@ -75,7 +88,7 @@ function segmentBranch(a: Args, s: Segment, scope: MetricSqlScope, ends: boolean
   // A literal, not a placeholder: SQLite needs one value per "?", and the weight is used once per summed column.
   const w = s.weight === 1 ? "" : ` * ${Number(s.weight).toString()}`;
   const cols = ends ? "first_ms, first_v, last_ms, last_v" : `${SUMMED.map((c) => `${c}${w} AS ${c}`).join(", ")}, vmin, vmax, first_ms, last_ms`;
-  const where = [...scopeWhere(a, scope), `bucket_ms >= ${a.p(s.from)}`, `bucket_ms < ${a.p(s.to)}`];
+  const where = [...scopeWhere(a, scope, s.from), `bucket_ms >= ${a.p(s.from)}`, `bucket_ms < ${a.p(s.to)}`];
   return `SELECT ${KEYS(a.d)}, ${cols} FROM ${metricTable(s.tier)} WHERE ${where.join(" AND ")}`;
 }
 
@@ -88,8 +101,12 @@ export function metricTotalsSql(d: MetricDialect, scope: MetricSqlScope, segment
   const inner = `SELECT project, env, series_key, ${AGG} FROM (${union(a, segments, scope, false)}) u GROUP BY project, env, series_key HAVING SUM(cnt) > 0`;
   const meta = "s.name, s.service, s.kind, s.unit, s.description, s.monotonic, s.temporality, s.attributes";
   const cols = "t.cnt, t.vsum, t.vmin, t.vmax, t.first_ms, t.last_ms, t.rate_delta, t.rate_ms";
-  const join = `s.${metricProjectColumn(d)} = t.project AND s.env = t.env AND s.series_key = t.series_key`;
-  const sql = `SELECT t.project, t.env, t.series_key, ${meta}, ${cols} FROM (${inner}) t JOIN metric_series s ON ${join} ORDER BY t.project, t.env, t.series_key`;
+  const pc = metricProjectColumn(d);
+  // A hash join reads its whole right side: only the scope's live series, never the table.
+  const since = Math.min(...segments.map((s) => s.from));
+  const right = `SELECT ${pc}, env, series_key, ${SERIES_META} FROM metric_series WHERE ${seriesWhere(a, scope, since).join(" AND ")}`;
+  const join = `s.${pc} = t.project AND s.env = t.env AND s.series_key = t.series_key`;
+  const sql = `SELECT t.project, t.env, t.series_key, ${meta}, ${cols} FROM (${inner}) t JOIN (${right}) s ON ${join} ORDER BY t.project, t.env, t.series_key`;
   return { sql, args: a.list };
 }
 
@@ -108,7 +125,7 @@ export function metricBucketsSql(d: MetricDialect, scope: MetricSqlScope, w: Tim
   const a = new Args(d);
   const table = metricTable(plan.tier);
   if (plan.mode === "split") {
-    const where = [...scopeWhere(a, scope), `bucket_ms > ${a.p(w.from - plan.tier.ms)}`, `bucket_ms < ${a.p(w.to)}`];
+    const where = [...scopeWhere(a, scope, w.from - plan.tier.ms), `bucket_ms > ${a.p(w.from - plan.tier.ms)}`, `bucket_ms < ${a.p(w.to)}`];
     const cols = "cnt, vsum, vmin, vmax, first_ms, last_ms, rate_delta, rate_ms";
     return { sql: `SELECT ${KEYS(d)}, bucket_ms, ${cols} FROM ${table} WHERE ${where.join(" AND ")}`, args: a.list };
   }
@@ -116,14 +133,14 @@ export function metricBucketsSql(d: MetricDialect, scope: MetricSqlScope, w: Tim
   const div = `(bucket_ms + ${a.p(half)} - ${a.p(w.from)}) / ${a.p((w.to - w.from) / n)}`;
   const b = d === "sqlite" ? `CAST(${div} AS INTEGER)` : `FLOOR(${div})`;
   const head = `SELECT ${KEYS(d)}, ${b} AS b, ${AGG} FROM ${table}`;
-  const where = [...scopeWhere(a, scope), `bucket_ms + ${a.p(half)} >= ${a.p(w.from)}`, `bucket_ms + ${a.p(half)} < ${a.p(w.to)}`];
+  const where = [...scopeWhere(a, scope, w.from - plan.tier.ms), `bucket_ms + ${a.p(half)} >= ${a.p(w.from)}`, `bucket_ms + ${a.p(half)} < ${a.p(w.to)}`];
   return { sql: `${head} WHERE ${where.join(" AND ")} GROUP BY 1, 2, 3, 4`, args: a.list };
 }
 
 /** Tier buckets with histogram counts that touch the window; TS places and merges them. */
 export function metricHistRowsSql(d: MetricDialect, scope: MetricSqlScope, w: TimeWindow, tier: Tier): MetricSql {
   const a = new Args(d);
-  const where = [...scopeWhere(a, scope), "h_count > 0", `bucket_ms > ${a.p(w.from - tier.ms)}`, `bucket_ms < ${a.p(w.to)}`];
+  const where = [...scopeWhere(a, scope, w.from - tier.ms), "h_count > 0", `bucket_ms > ${a.p(w.from - tier.ms)}`, `bucket_ms < ${a.p(w.to)}`];
   const cols = "bucket_ms, h_count, h_sum, h_min, h_max, h_bounds, h_counts";
   return { sql: `SELECT ${KEYS(d)}, ${cols} FROM ${metricTable(tier)} WHERE ${where.join(" AND ")}`, args: a.list };
 }
@@ -131,6 +148,6 @@ export function metricHistRowsSql(d: MetricDialect, scope: MetricSqlScope, w: Ti
 /** Bucket sums of gauge values in the window, for alert percentiles. */
 export function metricGaugeValuesSql(d: MetricDialect, scope: MetricSqlScope, w: TimeWindow, tier: Tier): MetricSql {
   const a = new Args(d);
-  const where = [...scopeWhere(a, scope), "vmin IS NOT NULL", `bucket_ms >= ${a.p(w.from)}`, `bucket_ms < ${a.p(w.to)}`];
+  const where = [...scopeWhere(a, scope, w.from), "vmin IS NOT NULL", `bucket_ms >= ${a.p(w.from)}`, `bucket_ms < ${a.p(w.to)}`];
   return { sql: `SELECT ${KEYS(d)}, vsum, cnt FROM ${metricTable(tier)} WHERE ${where.join(" AND ")}`, args: a.list };
 }

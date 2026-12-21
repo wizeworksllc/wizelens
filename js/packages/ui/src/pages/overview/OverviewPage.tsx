@@ -30,7 +30,7 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" subtitle="Requests, errors, and speed." />
-      <ModelState model={model} loading={loading} error={error} what="traces" />
+      <ModelState model={model} loading={loading} error={error} what="traces" layout="overview" />
       {model && (
         <>
           {model.empty && (model.meta.pageViews > 0 ? <PagesOnly views={model.meta.pageViews} what="overview" /> : <NothingYet />)}

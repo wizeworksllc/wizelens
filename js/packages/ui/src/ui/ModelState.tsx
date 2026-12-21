@@ -1,13 +1,14 @@
 import type { ModelMeta } from "@wizeworks/lens-core/internal";
 import { fmtCount } from "../format";
+import { PageSkeleton, type SkeletonLayout } from "./Skeleton";
 
-/** Banners above a page: loading, a failed load, numbers based on part of the data, or stats running behind. */
-export function ModelState({ model, loading, error, what }: { model: { meta: ModelMeta } | null; loading: boolean; error: string | null; what: string }) {
+/** Above a page: its shape while it loads, a failed load, numbers based on part of the data, or stats running behind. */
+export function ModelState({ model, loading, error, what, layout }: { model: { meta: ModelMeta } | null; loading: boolean; error: string | null; what: string; layout?: SkeletonLayout }) {
   const sampled = model?.meta.sampled;
   const settling = model?.meta.settling ?? 0;
   return (
     <>
-      {loading && !model && <div className="wl-banner wl-banner-info">Loading {what}…</div>}
+      {loading && !model && !error && <PageSkeleton layout={layout} what={what} />}
       {error && <div className="wl-banner wl-banner-error">Could not load this page: {error}</div>}
       {sampled && (
         <div className="wl-banner wl-banner-info">

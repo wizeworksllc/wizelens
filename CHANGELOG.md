@@ -60,6 +60,13 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: pages load fast as data grows.** Metric reads join only the series they found (one alert read 1.6M rows;
+  now 51 ms). Whole traces load without `FINAL` (6.2M rows read; now 163k in 69 ms). Group examples are found in two
+  steps. The metric writer keeps each series' last value in memory, so ClickHouse is not asked for it on every batch.
+  Many people on one page share one set of queries, and each query names its page in `log_comment`
+  (`wizelens:<page>`).
+- **Dashboard: loading is calm.** Pages show grey shapes like their content in place of "Loading…". A page you open
+  again shows its last numbers at once, and a thin bar under the top bar shows while new ones load.
 - **Dashboard: new data reloads the page at most every 10 s, and never in a hidden tab.** A busy project announces new
   data every 2 s, and each reload ran every query of the page again (22 ClickHouse queries for the overview). An open
   tab now reloads at once, then at most once per 10 s; a hidden tab reloads once when it is shown again.

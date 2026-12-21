@@ -123,7 +123,7 @@ export const collate = (d: Dialect, col: string): string => (d.name === "pg" ? `
 
 /** ClickHouse parameter types, from the JavaScript value. */
 export function chType(v: unknown): string {
-  if (Array.isArray(v)) return "Array(String)";
+  if (Array.isArray(v)) return v.length && v.every((x) => typeof x === "number") ? "Array(Float64)" : "Array(String)";
   if (typeof v === "number") return "Float64";
   if (typeof v === "boolean") return "Bool";
   return v === null || v === undefined ? "Nullable(String)" : "String";

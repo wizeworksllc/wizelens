@@ -43,5 +43,5 @@ export async function ensureReader(ch: ChClient, r: Reader): Promise<void> {
   }
 }
 
-/** A client that reads as the reader for one organization. A read without the setting fails rather than widen. */
-export const readerClient = (r: Reader, org: string): ChClient => chClient({ url: r.url, settings: { SQL_wl_org: org } });
+/** A client that reads as the reader for one organization. A read without the setting fails rather than widen. `tag` goes into the query log. */
+export const readerClient = (r: Reader, org: string, tag?: string): ChClient => chClient({ url: r.url, settings: { SQL_wl_org: org, ...(tag ? { log_comment: `wizelens:${tag}` } : {}) } });

@@ -10,6 +10,7 @@ import { DetailHead } from "../../ui/DetailHead";
 import { Empty, Panel } from "../../ui/Panel";
 import { EMPTY_PANEL, PanelEditor } from "./PanelEditor";
 import { PanelView } from "./PanelView";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 /** Moves, edits, and removes one chart while editing. */
 function PanelActions({ i, count, onMove, onEdit, onRemove }: { i: number; count: number; onMove: (to: number) => void; onEdit: () => void; onRemove: () => void }) {
@@ -62,7 +63,7 @@ export function DashboardView({ id }: { id: string }) {
   const url = api.url(`/${encodeURIComponent(id)}`);
   const { data, error, reload } = useApi<SavedItem>(api.ready ? url : null);
   if (error) return <Panel><Empty title="This dashboard was not found">{error} Go back to <a href="#/dashboards">all dashboards</a>.</Empty></Panel>;
-  if (!data) return <Panel><Empty>Loading…</Empty></Panel>;
+  if (!data) return <PageSkeleton layout="detail" what="this dashboard" />;
   const editable = api.canWrite && (!api.cloud || data.owner === me);
   return <div className="wl-dpage"><Board d={data} url={url} editable={editable} reload={reload} /></div>;
 }

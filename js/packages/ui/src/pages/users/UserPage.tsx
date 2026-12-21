@@ -77,7 +77,7 @@ export function UserPage({ user }: { user: string }) {
   const { model, loading, error } = usePageModel("user", { user });
   return (
     <div className="wl-dpage">
-      <ModelState model={model} loading={loading} error={error} what="this user" />
+      <ModelState model={model} loading={loading} error={error} what="this user" layout="detail" />
       {model && (model.totals ? <Body m={model} /> : <Panel><Empty title="This user did nothing in this time range">Pick a longer time range at the top, or go back to <a href="#/users">all users</a>.</Empty></Panel>)}
     </div>
   );

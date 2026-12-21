@@ -100,7 +100,7 @@ export function EndpointPage({ service, endpoint }: { service: string; endpoint:
   const stats: [string, string][] = m?.totals ? [["Service", name], ["Requests", fmtCount(m.totals.count)], ["Users", fmtCount(m.users.count)], ["Average", fmtMs(m.totals.avgMs)], ["p50", fmtMs(m.totals.p50Ms)], ["p95", fmtMs(m.totals.p95Ms)], ["p99", fmtMs(m.totals.p99Ms)]] : [["Service", name]];
   return (
     <div className="wl-dpage">
-      <ModelState model={m} loading={loading} error={error} what="this endpoint" />
+      <ModelState model={m} loading={loading} error={error} what="this endpoint" layout="detail" />
       <DetailHead back={[serviceHref(service), name]} icon={Waypoints} title={endpoint} mono badge={<TagChips tags={tags} />} stats={stats} actions={<><AlertOnThis fields={{ metric: "p95_ms", service: name, endpoint, name: `${endpoint} is slow` }} /><TagThis scopes={[endpointScope(name, endpoint), serviceScope(name)]} /></>} />
       {m && !m.totals && <Panel><Empty title="This endpoint served nothing in this time range">Pick a longer time range at the top.</Empty></Panel>}
       {m?.totals && (

@@ -52,7 +52,7 @@ export function TracesPage() {
   return (
     <>
       <PageHeader title="Traces" subtitle="Follow requests across browser, API, database, and rendering to understand performance end-to-end." />
-      <ModelState model={model} loading={loading} error={error} what="traces" />
+      <ModelState model={model} loading={loading} error={error} what="traces" layout="chart-list" />
       {model && <TracesBody m={model} />}
     </>
   );

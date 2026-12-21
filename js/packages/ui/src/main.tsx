@@ -18,6 +18,7 @@ import "./styles/layout.css";
 import "./styles/phone.css";
 import "./styles/cards.css";
 import "./styles/touch.css";
+import "./styles/skeleton.css";
 
 provider.start();
 startReleaseChecks();

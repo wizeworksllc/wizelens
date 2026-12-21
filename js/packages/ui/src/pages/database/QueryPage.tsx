@@ -73,7 +73,7 @@ export function QueryPage({ query }: { query: string }) {
   const stats: [string, string][] = m?.totals ? [["Runs", fmtCount(m.totals.count)], ["Average", fmtMs(m.totals.avgMs)], ["P95", fmtMs(m.totals.p95Ms)], ["Errors", fmtCount(m.totals.errors)], ["System", m.slowest?.system ?? "–"]] : [];
   return (
     <div className="wl-dpage wl-db-page">
-      <ModelState model={m} loading={loading} error={error} what="this query" />
+      <ModelState model={m} loading={loading} error={error} what="this query" layout="detail" />
       <DetailHead back={[hrefTo("database"), "All queries"]} icon={Database} title={query} mono actions={<CopyButton text={query} label="Copy query" />} stats={stats} />
       {m && !m.totals && <Panel><Empty title="This query did not run in this time range">Pick a longer time range at the top.</Empty></Panel>}
       {m?.totals && <Body m={m} />}

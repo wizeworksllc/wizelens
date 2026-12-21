@@ -78,7 +78,7 @@ export function RoutePage({ route }: { route: string }) {
   const stats: [string, string][] = m && m.views ? [["Page views", fmtCount(m.views)], ["Hydration", m.averages.hydration == null ? "None: no UI framework seen" : fmtMs(m.averages.hydration)], ["Layout shift", layout === null || layout === undefined ? "–" : layout.toFixed(2)]] : [];
   return (
     <div className="wl-dpage">
-      <ModelState model={m} loading={loading} error={error} what="this route" />
+      <ModelState model={m} loading={loading} error={error} what="this route" layout="detail" />
       <DetailHead back={[hrefTo("rendering"), "All routes"]} icon={Monitor} title={route} mono stats={stats} />
       {m && !m.views && <Panel><Empty title="No page views of this route in this time range">Pick a longer time range at the top.</Empty></Panel>}
       {m && m.views > 0 && <Body m={m} />}

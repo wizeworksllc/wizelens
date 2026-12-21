@@ -68,7 +68,7 @@ export function ServicePage({ id }: { id: string }) {
   const { model, loading, error } = usePageModel("service", { service: id });
   return (
     <div className="wl-svc-page">
-      <ModelState model={model} loading={loading} error={error} what="this service" />
+      <ModelState model={model} loading={loading} error={error} what="this service" layout="detail" />
       {model && (model.row ? <ServiceBody m={model} row={model.row} /> : <NoService id={id} />)}
     </div>
   );

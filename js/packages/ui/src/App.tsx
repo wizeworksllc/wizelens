@@ -34,6 +34,7 @@ import { TracesPage } from "./pages/traces/TracesPage";
 import { UptimePage } from "./pages/uptime/UptimePage";
 import { AUTH_PAGES, type AuthPageId, legacyHref, type PageId, replaceHref, type Route, useRoute } from "./routes";
 import { releaseMissing } from "./data/release";
+import { useLoading } from "./data/pending";
 import { EmailBanner } from "./shell/EmailBanner";
 import { MissedProjectBanner } from "./shell/MissedProjectBanner";
 import { UsageBanner } from "./shell/UsageBanner";
@@ -127,6 +128,11 @@ export function App() {
   );
 }
 
+/** A thin bar under the top bar while a page waits for new numbers; the old ones stay on screen. */
+function LoadBar() {
+  return <div className={`wl-progress${useLoading() ? " wl-on" : ""}`} aria-hidden="true" />;
+}
+
 function Shell() {
   const route = useRoute();
   const data = useData();
@@ -164,6 +170,7 @@ function Shell() {
         <EmailBanner />
         <MissedProjectBanner />
         <UsageBanner />
+        <LoadBar />
         <main id="wl-content" className="wl-page" tabIndex={-1}>
           <PageView route={route} />
         </main>

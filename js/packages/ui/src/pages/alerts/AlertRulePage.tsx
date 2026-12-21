@@ -13,6 +13,7 @@ import { TimeChart } from "../../ui/TimeChart";
 import { eventColumns } from "./AlertsPage";
 import { type AlertRuleData, channelLabel, eventPaging, fmtValue, lastValueText, ruleText, useAlertsApi, windowLabel, withEventPage } from "./alertTypes";
 import { RuleActions, RuleState } from "./RuleActions";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 const BUCKETS = 60;
 
@@ -94,5 +95,5 @@ export function AlertRulePage({ id }: { id: string }) {
   const query = useRoute().query;
   const { data, error, reload } = useApi<AlertRuleData>(api.ready ? withEventPage(`${url}${url.includes("?") ? "&" : "?"}from=${w.from}&to=${w.to + 1}`, query) : null);
   if (error) return <Panel><Empty title="This alert was not found">{error} Go back to <a href="#/alerts">all alerts</a>.</Empty></Panel>;
-  return <div className="wl-dpage">{data ? <Body d={data} api={api} reload={reload} /> : <Panel><Empty>Loading…</Empty></Panel>}</div>;
+  return <div className="wl-dpage">{data ? <Body d={data} api={api} reload={reload} /> : <PageSkeleton layout="detail" what="this alert" />}</div>;
 }

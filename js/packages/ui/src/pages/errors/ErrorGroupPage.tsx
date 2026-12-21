@@ -107,7 +107,7 @@ export function ErrorGroupPage({ group }: { group: string }) {
   const { model, loading, error } = usePageModel("error", { group });
   return (
     <div className="wl-dpage wl-errors-page">
-      <ModelState model={model} loading={loading} error={error} what="this error" />
+      <ModelState model={model} loading={loading} error={error} what="this error" layout="detail" />
       {model && (model.group ? <Body m={model} /> : <Panel><Empty title="This error did not happen in this time range">Pick a longer time range at the top, or go back to <a href={hrefTo("errors")}>all errors</a>.</Empty></Panel>)}
     </div>
   );

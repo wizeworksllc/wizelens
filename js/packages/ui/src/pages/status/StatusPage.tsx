@@ -7,6 +7,7 @@ import { DotText } from "../../ui/Badges";
 import { Empty, Panel } from "../../ui/Panel";
 import { fmtLength, fmtUptime, stateOf, toneOfUptime } from "../uptime/uptimeParts";
 import "../../styles/pages/uptime.css";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 const REFRESH_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -101,7 +102,7 @@ export function StatusPage({ token }: { token: string }) {
         </span>
       </header>
       <main className="wl-page wl-status-main">
-        {view ? <Body view={view} /> : <Panel><Empty title={error ? "This status page does not exist" : "Loading…"}>{error}</Empty></Panel>}
+        {view ? <Body view={view} /> : error ? <Panel><Empty title="This status page does not exist">{error}</Empty></Panel> : <PageSkeleton layout="list" what="the status page" />}
       </main>
     </div>
   );

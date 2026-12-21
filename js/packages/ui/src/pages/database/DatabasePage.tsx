@@ -51,7 +51,7 @@ export function AllQueries() {
       <PageHeader title="Database" subtitle="SQL visibility, query performance, and optimization opportunities across your stack.">
         {stats && <SlowLimit slowMs={stats.slowMs} />}
       </PageHeader>
-      <ModelState model={stats} loading={loading} error={error} what="queries" />
+      <ModelState model={stats} loading={loading} error={error} what="queries" layout="chart-list" />
       {stats && stats.summary.queries === 0 && <PagesOnly views={stats.meta.pageViews} what="sql" />}
       {stats && <DatabaseBody stats={stats} />}
     </div>

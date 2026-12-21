@@ -12,6 +12,7 @@ import { TraceHeader } from "./TraceHeader";
 import { TagThisTrace, TraceTags } from "./TraceTags";
 import { type Tab, TraceTabs } from "./TraceTabs";
 import { useTrace } from "./useTrace";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 const SQL_KINDS = new Set(["n+1-db", "duplicate-query", "slow-query", "sql-injection"]);
 const HTTP_KINDS = new Set(["n+1-http", "plain-http", "ssrf"]);
@@ -82,6 +83,7 @@ export function TraceBody({ trace, view, loading = false, onRefresh, shared = fa
 export function TraceDetail({ traceId, view }: { traceId: string; view?: TraceView }) {
   const { trace, error, loading, reload } = useTrace(traceId);
   const sharing = useHost().has("sharing");
+  if (!trace && !error) return <PageSkeleton layout="detail" what="this trace" />;
   if (!trace) {
     return (
       <Panel>

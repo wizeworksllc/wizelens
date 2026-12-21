@@ -10,6 +10,7 @@ import { getPeriod, parseWindow, periodParams, useComparePref, useWindowPref } f
 import { getScope, useServiceScope } from "./prefs";
 import { provider, useData } from "./provider";
 import { apiFetch } from "./api";
+import { keepSeen, lastSeen, trackLoad } from "./pending";
 import { currentTags, useTags } from "./tags";
 import { setProjectParams } from "./projectScope";
 
@@ -98,12 +99,22 @@ function useServerModel<P extends PageName>(page: P, params: Record<string, stri
   // New data reloads at once when the host streams changes; the old numbers stay on screen until the new ones arrive.
   const tick = `${changes} ${Math.floor(updatedMs / (useHost().has("changes") ? STREAM_FALLBACK_MS : SERVER_REFRESH_MS))}`;
   const url = enabled ? modelUrl(page, params, range) : null;
-  const [state, setState] = useState<{ url: string | null; model: ModelOf<P> | null; error: string | null }>({ url: null, model: null, error: null });
+  // A page opened again shows its last numbers at once; the fresh ones replace them when they arrive.
+  const [state, setState] = useState<{ url: string | null; model: ModelOf<P> | null; error: string | null }>(() => ({ url: null, model: lastSeen<ModelOf<P>>(url), error: null }));
+  const shownUrl = useRef<string | null>(null);
   useEffect(() => {
     if (!url) return;
     let live = true;
-    apiFetch<ModelOf<P>>(url)
-      .then((model) => live && setState({ url, model, error: null }))
+    const fresh = shownUrl.current !== url;
+    const before = lastSeen<ModelOf<P>>(url);
+    if (fresh && before) setState((s) => ({ ...s, model: before }));
+    const load = apiFetch<ModelOf<P>>(url);
+    // Only a load the person waits on shows the bar; a refresh in the background does not.
+    void (fresh ? trackLoad(load) : load)
+      .then((model) => {
+        keepSeen(url, model);
+        if (live) (shownUrl.current = url), setState({ url, model, error: null });
+      })
       .catch((err: unknown) => live && setState((s) => ({ ...s, url, error: err instanceof Error ? err.message : String(err) })));
     return () => void (live = false);
   }, [url, tick]);

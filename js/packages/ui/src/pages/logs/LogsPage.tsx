@@ -66,7 +66,7 @@ export function LogsPage() {
       <PageHeader title="Logs" subtitle="Every log line across your services: in requests, and outside them (startup, jobs, timers).">
         <LiveToggle paused={paused} onChange={setPaused} />
       </PageHeader>
-      <ModelState model={stats} loading={loading} error={error} what="log lines" />
+      <ModelState model={stats} loading={loading} error={error} what="log lines" layout="chart-list" />
       {stats && (
         <>
           <LogStatCards stats={stats} />

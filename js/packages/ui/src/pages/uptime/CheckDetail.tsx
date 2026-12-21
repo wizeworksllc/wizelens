@@ -16,6 +16,7 @@ import { IncidentsPanel } from "./IncidentsPanel";
 import { CertBadge, StateText } from "./UptimeTable";
 import { fmtUptime, statsOf, toneOfUptime } from "./uptimeParts";
 import "../../styles/pages/services.css";
+import { PageSkeleton } from "../../ui/Skeleton";
 
 const FAIL_BARS = "color-mix(in srgb, var(--wl-red) 45%, transparent)";
 
@@ -95,7 +96,7 @@ export function CheckDetail({ id }: { id: string }) {
   const [note, setNote] = useState<string | null>(null);
   const { dialog, confirm } = useAsk();
   const c = api.data?.checks.find((x) => x.id === id);
-  if (!api.data) return <Panel><Empty title={api.error ? "Could not load the check" : "Loading…"}>{api.error}</Empty></Panel>;
+  if (!api.data) return api.error ? <Panel><Empty title="Could not load the check">{api.error}</Empty></Panel> : <PageSkeleton layout="detail" what="this check" />;
   if (!c) return <Panel><a className="wl-back" href={hrefTo("uptime")}><ArrowLeft size={14} aria-hidden="true" /> All checks</a><Empty title="This check does not exist">It may have been deleted.</Empty></Panel>;
   const save = async (d: UptimeCheckInput) => {
     const err = await api.save(d, c.id);

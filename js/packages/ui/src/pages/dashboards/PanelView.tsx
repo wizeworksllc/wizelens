@@ -6,6 +6,7 @@ import { Sparkline } from "../../ui/Sparkline";
 import { type Column, Table } from "../../ui/Table";
 import { type ChartSeries, TimeChart } from "../../ui/TimeChart";
 import { formatterOf, LINE_COLORS } from "../metrics/MetricParts";
+import { Bone } from "../../ui/Skeleton";
 
 interface Line {
   label: string;
@@ -71,7 +72,7 @@ export function PanelView({ panel, actions }: { panel: DashPanel; actions?: Reac
   return (
     <Panel title={title} action={actions} className={`wl-dash-panel${panel.width === 2 ? " wl-dash-wide" : ""}`}>
       {panel.where && <p className="wl-muted wl-small">Only {panel.where.replace(/,/g, ", ")}</p>}
-      {error ? <Empty title="This chart could not load">{error}</Empty> : loading && details.length === 0 ? <Empty>Loading…</Empty> : body(panel, starts, linesOf(details, names))}
+      {error ? <Empty title="This chart could not load">{error}</Empty> : loading && details.length === 0 ? <Bone h="160px" /> : body(panel, starts, linesOf(details, names))}
     </Panel>
   );
 }

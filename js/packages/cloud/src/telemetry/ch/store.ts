@@ -128,7 +128,7 @@ function chTelemetry(ch: ChClient, { settler, pool, rebuild }: ReturnType<typeof
     },
     pruneRollups: async () => undefined,
     checkFactsVersion: () => checkFactsVersionCh(ch, rebuild),
-    clearProject: (projectId) => clearProjectCh(ch, queue, projectId),
+    clearProject: (projectId) => (metrics.forget(projectId), clearProjectCh(ch, queue, projectId)),
     close: async () => pool?.close(),
   };
 }

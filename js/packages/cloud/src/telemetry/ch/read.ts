@@ -11,11 +11,11 @@ const LOOKBACKS_MS = [3_600_000, 86_400_000, 7 * 86_400_000, Number.POSITIVE_INF
 async function idsWithin(ch: ChClient, t: TraceQuery, now: number, backMs: number): Promise<string[]> {
   const params: unknown[] = [t.scope.org, t.scope.projects];
   const p = (v: unknown, type: string) => (params.push(v), `{p${params.length}:${type}}`);
-  const rows = ["org_id = {p1:String}", "has({p2:Array(String)}, project_id)"];
+  const rows = ["org_id = {p1:String}", "project_id IN {p2:Array(String)}"];
   if (Number.isFinite(backMs)) rows.push(`start_ms >= ${p(now - backMs, "Float64")}`);
   if (t.since !== undefined) rows.push(`updated_ms >= ${p(t.since, "Float64")}`);
   if (t.before !== undefined) rows.push(`start_ms < ${p(t.before, "Float64")}`);
-  if (t.session) rows.push(`trace_id IN (SELECT trace_id FROM spans_raw WHERE org_id = {p1:String} AND has({p2:Array(String)}, project_id) AND session = ${p(t.session, "String")})`);
+  if (t.session) rows.push(`trace_id IN (SELECT trace_id FROM spans_raw WHERE org_id = {p1:String} AND project_id IN {p2:Array(String)} AND session = ${p(t.session, "String")})`);
   if (t.noLoose) rows.push(`NOT startsWith(trace_id, ${p(LOOSE_TRACE_PREFIX, "String")})`);
   const having = ["1"];
   if (t.from !== undefined) having.push(`s >= ${p(t.from, "Float64")}`);
@@ -26,8 +26,9 @@ async function idsWithin(ch: ChClient, t: TraceQuery, now: number, backMs: numbe
   return (await ch.query<{ trace_id: string }>(sql, params)).map((r) => r.trace_id);
 }
 
-/** Newest traces that match, widening the lookback until enough are found. */
+/** Newest traces that match, widening the lookback until enough are found. With `since`, few traces match and each lookback reads the same rows, so one read answers. */
 export async function findTraceIds(ch: ChClient, t: TraceQuery, now: number): Promise<string[]> {
+  if (t.since !== undefined) return idsWithin(ch, t, now, Number.POSITIVE_INFINITY);
   for (const back of LOOKBACKS_MS) {
     const ids = await idsWithin(ch, t, now, back);
     if (ids.length >= t.limit || !Number.isFinite(back)) return ids;
@@ -38,25 +39,18 @@ export async function findTraceIds(ch: ChClient, t: TraceQuery, now: number): Pr
 /** Each table's row key within a trace: a resent span or log line is one row, its newest version. */
 const ROW_KEY = { spans_raw: "span_id", logs_raw: "key" } as const;
 
-type RawRow = { trace_id: string; k: string; ver: number; json: string };
-
-/** The newest version of each row, by trace: what FINAL gives, without FINAL. */
-function newestByTrace(rows: readonly RawRow[], out: Map<string, string[]>): void {
-  const best = new Map<string, RawRow>();
-  for (const r of rows) {
-    const id = `${r.trace_id} ${r.k}`;
-    const old = best.get(id);
-    if (!old || Number(r.ver) > Number(old.ver)) best.set(id, r);
-  }
-  for (const r of best.values()) out.set(r.trace_id, [...(out.get(r.trace_id) ?? []), r.json]);
-}
-
+/** The rows of each trace, the newest version of each: what FINAL gives, picked by the database without FINAL. */
 async function jsonOf(ch: ChClient, table: "spans_raw" | "logs_raw", s: TenantScope, ids: readonly string[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (let i = 0; i < ids.length; i += CHUNK) {
     // No FINAL: it turns off the trace id index and PREWHERE, and read every row of the table (6.2 million for 500 traces, 2026-12-21).
-    const sql = `SELECT trace_id, ${ROW_KEY[table]} AS k, ver, json FROM ${table} PREWHERE trace_id IN {p3:Array(String)} WHERE org_id = {p1:String} AND project_id IN {p2:Array(String)}`;
-    newestByTrace(await ch.query<RawRow>(sql, [s.org, s.projects, ids.slice(i, i + CHUNK)]), out);
+    const sql = `SELECT trace_id, argMax(json, ver) AS row FROM ${table} PREWHERE trace_id IN {p3:Array(String)} WHERE org_id = {p1:String} AND project_id IN {p2:Array(String)}
+      GROUP BY trace_id, ${ROW_KEY[table]} ORDER BY trace_id, ${ROW_KEY[table]}`;
+    for (const r of await ch.query<{ trace_id: string; row: string }>(sql, [s.org, s.projects, ids.slice(i, i + CHUNK)])) {
+      const list = out.get(r.trace_id);
+      if (list) list.push(r.row);
+      else out.set(r.trace_id, [r.row]);
+    }
   }
   return out;
 }

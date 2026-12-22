@@ -86,13 +86,18 @@ async function services(ctx: Ctx): Promise<void> {
   const db = ctx.app.db;
   const labels = r.project ? null : projectLabels(r.projects);
   const ids = r.projects.map((p) => p.id);
-  const byProject = await servicesOf(db, ids, ctx.app.config.now());
+  const store = ctx.app.telemetry;
+  const [byProject, environments, totals] = await Promise.all([
+    servicesOf(db, ids, ctx.app.config.now()),
+    store.traceEnvs(r.scope).then((envs) => environmentsOf(db, ids, envs)),
+    store.counts(r.scope),
+  ]);
   const lists = r.projects.map((p) => (byProject.get(p.id) ?? []).map((s) => (labels ? { ...s, project: labels[p.id] } : s)));
   sendJson(ctx.res, 200, {
     services: lists.flat(),
-    environments: await environmentsOf(db, ids, await ctx.app.telemetry.traceEnvs(r.scope)),
+    environments,
     projects: [],
-    ...(await ctx.app.telemetry.counts(r.scope)),
+    ...totals,
   });
 }
 

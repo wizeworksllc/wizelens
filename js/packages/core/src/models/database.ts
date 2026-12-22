@@ -11,7 +11,7 @@ import { type QueryFilter, queryFilterOf, queryListNeed, queryOfKey, QUERY_PAGE_
 import { META_NEEDS, type ModelMeta, type ModelParams, metaOf, pageParams, scoped } from "./input.js";
 import { groupPage, type PageInfo } from "./paged.js";
 import { insightGroupsOf, insightNeeds } from "./insight-groups.js";
-import { aggByKey, avgs, byDesc, counter, counts, groupCount, groupNeed, type Row, rowsOf, type Series, seriesNeed, seriesOf, totalOf, uniqueNeeds } from "./read.js";
+import { aggByKey, avgs, byDesc, counter, counts, exampleRows, groupCount, groupNeed, type Row, rowsOf, type Series, seriesNeed, seriesOf, totalOf, uniqueNeeds } from "./read.js";
 
 export const CHART_BUCKETS = 48;
 /** Longest lists a model sends. The page shows the top rows and can expand to these. */
@@ -59,7 +59,7 @@ function endpointsByQuery(rows: readonly Row[]): Map<string, string[]> {
 /** One page of query shapes, in the filter's order (the executor's). */
 function queriesOf(d: PageData): QueryRow[] {
   const endpoints = endpointsByQuery(rowsOf(d, "db.qe"));
-  return rowsOf(d, "db.q").map(({ key, agg }) => {
+  return exampleRows(d, "db.q").map(({ key, agg }) => {
     const top = agg.top as QueryTop;
     const query = queryOfKey(key);
     const base = { key, query, count: agg.n, avgMs: agg.sum / agg.n, maxMs: top.durationMs, p95Ms: agg.hist ? histPercentile(agg.hist, agg.n, 95) : null, totalMs: agg.sum, slow: agg.c[0] ?? 0, errors: agg.err };

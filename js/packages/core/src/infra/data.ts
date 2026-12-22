@@ -2,7 +2,8 @@
 import { emptyMetricBuckets, METRIC_BUCKETS, type MetricData, type MetricSeriesInfo } from "../metrics/from-rollups.js";
 import { type MemoryMetricOptions, metricDataOf } from "../metrics/memory.js";
 import { fillMetricBuckets, metricSeriesOfRows, type MetricSteps } from "../metrics/sql-read.js";
-import { metricBucketsSql, metricEndsSql, type MetricDialect, type MetricSqlScope, metricTotalsSql } from "../metrics/sql.js";
+import { type MetricDialect, type MetricSqlScope } from "../metrics/sql-args.js";
+import { metricBucketsSql, metricEndsSql, metricTotalsSql } from "../metrics/sql.js";
 import type { MetricPoint } from "../metrics/types.js";
 import { planSeries, planTotals, snapWindow } from "../scale/window.js";
 import { type TimeRange, windowOf } from "../stats/common.js";

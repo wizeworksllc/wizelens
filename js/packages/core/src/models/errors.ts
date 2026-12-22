@@ -8,7 +8,7 @@ import { endpointGroupKeys, endpointGroupsNeed, ERROR_PAGE_SIZE, type ErrorFilte
 import { type IssueInfo, issueInfos, issueKeys, lifeNeed } from "./error-issues.js";
 import { firstSeenBounds, releasesNeed, releasesOf } from "./release-rows.js";
 import { META_NEEDS, type ModelMeta, metaOf, pageParams, scoped } from "./input.js";
-import { aggByKey, byDesc, counter, counts, groupCount, groupNeed, type Row, rowsOf, type Series, seriesNeed, seriesOf, totalOf, uniqueNeeds } from "./read.js";
+import { aggByKey, byDesc, counter, counts, exampleRows, groupCount, groupNeed, type Row, rowsOf, type Series, seriesNeed, seriesOf, totalOf, uniqueNeeds } from "./read.js";
 
 export interface ServiceErrorRow extends ServiceErrors {
   prevExceptions: number;
@@ -171,14 +171,14 @@ export const errorsPage: PageDef<ErrorsModel> = {
       hasRequests: totalOf(d, "req.cur").n > 0,
       exceptions: cards.exceptions,
       filter: errorFilterOf(d.params),
-      groups: rowsOf(d, "groups").map((r) => errorGroupOf(r, endpoints)),
+      groups: exampleRows(d, "groups").map((r) => errorGroupOf(r, endpoints)),
       groupCount: groupCount(d, "groups"),
       ...pageParams(d.params, ERROR_PAGE_SIZE),
       endpoints: rowsOf(d, "endpoints").map((r) => ({ endpoint: r.key, count: r.agg.n })),
       issues: issueInfos(d, [...rowsOf(d, "groups"), ...rowsOf(d, "selected")].map((r) => r.key)),
       hasIssues: !!d.issues,
       releases: releasesOf(d, "rel.svc").map((r) => ({ version: r.version, firstMs: r.firstMs })),
-      selected: rowsOf(d, "selected").map((r) => errorGroupOf(r, endpoints))[0] ?? null,
+      selected: exampleRows(d, "selected").map((r) => errorGroupOf(r, endpoints))[0] ?? null,
       types: [...rowsOf(d, "err.t")].sort(byDesc((r) => r.agg.n)).map((r) => ({ type: r.key, count: r.agg.n })),
       services: servicesOf(d),
       starts: bucketStarts(d.window, CHART_BUCKETS),

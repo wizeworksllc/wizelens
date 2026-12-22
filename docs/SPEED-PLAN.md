@@ -21,6 +21,14 @@ From the cloud's own traces and ClickHouse's `system.query_log` (24 hours, 2026-
 
 A read costs what it returns, not what is stored. A write costs what it adds, not one part per batch. See the 2026-10-24 note: nothing should take a second at this scale.
 
+**Who does the work.** The database does the heavy work, the server a little, the browser as little as possible:
+
+1. The database filters, joins, adds up, ranks, spreads buckets, and pages. It sends one row for each thing on the page, not one for each series, bucket, or histogram bin.
+2. The server names, labels, and shapes those rows, and does math on them only when their number is small and bounded.
+3. The browser draws. It gets finished numbers, not rows to add up.
+
+A big answer also hurts other pages: while the server parses 250 MB, every other request waits (a 2 ms `services` read took 1.7 s in production).
+
 ## Phases
 
 One commit per phase, one PR at the end.
@@ -49,6 +57,36 @@ Measured in `system.query_log` in the first minutes after the deploy at 21:03 UT
 
 Every reader query now is under 1 s. Watch slow pages with:
 `SELECT log_comment, quantile(0.95)(query_duration_ms) FROM system.query_log WHERE user = 'wizelens_reader' AND event_time > now() - INTERVAL 1 HOUR GROUP BY log_comment`.
+
+## The database does the math (2026-12-21)
+
+Production, after PR #186: `models/metrics` still had a p95 of 8.3 s and `models/problems` 4.1 s. Both read many small rows and added them up in Node.
+
+Measured on one ClickHouse (2 CPUs, 4 GB), 63,000 metric series, and 14 rollup kinds over 36 days; every page gave the same answer before and after:
+
+| Page | Before | After | Sent by the database |
+| --- | --- | --- | --- |
+| Metrics, 24 h | 5.4-5.9 s | 0.9 s | 250 MB to 1.8 MB |
+| Metrics, 7 days | 3.6 s | 2.2-2.5 s | |
+| Problems, 1 h | 1.2 s | 0.7 s | 40 MB to 9 MB |
+| Problems, 24 h | 3.2 s | 1.2 s | 109 MB to 11 MB |
+| Problems, 7 days | 5.1 s | 1.4 s | 237 MB to 16 MB |
+
+Other pages were already near 0.1-0.4 s on this data and stayed there, with 1-5 calls in place of 1-7.
+
+What each read does now, on ClickHouse:
+
+| Read | State |
+| --- | --- |
+| Metrics page | Groups series in the database (`metrics/sql-groups.ts`); only a chosen metric reads its series |
+| Metric totals, first and last values, split buckets, histograms (metric detail, infra, alerts) | From raw parts, no `FINAL`; buckets are shared out in the database (`metrics/sql-ch.ts`) |
+| Page groups and series (all `models/*` pages, their alerts) | One packed row per key; totals, examples, ids, and histograms start together, as one statement (`scale/sql/rollup-ch.ts`) |
+| `api/traces` with `since` | One read in place of four |
+| Whole traces | The newest version of each row is picked by the database |
+| `api/services` | Its reads run side by side |
+| Lists, list totals, search, suggestions, slowest endpoints | Already filtered, added up, and paged by the database |
+
+Still to do: insights are ranked and paged in Node (3-4 MB a read); the browser keeps 300 whole traces for the bell, search, and health light, and reads the full service list on every poll; Postgres and SQLite hosts still group metrics in code (small stores).
 
 ## Decisions for Brandon
 

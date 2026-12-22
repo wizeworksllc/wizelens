@@ -6,7 +6,6 @@ import { type AggOrder, type GroupNeed, type GroupRows, type SeriesNeed, type Se
 import { planSeries, planTotals, type Segment, spreadBucket, type Tier } from "../window.js";
 import { collate, floorOf, lit, msLit, num, type SqlSource, SqlText } from "./dialect.js";
 import { keyCols, keyIn, shownKey, shownTop } from "./rollup-keys.js";
-import { chTopRows } from "./rollup-top.js";
 import { kindWhere } from "./rollup-where.js";
 import { idsOfText } from "./write-sql.js";
 
@@ -47,7 +46,8 @@ function orderExpr(by: AggOrder): string {
   return `SUM(${by === "sum" ? "sum_v" : by})`;
 }
 
-function totalsSql(q: SqlText, src: SqlSource, need: GroupNeed, segs: readonly Segment[], ordered: boolean): string {
+/** The totals of each group; `ordered` adds the need's order and page. */
+export function totalsSql(q: SqlText, src: SqlSource, need: GroupNeed, segs: readonly Segment[], ordered: boolean): string {
   const k = keyCols(src, need.kind);
   const inner = branches(q, src, need, { segs, table: (t) => sumTable(src, t.table), cols: (w) => `${k}, ${weighted(VALUES, w)}, first_ms, last_ms`, extra: () => liveRow(src) });
   const sums = VALUES.map((c) => `SUM(${c}) AS ${c}`).join(", ");
@@ -61,7 +61,7 @@ function totalsSql(q: SqlText, src: SqlSource, need: GroupNeed, segs: readonly S
 }
 
 /** A group row as the memory executor trims it: extras only when asked for. */
-function groupAgg(r: Row, spec: KindSpec, need: GroupNeed, rounded: boolean): Agg {
+export function groupAgg(r: Row, spec: KindSpec, need: GroupNeed, rounded: boolean): Agg {
   const whole = (v: number, i: number) => (rounded && (i < 0 || spec.ints.includes(i)) ? Math.round(v) : v);
   const a = emptyAgg(!!need.hist && spec.hist);
   a.n = whole(num(r.n), -1);
@@ -88,7 +88,6 @@ async function addHists(src: SqlSource, need: GroupNeed, segs: readonly Segment[
 
 /** Ranked rows per key over the segments: the best top, or the newest buckets' ids. */
 async function rankedRows(src: SqlSource, need: GroupNeed, segs: readonly Segment[], keys: string[] | null, what: "top" | "ids"): Promise<Row[]> {
-  if (what === "top" && src.d.name === "ch") return chTopRows(src, need, segs, keys);
   const q = new SqlText(src.d);
   const k = keyCols(src, need.kind);
   const cols = what === "top" ? `${k}, top, top_rank, last_ms` : `${k}, ids, last_ms`;
@@ -121,7 +120,7 @@ async function addIds(src: SqlSource, need: GroupNeed, segs: readonly Segment[],
   }
 }
 
-function parseTop(v: unknown): unknown {
+export function parseTop(v: unknown): unknown {
   if (v === null || v === undefined) return null;
   try {
     return JSON.parse(String(v)) as unknown;
@@ -130,10 +129,10 @@ function parseTop(v: unknown): unknown {
   }
 }
 
-const byKeyOrder = (x: { key: string }, y: { key: string }) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0);
+export const byKeyOrder = (x: { key: string }, y: { key: string }) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0);
 
 /** How many groups match, for a page past the last one (it returns no row to carry the count). */
-async function countGroups(src: SqlSource, need: GroupNeed, segs: readonly Segment[]): Promise<number> {
+export async function countGroups(src: SqlSource, need: GroupNeed, segs: readonly Segment[]): Promise<number> {
   const q = new SqlText(src.d);
   const [row] = await src.run.all(`SELECT COUNT(*) AS total FROM (${totalsSql(q, src, need, segs, false)}) c`, q.params);
   return row ? num(row.total) : 0;
@@ -144,12 +143,13 @@ export async function groupsSql(src: SqlSource, need: GroupNeed, w: TimeWindow, 
   const spec = KIND_SPEC[need.kind];
   const segs = planTotals(w, now, retentionMs);
   if (!segs.length) return { rows: [], total: 0 };
+  if (need.order?.limit === 0) return { rows: [], total: await countGroups(src, need, segs) };
   const q = new SqlText(src.d);
-  const found = await src.run.all(totalsSql(q, src, need, segs, need.order?.limit !== 0), q.params);
+  const found = await src.run.all(totalsSql(q, src, need, segs, true), q.params);
   const rounded = segs.some((s) => s.weight < 1);
   const all = found.map((r) => ({ key: shownKey(src, need.kind, r), agg: groupAgg(r, spec, need, rounded) }));
   const total = found.length ? num(found[0]!.total) : need.order?.offset ? await countGroups(src, need, segs) : 0;
-  const rows = need.order ? (need.order.limit === 0 ? [] : all) : all.sort(byKeyOrder);
+  const rows = need.order ? all : all.sort(byKeyOrder);
   const keys = rows.length < total ? rows.map((r) => r.key) : null;
   if (rows.length && need.hist && spec.hist) await addHists(src, need, segs, rows, keys);
   if (rows.length && need.top && spec.top) await addTops(src, need, segs, rows, keys);

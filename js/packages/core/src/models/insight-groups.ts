@@ -5,7 +5,7 @@ import type { Need, NeedResults, WindowRef } from "../scale/needs.js";
 import { isWebAppName } from "../web-app.js";
 import { compareInsights, type InsightGroup, insightGroupOf, type InsightHit } from "../stats/insights.js";
 import { componentInsight, routeInsight } from "../stats/rendering.js";
-import { byDesc, groupNeed, rowsOf } from "./read.js";
+import { byDesc, exampleRows, groupNeed, rowsOf } from "./read.js";
 import { componentNeeds, componentRowsOf, routeNeeds, routeRowsOf } from "./render-rows.js";
 
 /** "all" insights, or only the request ones (database and http). */
@@ -44,7 +44,7 @@ function requestGroup(key: string, a: Agg, endpoints: string[]): InsightGroup {
 function requestGroups(d: NeedResults, win: WindowRef): InsightGroup[] {
   const id = ids(win);
   const endpoints = endpointsByGroup(d, id.ep);
-  return [...rowsOf(d, id.ins)].sort(byDesc((r) => r.agg.lastMs)).map((r) => requestGroup(r.key, r.agg, endpoints.get(r.key) ?? []));
+  return [...exampleRows(d, id.ins)].sort(byDesc((r) => r.agg.lastMs)).map((r) => requestGroup(r.key, r.agg, endpoints.get(r.key) ?? []));
 }
 
 /** The insight groups of a window, most important first. */

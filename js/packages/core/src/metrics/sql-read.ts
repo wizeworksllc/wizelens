@@ -17,7 +17,9 @@ import { metricHistOfColumns } from "./ingest.js";
 import type { MetricRow } from "./rollup.js";
 import { RUNTIME_METRICS } from "./runtime.js";
 import { displayOf } from "./series.js";
-import { metricBucketsSql, metricEndsSql, metricHistRowsSql, type MetricDialect, type MetricSqlScope, type MetricSql, metricTotalsSql } from "./sql.js";
+import { bothMetricSteps, metricGroupSteps } from "./sql-groups.js";
+import { type MetricDialect, type MetricSqlScope, type MetricSql } from "./sql-args.js";
+import { metricBucketsSql, metricEndsSql, metricHistRowsSql, metricTotalsSql } from "./sql.js";
 
 export type MetricRows = Record<string, unknown>[];
 export type MetricSteps<T> = Generator<MetricSql[], T, MetricRows[]>;
@@ -121,11 +123,26 @@ function bucketQueries(d: MetricDialect, scope: MetricSqlScope, w: TimeWindow, s
   return jobs;
 }
 
-/** The metrics page data, as SQL steps. `now` is aligned by the host. */
+/** The page's window, as every metric read uses it. */
+const pageWindow = (range: TimeRange, now: number, params: Readonly<Record<string, string>>): TimeWindow => snapWindow(periodWindow(range, now, params), now);
+
+/** The metrics page data, as SQL steps. `now` is aligned by the host. ClickHouse groups the series itself. */
 export function* metricPageSteps(d: MetricDialect, scope: MetricSqlScope, range: TimeRange, now: number, params: Readonly<Record<string, string>>): MetricSteps<MetricData> {
-  const w = snapWindow(periodWindow(range, now, params), now);
+  if (d !== "ch") return yield* metricSeriesSteps(d, scope, range, now, params);
+  const window = pageWindow(range, now, params);
+  const q = (params.q ?? "").toLowerCase();
+  const runtime = new Set(RUNTIME_METRICS.flatMap((x) => x.names));
+  const groups = metricGroupSteps(scope, window, now, { service: params.service || undefined, keep: (n) => !q || n.toLowerCase().includes(q) || runtime.has(n) || n === params.metric });
+  if (!params.metric) return { range, window, params, series: [], ...(yield* groups) };
+  const [all, one] = yield* bothMetricSteps(groups, metricSeriesSteps(d, { ...scope, names: [params.metric] }, range, now, params));
+  return { range, window, params, series: one.series, ...all };
+}
+
+/** Every series of the scope with its buckets, for databases that do not group, and for one chosen metric. */
+function* metricSeriesSteps(d: MetricDialect, scope: MetricSqlScope, range: TimeRange, now: number, params: Readonly<Record<string, string>>): MetricSteps<MetricData> {
+  const w = pageWindow(range, now, params);
   const segments = planTotals(w, now, Number.POSITIVE_INFINITY);
-  const base = { org: scope.org, projects: scope.projects, env: scope.env };
+  const base = { org: scope.org, projects: scope.projects, env: scope.env, names: scope.names };
   const [totals, ends] = [metricTotalsSql(d, base, segments), metricEndsSql(d, base, segments)];
   if (!totals || !ends) return { range, window: w, params, services: [], series: [] };
   const [tRows, eRows] = yield [totals, ends];

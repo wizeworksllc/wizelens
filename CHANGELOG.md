@@ -105,6 +105,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   smaller too.
 - **The Database, Insights, and Security pages send only what they show.** They sent every insight of the range (3.5 MB for a
   day on a big cloud); now the listed ones and the counts.
+- **The Database page works with very long queries.** On ClickHouse it failed with error 500 when the queries on the page were
+  over about 1 MB together, because their texts went in the address of the read. Long parameters now go in its body.
 - **Overview, Database, and Traces read less.** They read the example and all endpoints of every insight, now and in
   the period before, to show three. Now only of those three. A slow page also rests before it reloads for new data.
 - **The Problems list sends only what it shows.** Each problem in it came with all its anomalies and causes; now an opened

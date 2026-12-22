@@ -9,6 +9,8 @@ export interface Dirty {
   updatedMs: number;
   /** When it last settled; 0 when never. */
   settledMs: number;
+  /** Writes seen by this process, so a write during a settle is not missed when its time is not newer. */
+  writes?: number;
 }
 
 const QUIET_MS = 5_000;
@@ -20,12 +22,12 @@ export class SettleQueue {
   /** Keys a settle batch holds, so an overlapping batch skips them. */
   private readonly busy = new Set<string>();
 
-  /** A trace got new parts. */
+  /** A trace got new parts. Writers run side by side and can finish out of order, so the newest time wins. */
   touch(project: string, traceId: string, env: string, now: number): void {
     const k = `${project} ${traceId}`;
     const it = this.items.get(k);
-    if (it) (it.updatedMs = now), (it.env ||= env);
-    else this.items.set(k, { project, traceId, env, updatedMs: now, settledMs: 0 });
+    if (it) (it.updatedMs = Math.max(it.updatedMs, now)), (it.env ||= env), (it.writes = (it.writes ?? 0) + 1);
+    else this.items.set(k, { project, traceId, env, updatedMs: now, settledMs: 0, writes: 1 });
   }
 
   /** Traces quiet for a while, or busy ones not settled for long: newest first. */
@@ -46,14 +48,14 @@ export class SettleQueue {
     for (const d of items) this.busy.delete(`${d.project} ${d.traceId}`);
   }
 
-  /** Settled as of `updatedMs`: done unless something newer came in since. */
+  /** Settled as of `updatedMs`: done unless something came in since. */
   settled(d: Dirty, updatedMs: number): void {
     const k = `${d.project} ${d.traceId}`;
     this.busy.delete(k);
     const it = this.items.get(k);
     if (!it) return;
-    if (it.updatedMs <= updatedMs) this.items.delete(k);
-    else it.settledMs = updatedMs;
+    if (it.updatedMs <= updatedMs && it.writes === d.writes) this.items.delete(k);
+    else it.settledMs = Math.min(updatedMs, it.updatedMs - 1);
   }
 
   /** How many traces of a project (optionally one environment, last written at or before `before`) still wait. */
@@ -87,7 +89,7 @@ export class SettleQueue {
   requeue(project: string, traceId: string, env: string, updatedMs: number): string {
     const k = `${project} ${traceId}`;
     const it = this.items.get(k);
-    this.items.set(k, { project, traceId, env: it?.env || env, updatedMs: Math.max(it?.updatedMs ?? 0, updatedMs), settledMs: 0 });
+    this.items.set(k, { project, traceId, env: it?.env || env, updatedMs: Math.max(it?.updatedMs ?? 0, updatedMs), settledMs: 0, writes: it?.writes });
     return k;
   }
 

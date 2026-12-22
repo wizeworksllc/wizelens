@@ -98,6 +98,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The Metrics page opens for a long time range.** With many services, a day of numbers can take longer than the
+  10 seconds between two refreshes. Each refresh dropped the answer that was on its way, so the page said "Loading
+  metrics" forever. It now waits for that answer, and does not ask again before it is here.
 - **Cloud: busy pages load again.** Pages with many groups (Database above all, whose groups are whole SQL texts)
   failed with "Something went wrong on the server": the example read sent every group name to ClickHouse as one value,
   past its size limit. ClickHouse now finds those groups itself.

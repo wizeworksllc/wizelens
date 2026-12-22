@@ -2,7 +2,7 @@ import { type Agg, avgOfAgg } from "../scale/agg.js";
 import type { QueryTop } from "../scale/facts-db.js";
 import { histPercentile } from "../scale/hist.js";
 import { splitKey } from "../scale/kinds.js";
-import type { PageData, PageDef } from "../scale/needs.js";
+import type { NeedResults, PageData, PageDef } from "../scale/needs.js";
 import { bucketStarts, percentChange } from "../stats/common.js";
 import { type DbSummary, OPERATIONS, type OperationRow, type QueryRow, type TableRow } from "../stats/database.js";
 import type { InsightGroup } from "../stats/insights.js";
@@ -10,7 +10,7 @@ import { SPARK_BUCKETS } from "../stats/overview.js";
 import { type QueryFilter, queryFilterOf, queryListNeed, queryOfKey, QUERY_PAGE_SIZE } from "./database-filter.js";
 import { META_NEEDS, type ModelMeta, type ModelParams, metaOf, pageParams, scoped } from "./input.js";
 import { groupPage, type PageInfo } from "./paged.js";
-import { insightGroupsOf, insightNeeds } from "./insight-groups.js";
+import { insightGroupsOf, insightNeeds, shownInsightNeeds, shownInsights } from "./insight-groups.js";
 import { aggByKey, avgs, byDesc, counter, counts, exampleRows, groupCount, groupNeed, type Row, rowsOf, type Series, seriesNeed, seriesOf, totalOf, uniqueNeeds } from "./read.js";
 
 export const CHART_BUCKETS = 48;
@@ -82,10 +82,13 @@ function operationsOf(d: PageData): OperationRow[] {
   });
 }
 
+/** Database insights of a window, most important first, by their totals. */
+const databaseInsights = (d: NeedResults, win: "cur" | "prev") => insightGroupsOf(d, win, "requests", "totals").filter((g) => g.area === "database");
+
 function changeOf(d: PageData, summary: DbSummary, insights: number): DatabaseModel["change"] {
   const prev = summaryOf(totalOf(d, "db.prev"));
   const hasPrev = prev.queries > 0;
-  const prevInsights = insightGroupsOf(d, "prev", "requests").filter((g) => g.area === "database").length;
+  const prevInsights = databaseInsights(d, "prev").length;
   return {
     queries: hasPrev ? percentChange(summary.queries, prev.queries) : null,
     avgMs: percentChange(summary.avgMs, prev.avgMs),
@@ -115,10 +118,9 @@ export const databasePage: PageDef<DatabaseModel> = {
       ...META_NEEDS,
       groupNeed("db.cur", "db", "cur", one),
       groupNeed("db.prev", "db", "prev", one),
-      ...insightNeeds("cur", "requests", service),
-      ...insightNeeds("prev", "requests", service),
+      ...insightNeeds("cur", "requests", service, "totals"),
+      ...insightNeeds("prev", "requests", service, "totals"),
       queryListNeed(f, ctx.params),
-      groupNeed("db.qe", "db.qe", "cur", one),
       groupNeed("db.t", "db.t", "cur", { order: tablePage(ctx.params).order, ...one }),
       groupNeed("db.op", "db.op", "cur", one),
       groupNeed("dbs", "svc", "cur", { filter: { prefix: "db:" } }),
@@ -126,15 +128,22 @@ export const databasePage: PageDef<DatabaseModel> = {
       seriesNeed("sparks", "db", "cur", SPARK_BUCKETS, one),
     ]);
   },
+  // Endpoints and examples only of the queries and insights on the page.
+  followUp(ctx, first) {
+    const service = queryFilterOf(ctx.params).service || undefined;
+    const queries = [...new Set(rowsOf(first, "db.q").map((r) => queryOfKey(r.key)))];
+    const endpoints = queries.length ? [groupNeed("db.qe", "db.qe", "cur", { filter: { heads: queries }, ...scoped(service) })] : [];
+    return [...endpoints, ...shownInsightNeeds(databaseInsights(first, "cur").slice(0, TOP_INSIGHTS), service)];
+  },
   model(d) {
     const summary = summaryOf(totalOf(d, "db.cur"));
-    const insights = insightGroupsOf(d, "cur", "requests").filter((g) => g.area === "database");
+    const insights = databaseInsights(d, "cur");
     const spark = chartOf(seriesOf(d, "sparks", SPARK_BUCKETS));
     return {
       meta: metaOf(d),
       slowMs: d.options.slowQueryMs,
       summary,
-      insights: insights.slice(0, TOP_INSIGHTS),
+      insights: shownInsights(d, insights.slice(0, TOP_INSIGHTS)),
       insightCount: insights.length,
       queries: queriesOf(d),
       queryShapes: groupCount(d, "db.q"),

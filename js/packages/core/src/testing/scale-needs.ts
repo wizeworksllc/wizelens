@@ -25,6 +25,7 @@ function groupNeeds(keysOf: (kind: RollupKind) => string[]): GroupNeed[] {
   }
   out.push({ type: "groups", id: "o:zero", kind: "svc", window: "cur", order: { by: "n", desc: true, limit: 0 } });
   out.push({ type: "groups", id: "f:prefix", kind: "svc", window: "cur", hist: true, filter: { prefix: "api:" } });
+  out.push({ type: "groups", id: "f:heads", kind: "db.qe", window: "cur", filter: { heads: ["SELECT * FROM orders WHERE id = ?", "nope"] } });
   out.push({ type: "groups", id: "f:prefix-ep", kind: "svc.ep", window: "cur", filter: { prefix: "api:" }, order: { by: "n", desc: true, limit: 10 } });
   out.push({ type: "groups", id: "f:parts", kind: "req.dim", window: "cur", filter: { parts: ["POST", null, "1", null] } });
   out.push({ type: "groups", id: "f:parts2", kind: "req.dim", window: "prev", filter: { parts: ["GET", null, null, null] } });

@@ -7,6 +7,7 @@ function scopedFilter(service: string, f: KeyFilter | undefined): KeyFilter {
   return {
     prefix: joinKey(service, f?.prefix ?? ""),
     ...(f?.keys ? { keys: f.keys.map((k) => joinKey(service, k)) } : {}),
+    ...(f?.heads ? { heads: f.heads } : {}),
     ...(f?.parts ? { parts: [service, ...f.parts] } : {}),
   };
 }

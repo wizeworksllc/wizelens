@@ -19,6 +19,8 @@ export interface KeyFilter {
   keys?: readonly string[];
   /** Key parts to match, in order; null matches any value. */
   parts?: readonly (string | null)[];
+  /** Values of the key's first part, after `prefix` when given. Only for kinds whose keys do not name a service. */
+  heads?: readonly string[];
   /** Text the key must hold, each one, ignoring ASCII case. */
   contains?: readonly string[];
   /** Keys to leave out. */
@@ -222,6 +224,7 @@ export function keyMatches(key: string, f: KeyFilter | undefined): boolean {
   if (f.exclude?.includes(key)) return false;
   if (f.prefix !== undefined && !key.startsWith(f.prefix)) return false;
   if (f.keys && !f.keys.includes(key)) return false;
+  if (f.heads && !f.heads.includes(splitKey(key.slice(f.prefix?.length ?? 0))[0]!)) return false;
   if (!f.parts) return true;
   const parts = splitKey(key);
   return parts.length === f.parts.length && f.parts.every((p, i) => p === null || p === parts[i]);

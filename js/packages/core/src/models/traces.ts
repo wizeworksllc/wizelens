@@ -84,8 +84,8 @@ function cards(d: PageData): TracesModel["cards"] {
   return {
     cur: cardsOf(totalOf(d, "t.cur"), seriesOf(d, "t.series", BUCKETS)),
     prev: cardsOf(totalOf(d, "t.prev"), seriesOf(d, "t.prevSeries", BUCKETS)),
-    insights: insightGroupsOf(d, "cur").length,
-    prevInsights: hasPrev ? insightGroupsOf(d, "prev").length : null,
+    insights: insightGroupsOf(d, "cur", "all", "totals").length,
+    prevInsights: hasPrev ? insightGroupsOf(d, "prev", "all", "totals").length : null,
     insightSeries: counter(seriesOf(d, "ins.series", BUCKETS), 2),
   };
 }
@@ -104,8 +104,8 @@ export const tracesPage: PageDef<TracesModel> = {
       groupNeed("t.prev", "trace", "prev", one),
       seriesNeed("t.series", "trace", "cur", BUCKETS, one),
       seriesNeed("t.prevSeries", "trace", "prev", BUCKETS, one),
-      ...insightNeeds("cur", "all", service),
-      ...insightNeeds("prev", "all", service),
+      ...insightNeeds("cur", "all", service, "totals"),
+      ...insightNeeds("prev", "all", service, "totals"),
       seriesNeed("ins.series", "req", "cur", BUCKETS, one),
       listNeed("recent", "traces", "cur", { filter: { ...traceListFilter(f), ...(ctx.searchIds ? { traceIds: ctx.searchIds } : {}) }, sort: { key: f.sort, desc: true }, page: pageParams(ctx.params, RECENT) }),
       groupNeed("bn.layer", "bn.layer", "cur", { top: true, ...one }),

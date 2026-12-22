@@ -43,7 +43,7 @@ function reportOf(m: ProblemsModel) {
   };
 }
 
-const problemsOf = async (data: McpDataSource, range: TimeRange) => reportOf(await data.page!("problems", range));
+const problemsOf = async (data: McpDataSource, range: TimeRange) => reportOf(await data.page!("problems", range, { details: "1" }));
 
 /** list_problems: services and endpoints above their normal, grouped into problems with a suspected cause. */
 export function registerProblemTools(server: McpServer, src: Source): void {

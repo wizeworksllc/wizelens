@@ -12,7 +12,7 @@ import { judge, metricValue } from "./baseline.js";
 
 const MIN = 60_000;
 const agg = (n: number, err = 0) => ({ ...emptyAgg(), n, err });
-const problems = (traces = anomalyTraces(), params: Record<string, string> = {}, now = ANOMALY_NOW) => runPageSync("problems", pageContext("1h", now, params), memoryExecutor(traces));
+const problems = (traces = anomalyTraces(), params: Record<string, string> = {}, now = ANOMALY_NOW) => runPageSync("problems", pageContext("1h", now, { details: "1", ...params }), memoryExecutor(traces));
 
 describe("baselines", () => {
   it("judges a bucket against earlier samples with a floor on the spread", () => {
@@ -37,6 +37,13 @@ describe("problem causes", () => {
 });
 
 describe("problems page", () => {
+  it("lists problems without their details, and gives them all for the opened one", () => {
+    const whole = problems().problems[0]!;
+    const m = runPageSync("problems", pageContext("1h", ANOMALY_NOW, { problem: whole.id }), memoryExecutor(anomalyTraces()));
+    expect(m.problems[0]).toEqual({ ...whole, anomalies: [], causes: [whole.cause] });
+    expect(m.selected).toEqual(whole);
+  });
+
   it("finds one problem from a spike after a release, with the release as the cause", () => {
     const m = problems();
     expect(m.baseline).toEqual({ mode: "week", samples: 4, learning: false });

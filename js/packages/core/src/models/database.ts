@@ -21,7 +21,10 @@ export interface DatabaseModel {
   meta: ModelMeta;
   slowMs: number;
   summary: DbSummary;
+  /** The most important insights; the Insights page lists all. */
   insights: InsightGroup[];
+  /** Database insights in the range. */
+  insightCount: number;
   /** One page of the query shapes that match the filter. */
   queries: QueryRow[];
   /** Query shapes that match the filter, on every page. */
@@ -91,6 +94,9 @@ function changeOf(d: PageData, summary: DbSummary, insights: number): DatabaseMo
   };
 }
 
+/** Insights shown as cards. */
+const TOP_INSIGHTS = 3;
+
 /** Tables a page of hotspots shows at first. */
 export const TABLE_PAGE_SIZE = 5;
 
@@ -128,7 +134,8 @@ export const databasePage: PageDef<DatabaseModel> = {
       meta: metaOf(d),
       slowMs: d.options.slowQueryMs,
       summary,
-      insights,
+      insights: insights.slice(0, TOP_INSIGHTS),
+      insightCount: insights.length,
       queries: queriesOf(d),
       queryShapes: groupCount(d, "db.q"),
       filter: queryFilterOf(d.params),

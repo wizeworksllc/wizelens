@@ -28,7 +28,7 @@ export interface InsightsModel {
   paging: PageInfo;
   /** The `key` parameter's group, when it is in the range. */
   selected: InsightGroup | null;
-  /** Issue status, first seen, and assignee of every group in the range. */
+  /** Issue status, first seen, and assignee of the listed groups and the selected one. */
   issues: Record<string, IssueInfo>;
   /** True when the host keeps issue states (dismiss and mark fixed work). */
   hasIssues: boolean;
@@ -94,6 +94,7 @@ export const insightsPage: PageDef<InsightsModel> = {
     const bounds = firstSeenBounds(d, "rel.svc", serviceParam(d.params) ? (d.params.release ?? "") : "", null);
     const visible = groups.filter((g) => matches(g, d.params) && shown(g) && (!bounds || inBounds(bounds, all[g.key]!.firstSeenMs)));
     const page = pagedRows(visible, d.params, "", GROUP_PAGE_SIZE, INSIGHT_SORTS);
+    const selected = d.params.key ? (groups.find((g) => g.key === d.params.key) ?? null) : null;
     return {
       meta: metaOf(d),
       totals: totalsOf(groups),
@@ -102,8 +103,8 @@ export const insightsPage: PageDef<InsightsModel> = {
       groups: page.rows,
       matching: visible.length,
       paging: page.paging,
-      selected: d.params.key ? (groups.find((g) => g.key === d.params.key) ?? null) : null,
-      issues: all,
+      selected,
+      issues: Object.fromEntries([...page.rows, ...(selected ? [selected] : [])].map((g) => [g.key, all[g.key]!])),
       hasIssues: !!d.issues,
       releases: releasesOf(d, "rel.svc").map((r) => ({ version: r.version, firstMs: r.firstMs })),
       selectedUsers: d.params.key ? usersOf(d, "users") : null,

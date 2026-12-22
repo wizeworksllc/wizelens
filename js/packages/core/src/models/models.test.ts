@@ -90,6 +90,9 @@ describe("bell", () => {
     expect(notes.map((n) => n.kind)).toEqual(expect.arrayContaining(["error", "insight"]));
     expect(notes.every((n) => n.traceId && n.title && n.count > 0)).toBe(true);
     expect(notes.map((n) => n.timeMs)).toEqual(notes.map((n) => n.timeMs).sort((a, b) => b - a));
+    // A group key can hold a whole query: the bell sends a short id, still one per note.
+    expect(Math.max(...notes.map((n) => n.key.length))).toBeLessThan(30);
+    expect(new Set(notes.map((n) => n.key)).size).toBe(notes.length);
   });
 });
 

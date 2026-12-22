@@ -5,6 +5,7 @@ import { DEFAULT_SLOW_MS, type Health } from "../health.js";
 import type { ErrorEvent } from "../stats/errors.js";
 import { insightGroupOf, type InsightHit } from "../stats/insights.js";
 import type { RequestRow } from "../stats/requests.js";
+import { hash53 } from "../loose.js";
 import { exampleRows, groupNeed, listNeed, listOf, type Row } from "./read.js";
 
 export interface BellNote {
@@ -31,6 +32,8 @@ export const BELL_NOTES = 15;
 /** Risks read before the ones that are not errors are left out. */
 const RISKS = 50;
 const RECENT_MS = 5 * 60_000;
+/** A note shows one cut line. */
+const DETAIL_MAX = 200;
 
 const newest = (limit: number) => ({ top: true, order: { by: "lastMs" as const, desc: true, limit } });
 
@@ -53,6 +56,9 @@ function riskNote({ key, agg }: Row): BellNote {
   return { key: `s|${key}`, kind: "security", title: top.title, detail: top.endpoint, timeMs: agg.lastMs, count: agg.n, traceId: top.traceId };
 }
 
+/** A group's key can hold a whole query: the bell needs only a short id. */
+const short = (n: BellNote): BellNote => ({ ...n, key: `${n.kind}|${hash53(n.key)}`, detail: n.detail.slice(0, DETAIL_MAX) });
+
 const byNewest = (a: BellNote, b: BellNote) => b.timeMs - a.timeMs || (a.key < b.key ? -1 : 1);
 
 /** The bell's notes over the range, and the logo dot. It takes no parameters: it shows every service. */
@@ -70,6 +76,6 @@ export const bellPage: PageDef<BellModel> = {
     const notes = [...exampleRows(d, "bell.err").map(errorNote), ...exampleRows(d, "bell.ins").map(insightNote), ...risks.map(riskNote)];
     const slowest = listOf<RequestRow>(d, "bell.slowest").items[0];
     const warned = listOf(d, "bell.refused").items.length > 0 || (slowest?.durationMs ?? 0) >= DEFAULT_SLOW_MS;
-    return { notes: notes.sort(byNewest).slice(0, BELL_NOTES), health: listOf(d, "bell.failed").items.length > 0 ? "critical" : warned ? "warning" : null };
+    return { notes: notes.sort(byNewest).slice(0, BELL_NOTES).map(short), health: listOf(d, "bell.failed").items.length > 0 ? "critical" : warned ? "warning" : null };
   },
 };

@@ -25,6 +25,8 @@ const NO_PARAMS: Record<string, string> = {};
 /** How often a server model is asked for again while the page is open; with a change stream, only as a fallback. */
 const SERVER_REFRESH_MS = 15_000;
 const STREAM_FALLBACK_MS = 120_000;
+/** The bell reads a whole day on every page: once a minute, not on each change. */
+const BELL_REFRESH_MS = 60_000;
 
 /** Pages where `service` names a row or the page itself, not a filter: the chosen service does not apply there. */
 const OWN_SERVICE: ReadonlySet<PageName> = new Set(["services", "service"]);
@@ -93,13 +95,14 @@ function modelUrl(page: PageName, params: Record<string, string>, range: string)
   return `./api/models/${page}?${q.toString()}`;
 }
 
-function useServerModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean, fixed?: TimeRange): PageModel<P> {
+function useServerModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean, fixed?: TimeRange, everyMs?: number): PageModel<P> {
   const [chosen] = useRange();
   const range = fixed ?? chosen;
   const { updatedMs } = useData();
   const changes = `${useChangeTick()}.${useIssueTick()}`;
   // New data reloads at once when the host streams changes; the old numbers stay on screen until the new ones arrive.
-  const tick = `${changes} ${Math.floor(updatedMs / (useHost().has("changes") ? STREAM_FALLBACK_MS : SERVER_REFRESH_MS))}`;
+  const refreshMs = useHost().has("changes") ? STREAM_FALLBACK_MS : SERVER_REFRESH_MS;
+  const tick = everyMs ? `${Math.floor(updatedMs / everyMs)}` : `${changes} ${Math.floor(updatedMs / refreshMs)}`;
   const url = enabled ? modelUrl(page, params, range) : null;
   // A page opened again shows its last numbers at once; the fresh ones replace them when they arrive.
   const [state, setState] = useState<{ url: string | null; model: ModelOf<P> | null; error: string | null }>(() => ({ url: null, model: lastSeen<ModelOf<P>>(url), error: null }));
@@ -148,7 +151,7 @@ export function useServerErrorCount(): number | null {
 export function useBell(): ModelOf<"bell"> | null {
   const server = useHost().has("serverStats");
   const local = useLocalModel("bell", NO_PARAMS, !server, "24h");
-  const remote = useServerModel("bell", NO_PARAMS, server, "24h");
+  const remote = useServerModel("bell", NO_PARAMS, server, "24h", BELL_REFRESH_MS);
   return (server ? remote : local).model;
 }
 

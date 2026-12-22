@@ -52,10 +52,10 @@ describe("parity: a live slow query threshold, as in-app hosts use", () => {
       const before = legacy.PAGE_MODELS.database(legacy.modelInput(scenarioTraces(), range, SCENARIO_NOW, { slowQueryMs: 10 }, {}));
       expect(now.summary.slow).not.toBe(newModel("database", range).summary.slow);
       // Slow query insights follow the threshold now; the old code kept 100 ms for them.
-      const { insights, ...rest } = normalizeModel("database", now) as { insights: unknown[] };
-      const { insights: oldInsights, ...oldRest } = normalizeModel("database", before) as { insights: unknown[] };
+      const { insights: _new, insightCount, ...rest } = normalizeModel("database", now) as { insights: unknown; insightCount: number };
+      const { insights: _old, insightCount: oldCount, ...oldRest } = normalizeModel("database", before) as { insights: unknown; insightCount: number };
       expect(differences(rest, oldRest)).toEqual([]);
-      expect(insights.length).toBeGreaterThan(oldInsights.length);
+      expect(insightCount).toBeGreaterThan(oldCount);
     }
   });
 });

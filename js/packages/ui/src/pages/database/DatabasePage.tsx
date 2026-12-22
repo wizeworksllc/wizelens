@@ -16,14 +16,14 @@ import { ModelState } from "../../ui/ModelState";
 import "../../styles/pages/database.css";
 
 function DbStatCards({ stats }: { stats: DatabaseModel }) {
-  const { summary, change, sparks, insights, meta } = stats;
+  const { summary, change, sparks, insightCount, meta } = stats;
   const compareLabel = meta.compareLabel;
   return (
     <div className="wl-grid wl-grid-stats">
       <StatCard icon={Database} label="SQL Queries" value={fmtCount(summary.queries)} change={change.queries} upIsGood={false} compareLabel={compareLabel} series={sparks.queries} />
       <StatCard icon={Clock} label="Avg Query Duration" value={fmtMs(summary.avgMs)} change={change.avgMs} upIsGood={false} compareLabel={compareLabel} series={sparks.avgMs} />
       <StatCard icon={TriangleAlert} label="Slow Queries" value={fmtCount(summary.slow)} change={change.slow} upIsGood={false} compareLabel={compareLabel} series={sparks.slow} danger />
-      <StatCard icon={Lightbulb} label="Potential Improvements" href={hrefTo("insights", [], { area: "database" })} value={fmtCount(insights.length)} change={change.insights} upIsGood={false} compareLabel={compareLabel} />
+      <StatCard icon={Lightbulb} label="Potential Improvements" href={hrefTo("insights", [], { area: "database" })} value={fmtCount(insightCount)} change={change.insights} upIsGood={false} compareLabel={compareLabel} />
     </div>
   );
 }

@@ -73,6 +73,10 @@ const TIES: Record<string, (m: Obj) => void> = {
   database: (m) => {
     // The table count, the filter, paging, and database options are new; the legacy model had none.
     for (const k of ["tableCount", "tablePaging", "filter", "page", "size", "databases"]) delete m[k];
+    // The page sends its top three insights and their count; the legacy model sent all.
+    const insights = m.insights as unknown[];
+    m.insightCount ??= insights.length;
+    m.insights = insights.slice(0, 3);
     m.queries = sortBy(m.queries, num("avgMs"), str("key"));
     m.tables = sortBy(m.tables, num("queries"), str("table"));
   },

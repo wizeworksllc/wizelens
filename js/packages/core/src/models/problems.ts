@@ -25,6 +25,7 @@ export interface ProblemsModel {
   sensitivity: Sensitivity;
   starts: number[];
   bucketMs: number;
+  /** The listed problems. Without the `details` parameter they come without anomalies and with their main cause only: `selected` has all. */
   problems: Problem[];
   /** Problems before the limit. */
   total: number;
@@ -61,6 +62,9 @@ function rowInfoOf(d: PageData): (row: string) => ServiceRowInfo | null {
   };
 }
 
+/** What a list shows of a problem: 50 whole ones are close to a megabyte. */
+const listed = (p: Problem): Problem => ({ ...p, anomalies: [], causes: p.cause ? [p.cause] : [] });
+
 function problemsModel(d: PageData): ProblemsModel {
   const mode = baselineModeOf(d);
   const { window, buckets, bucketMs } = problemGrid(d);
@@ -79,7 +83,7 @@ function problemsModel(d: PageData): ProblemsModel {
     sensitivity,
     starts,
     bucketMs,
-    problems: all.slice(0, PROBLEMS_MAX),
+    problems: d.params.details ? all.slice(0, PROBLEMS_MAX) : all.slice(0, PROBLEMS_MAX).map(listed),
     total: all.length,
     ongoing: all.filter((p) => p.ongoing).length,
     anomalies: all.reduce((t, p) => t + p.anomalyCount, 0),
@@ -88,7 +92,7 @@ function problemsModel(d: PageData): ProblemsModel {
   };
 }
 
-/** The Problems page. Params: service (the chosen service), sensitivity (high, medium, low), and from a link problem (an id), at (ms), and focus (a service). */
+/** The Problems page. Params: service (the chosen service), sensitivity (high, medium, low), details (1: whole problems in the list), and from a link problem (an id), at (ms), and focus (a service). */
 export const problemsPage: PageDef<ProblemsModel> = {
   needs: () => problemNeeds(),
   followUp: problemFollowUp,

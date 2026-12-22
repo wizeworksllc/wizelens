@@ -101,6 +101,10 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: "Stats are catching up" no longer counts traces that are done.** When two services sent parts of one trace
+  at almost the same moment, the older part could be saved last, and its older time was noted as "stats done up to
+  here". The trace then looked unfinished for up to 6 hours, though its numbers were right. The newest time now wins.
+  A part that arrives while a trace's stats are being made is now always added to them.
 - **The bell asks the server once a minute.** It asked on each change, and each answer read a whole day. Its answer is
   smaller too.
 - **The Database, Insights, and Security pages send only what they show.** They sent every insight of the range (3.5 MB for a

@@ -33,15 +33,16 @@ interface Stored {
   contrib: string;
   /** The trace's fact row keys (see factKeysOf); "" when it settled before they were kept. */
   keys: string;
+  settledMs: number;
 }
 
 /** Stored contributions and fact keys of some traces, by trace id. */
 async function storedStates(ch: ChClient, project: string, ids: readonly string[]): Promise<Map<string, Stored>> {
-  const rows = await ch.query<{ trace_id: string; contrib: string; fact_keys: string }>(
-    "SELECT trace_id, contrib, fact_keys FROM settle_state FINAL PREWHERE has({p2:Array(String)}, trace_id) WHERE project_id = {p1:String}",
+  const rows = await ch.query<{ trace_id: string; contrib: string; fact_keys: string; settled_ms: number }>(
+    "SELECT trace_id, contrib, fact_keys, settled_ms FROM settle_state FINAL PREWHERE has({p2:Array(String)}, trace_id) WHERE project_id = {p1:String}",
     [project, ids],
   );
-  return new Map(rows.map((r) => [r.trace_id, { contrib: r.contrib, keys: r.fact_keys }]));
+  return new Map(rows.map((r) => [r.trace_id, { contrib: r.contrib, keys: r.fact_keys, settledMs: r.settled_ms }]));
 }
 
 interface ProjectWork {
@@ -71,7 +72,9 @@ async function projectWork(ch: ChClient, t: ProjectTask): Promise<ProjectWork> {
     if (facts) for (const [t, rows] of Object.entries(factRows(facts, scope, trace)) as [FactTable, unknown[][]][]) raw[t].push(...rows);
     const start = trace?.startMs ?? now;
     const stateKeep = isLooseTraceId(d.traceId) ? logRetentionMs : retentionMs;
-    work.states.push({ project_id: project, org_id: t.org, trace_id: d.traceId, settled_ms: d.updatedMs, contrib: next ? JSON.stringify(withoutTop(next)) : "", ver, expire_ms: start + stateKeep });
+    // Never goes back: a late write with an older time would leave the trace looking unsettled for hours.
+    const settledMs = Math.max(d.updatedMs, old?.settledMs ?? 0);
+    work.states.push({ project_id: project, org_id: t.org, trace_id: d.traceId, settled_ms: settledMs, contrib: next ? JSON.stringify(withoutTop(next)) : "", ver, expire_ms: start + stateKeep });
   });
   const timeOf = (r: Row) => Number(r.start_ms ?? r.time_ms ?? now);
   const expireOf = (r: Row, table: FactTable) => timeOf(r) + factKeepOf(table, r, keep);

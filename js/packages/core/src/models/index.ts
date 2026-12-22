@@ -1,6 +1,7 @@
 import type { Executor, PageContext, PageDef, SyncExecutor } from "../scale/needs.js";
 import { computePage, computePageSync, type ModelOfDef } from "../scale/run.js";
 import { badgesPage } from "./badges.js";
+import { bellPage } from "./bell.js";
 import { databasePage } from "./database.js";
 import { errorsPage } from "./errors.js";
 import { insightsPage } from "./insights.js";
@@ -59,6 +60,7 @@ export * from "./insights.js";
 export * from "./traces.js";
 export * from "./traffic.js";
 export * from "./badges.js";
+export * from "./bell.js";
 export * from "./alerts.js";
 export * from "./uptime.js";
 export * from "./anomaly-alert.js";
@@ -99,6 +101,7 @@ export const PAGES = {
   insights: insightsPage,
   security: securityPage,
   badges: badgesPage,
+  bell: bellPage,
   uptime: uptimePage,
   problems: problemsPage,
   users: usersPage,

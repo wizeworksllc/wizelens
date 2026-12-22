@@ -72,9 +72,10 @@ function localModel<P extends PageName>(page: P, params: Record<string, string>,
   return runPageSync(page, { ...ctx, ...search }, executorFor(traces, slowQueryMs));
 }
 
-function useLocalModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean): PageModel<P> {
+function useLocalModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean, fixed?: TimeRange): PageModel<P> {
   const data = useData();
-  const [range] = useRange();
+  const [chosen] = useRange();
+  const range = fixed ?? chosen;
   const slowQueryMs = data.info?.analysis?.slowQueryMs ?? DEFAULT_SLOW_QUERY_MS;
   const tags = useTags()?.active ?? NO_ACTIVE;
   const model = useMemo(
@@ -92,8 +93,9 @@ function modelUrl(page: PageName, params: Record<string, string>, range: string)
   return `./api/models/${page}?${q.toString()}`;
 }
 
-function useServerModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean): PageModel<P> {
-  const [range] = useRange();
+function useServerModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean, fixed?: TimeRange): PageModel<P> {
+  const [chosen] = useRange();
+  const range = fixed ?? chosen;
   const { updatedMs } = useData();
   const changes = `${useChangeTick()}.${useIssueTick()}`;
   // New data reloads at once when the host streams changes; the old numbers stay on screen until the new ones arrive.
@@ -140,6 +142,14 @@ export function useServerErrorCount(): number | null {
   const params = useMemo(() => withScope("badges", NO_PARAMS, service, period), [service, period]);
   const badges = useServerModel("badges", params, server);
   return server ? (badges.model?.errors ?? 0) : null;
+}
+
+/** The bell's notes and the logo dot: always the last day, every service. */
+export function useBell(): ModelOf<"bell"> | null {
+  const server = useHost().has("serverStats");
+  const local = useLocalModel("bell", NO_PARAMS, !server, "24h");
+  const remote = useServerModel("bell", NO_PARAMS, server, "24h");
+  return (server ? remote : local).model;
 }
 
 /** A page with these parameters only (and the chosen service), not the route's: for example a saved search's chart. */

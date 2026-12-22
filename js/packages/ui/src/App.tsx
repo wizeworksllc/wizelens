@@ -1,5 +1,5 @@
 import { type ComponentType, lazy, Suspense, useEffect, useMemo } from "react";
-import { errorEvents, type Health, isFailed, requestRows } from "@wizeworks/lens-core/internal";
+import { errorEvents, type Health } from "@wizeworks/lens-core/internal";
 import { TraceDetail } from "./pages/trace/TraceDetailPage";
 import { TraceCompare } from "./pages/trace/TraceCompare";
 import { AlertsPage } from "./pages/alerts/AlertsPage";
@@ -10,7 +10,7 @@ import { AuthGate } from "./shell/auth/AuthGate";
 import { useData, useWindowed } from "./data/hooks";
 import { useHost } from "./data/host";
 import { useZoneOnce } from "./data/notifications";
-import { useServerErrorCount } from "./data/models";
+import { useBell, useServerErrorCount } from "./data/models";
 import { applyTheme, useTheme } from "./data/prefs";
 import { useViewInUrl } from "./data/urlState";
 import { useClockPref, useTimeZonePref } from "./data/period";
@@ -82,18 +82,8 @@ const PAGES: Record<Exclude<PageId, "trace" | "shared" | "status" | "team" | Aut
   account: AccountPage,
 };
 
-const RECENT_MS = 5 * 60_000;
-const DOT: Partial<Record<Health, string>> = { critical: "var(--wl-red)", warning: "var(--wl-orange)" };
-
 /** Logo dot: red after a recent failure, orange after a recent slow request, else brand blue. */
-function useHealthDot(): string | undefined {
-  const data = useData();
-  return useMemo(() => {
-    const recent = requestRows(data.traces.filter((t) => t.startMs >= data.updatedMs - RECENT_MS));
-    if (recent.some(isFailed)) return DOT.critical;
-    return recent.some((r) => r.health === "warning") ? DOT.warning : undefined;
-  }, [data.traces, data.updatedMs]);
-}
+const DOT: Partial<Record<Health, string>> = { critical: "var(--wl-red)", warning: "var(--wl-orange)" };
 
 /** An old Team or Settings link: open the page its section moved to. */
 function Moved({ href }: { href: string }) {
@@ -137,7 +127,8 @@ function Shell() {
   const route = useRoute();
   const data = useData();
   const win = useWindowed();
-  const dot = useHealthDot();
+  const bell = useBell();
+  const dot = bell?.health ? DOT[bell.health] : undefined;
   // Signed in on the cloud: emails use this browser's zone until the person picks one.
   useZoneOnce(useHost().has("accounts"));
   const [zone] = useTimeZonePref();
@@ -165,7 +156,7 @@ function Shell() {
       </button>
       <Sidebar page={route.page} counts={{ errors }} dot={dot} />
       <div className="wl-main">
-        <TopBar data={data} />
+        <TopBar data={data} bell={bell} />
         <UpdateBanner />
         <EmailBanner />
         <MissedProjectBanner />

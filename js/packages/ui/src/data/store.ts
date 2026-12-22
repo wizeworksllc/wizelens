@@ -21,9 +21,10 @@ const OVERLAP_MS = 30_000;
 const KEEP_MS = 48 * 60 * 60_000;
 
 const isHub = (info: ServiceInfo | null) => !!info?.capabilities?.includes("registry");
-/** Hosts that compute page numbers keep only recent traces here, for the bell and search. */
-const RECENT_LIMIT = 300;
-const limitFor = (info: ServiceInfo | null) => (info?.capabilities?.includes("serverStats") ? RECENT_LIMIT : undefined);
+/** Hosts that compute page numbers answer the bell and search too: no traces are loaded from them, only the services they know. */
+const computes = (info: ServiceInfo | null) => !!info?.capabilities?.includes("serverStats");
+/** How often such a host is asked for its services once it has some. Pages ask for their own numbers. */
+const COMPUTED_POLL_MS = 15_000;
 const scopeKey = (s: Scope) => `${s.env}
 ${s.org}
 ${s.project}`;
@@ -86,8 +87,14 @@ export class DataStore {
   refresh(): void {
     if (this.#timer) clearTimeout(this.#timer);
     void this.#pollAll().finally(() => {
-      this.#timer = document.hidden ? null : setTimeout(() => this.refresh(), POLL_MS);
+      this.#timer = document.hidden ? null : setTimeout(() => this.refresh(), this.#pollMs());
     });
+  }
+
+  /** Often while waiting for the first service, or when the numbers are computed here. */
+  #pollMs(): number {
+    const self = [...this.#sources.values()].find((s) => s.self);
+    return computes(self?.info ?? null) && self?.status === "ok" && this.#registry?.services.length ? COMPUTED_POLL_MS : POLL_MS;
   }
 
   async #pollAll(): Promise<void> {
@@ -98,7 +105,8 @@ export class DataStore {
       for (const s of todo) done.add(s.endpoint);
       await Promise.all(todo.map((s) => this.#pollSource(s)));
     }
-    await this.#pollRegistry();
+    const self = [...this.#sources.values()].find((s) => s.self);
+    if (!computes(self?.info ?? null)) await this.#pollRegistry();
     this.#emit();
   }
 
@@ -124,7 +132,9 @@ export class DataStore {
       const selfInfo = [...this.#sources.values()].find((s) => s.self)?.info ?? null;
       const skip = !source.self && isHub(selfInfo) && !fitsScope(source.info, this.#scope);
       const since = last === undefined ? null : last - OVERLAP_MS;
-      const traces = skip ? [] : await loadTraces(source.endpoint, since, hub ? this.#scope : null, limitFor(source.info));
+      // A failed read of the services marks the host as down, as a failed read of its traces does elsewhere.
+      if (hub && computes(source.info)) this.#registry = await loadRegistry(source.endpoint, this.#scope);
+      const traces = skip || computes(source.info) ? [] : await loadTraces(source.endpoint, since, hub ? this.#scope : null);
       this.#lastPoll.set(source.endpoint, started);
       this.#ingest(source.endpoint, traces);
       Object.assign(source, { status: "ok", error: null, lastOkMs: started });

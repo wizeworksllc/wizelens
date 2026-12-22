@@ -83,11 +83,11 @@ export const insightsPage: PageDef<InsightsModel> = {
     const life = groupNeed("ins.life", "ins", "all", service ? { service } : {});
     const releases = service ? [releasesNeed("rel.svc", service)] : [];
     const users = ctx.params.key ? [usersNeed("users", "ins.u", [ctx.params.key])] : [];
-    return uniqueNeeds([...META_NEEDS, ...insightNeeds("cur", "all", service), ...insightNeeds("prev", "all", service), life, ...releases, ...users]);
+    return uniqueNeeds([...META_NEEDS, ...insightNeeds("cur", "all", service), ...insightNeeds("prev", "all", service, "totals"), life, ...releases, ...users]);
   },
   model(d) {
     const groups = insightGroupsOf(d, "cur");
-    const prev = insightGroupsOf(d, "prev");
+    const prev = insightGroupsOf(d, "prev", "all", "totals");
     const status = isIssueFilter(d.params.status) ? d.params.status : "unresolved";
     const all = insightIssues(d, groups);
     const shown = (g: InsightGroup) => status === "all" || all[g.key]!.status === status || (status === "unresolved" && all[g.key]!.status === "regressed");

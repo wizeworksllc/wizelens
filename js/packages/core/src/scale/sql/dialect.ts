@@ -63,6 +63,22 @@ export function lit(v: number): string {
 /** A time (ms) written into SQL to compare with a time column. ClickHouse uses its sort key only when the literal is a Float64, as the column is. */
 export const msLit = (d: Dialect, v: number): string => (d.name === "ch" ? `toFloat64(${lit(v)})` : lit(v));
 
+/** ClickHouse takes at most 128 KB for one parameter, and a list of SQL texts can pass that. */
+const CH_LIST_BYTES = 60_000;
+
+/** `values` in lists that each fit one ClickHouse parameter. */
+function chLists(values: readonly string[]): string[][] {
+  const out: string[][] = [[]];
+  let size = 0;
+  for (const v of values) {
+    const bytes = v.length * 3 + 4;
+    if (size && size + bytes > CH_LIST_BYTES) (out.push([]), (size = 0));
+    out.at(-1)!.push(v);
+    size += bytes;
+  }
+  return out;
+}
+
 /** Collects parameters in text order, so the same builder serves `$n` and `?`. */
 export class SqlText {
   readonly params: unknown[] = [];
@@ -79,7 +95,11 @@ export class SqlText {
   /** `col` is one of `values`. */
   in(col: string, values: readonly string[]): string {
     if (this.d.name === "pg") return `${col} = ANY(${this.p(values.map((v) => paramOf(this.d, v)))})`;
-    if (this.d.name === "ch") return values.length ? `${col} IN ${this.p([...values])}` : "1 = 0";
+    if (this.d.name === "ch") {
+      if (!values.length) return "1 = 0";
+      const lists = chLists(values).map((l) => `${col} IN ${this.p(l)}`);
+      return lists.length > 1 ? `(${lists.join(" OR ")})` : lists[0]!;
+    }
     return `${col} IN (SELECT value FROM json_each(${this.p(JSON.stringify(values))}))`;
   }
 

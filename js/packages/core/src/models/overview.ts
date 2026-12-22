@@ -9,7 +9,7 @@ import { type ErrorGroup, rawService } from "../stats/errors.js";
 import type { ServiceRow } from "../stats/services.js";
 import { headlineNeeds, headlinesFrom } from "./headlines.js";
 import { META_NEEDS, type ModelMeta, metaOf, scoped, serviceParam } from "./input.js";
-import { insightGroupsOf, insightNeeds } from "./insight-groups.js";
+import { insightGroupsOf, insightNeeds, shownInsightNeeds, shownInsights } from "./insight-groups.js";
 import type { Apdex } from "./apdex.js";
 import { apdexNeed, apdexOverall } from "./apdex-rows.js";
 import { issueInfos, lifeNeed } from "./error-issues.js";
@@ -60,10 +60,10 @@ const TOP_INSIGHTS = 3;
 const RECENT_ERRORS = 50;
 const TOP_FRESH = 5;
 
-/** Insights nobody marked fixed or dismissed. */
-function openInsights(d: PageData, groups: InsightGroup[]): InsightGroup[] {
+/** The top insights nobody marked fixed or dismissed, picked by their totals. */
+function topInsights(d: PageData, groups: InsightGroup[]): InsightGroup[] {
   const info = insightIssues(d, groups);
-  return groups.filter((g) => info[g.key]!.status === "unresolved" || info[g.key]!.status === "regressed");
+  return groups.filter((g) => info[g.key]!.status === "unresolved" || info[g.key]!.status === "regressed").slice(0, TOP_INSIGHTS);
 }
 
 function freshErrorsOf(d: PageData): OverviewModel["freshErrors"] {
@@ -114,26 +114,27 @@ export const overviewPage: PageDef<OverviewModel> = {
       ...serviceNeeds("cur"),
       ...(service ? edgeNeeds() : []),
       listNeed("recent", "requests", "cur", { limit: TOP_RECENT, filter: service ? { service: rawService(service) } : {} }),
-      ...insightNeeds("cur", "all", service),
-      ...insightNeeds("prev", "all", service),
+      ...insightNeeds("cur", "all", service, "totals"),
+      ...insightNeeds("prev", "all", service, "totals"),
       lifeNeed(service ?? ""),
       apdexNeed(service ? `api:${rawService(service)}` : undefined),
       groupNeed("err.recent", "err.g", "cur", { top: true, order: { by: "lastMs", desc: true, limit: RECENT_ERRORS }, ...(service ? { filter: { prefix: `${service}|` } } : {}) }),
     ]);
   },
+  followUp: (ctx, first) => shownInsightNeeds(topInsights({ ...ctx, ...first }, insightGroupsOf(first, "cur", "all", "totals")), serviceParam(ctx.params)),
   model(d) {
-    const groups = insightGroupsOf(d, "cur");
+    const groups = insightGroupsOf(d, "cur", "all", "totals");
     const headlines = headlinesFrom(d, "h");
     return {
       meta: metaOf(d),
       empty: headlines.total.value === 0,
       headlines,
-      insightsFound: insightHeadline(groups, insightGroupsOf(d, "prev"), d.window),
+      insightsFound: insightHeadline(groups, insightGroupsOf(d, "prev", "all", "totals"), d.window),
       activity: activityOf(d),
       timing: timingOf(d),
       services: servicesOf(d, serviceParam(d.params)).slice(0, TOP_SERVICES),
       recent: listOf<RequestItem>(d, "recent").items,
-      insights: openInsights(d, groups).slice(0, TOP_INSIGHTS),
+      insights: shownInsights(d, topInsights(d, groups)),
       freshErrors: freshErrorsOf(d),
       apdex: apdexOverall(d),
     };

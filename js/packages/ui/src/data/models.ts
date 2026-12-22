@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type ActiveTag, activeTags, isStructuredSearch, LIST_SEARCH_KIND, memorySearchIds, memoryExecutor, type ModelOf, pageContext, type PageName, type Release, runPageSync, type SyncExecutor, type TimeRange, type Trace } from "@wizeworks/lens-core/internal";
 import { CLIENT_PAGING, useRoute } from "../routes";
+import { useCalmTick } from "./calmTick";
 import { useChangeTick } from "./changes";
 import { useIssueTick } from "./issues";
 import { publishReleases } from "./releases";
@@ -99,7 +100,8 @@ function useServerModel<P extends PageName>(page: P, params: Record<string, stri
   const [chosen] = useRange();
   const range = fixed ?? chosen;
   const { updatedMs } = useData();
-  const changes = `${useChangeTick()}.${useIssueTick()}`;
+  const { calm, loading } = useCalmTick(useChangeTick());
+  const changes = `${calm}.${useIssueTick()}`;
   // New data reloads at once when the host streams changes; the old numbers stay on screen until the new ones arrive.
   const refreshMs = useHost().has("changes") ? STREAM_FALLBACK_MS : SERVER_REFRESH_MS;
   const tick = everyMs ? `${Math.floor(updatedMs / everyMs)}` : `${changes} ${Math.floor(updatedMs / refreshMs)}`;
@@ -114,6 +116,7 @@ function useServerModel<P extends PageName>(page: P, params: Record<string, stri
     const before = lastSeen<ModelOf<P>>(url);
     if (fresh && before) setState((s) => ({ ...s, model: before }));
     const load = apiFetch<ModelOf<P>>(url);
+    void load.catch(() => undefined).finally(loading());
     // Only a load the person waits on shows the bar; a refresh in the background does not.
     void (fresh ? trackLoad(load) : load)
       .then((model) => {
@@ -122,7 +125,7 @@ function useServerModel<P extends PageName>(page: P, params: Record<string, stri
       })
       .catch((err: unknown) => live && setState((s) => ({ ...s, url, error: err instanceof Error ? err.message : String(err) })));
     return () => void (live = false);
-  }, [url, tick]);
+  }, [url, tick, loading]);
   return { model: state.model, loading: state.url !== url && !state.error, error: state.error };
 }
 

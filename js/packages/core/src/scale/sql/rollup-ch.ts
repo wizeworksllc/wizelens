@@ -1,9 +1,8 @@
 // Rollup reads on ClickHouse: the database adds up, spreads, ranks, and packs each key into one row. A need's parts start together, so they go as one statement and agree with each other.
 import type { TimeWindow } from "../../stats/common.js";
-import { type Agg, emptyAgg, trimAgg } from "../agg.js";
 import { KIND_SPEC } from "../kinds.js";
-import type { GroupNeed, GroupRows, SeriesNeed, SeriesRows } from "../needs.js";
-import { planSeries, planTotals, type Segment, type Tier } from "../window.js";
+import type { GroupNeed, GroupRows } from "../needs.js";
+import { planTotals, type Segment } from "../window.js";
 import { lit, msLit, num, type SqlSource, SqlText } from "./dialect.js";
 import { keyCols, shownKey, shownTop } from "./rollup-keys.js";
 import { byKeyOrder, countGroups, groupAgg, parseTop, totalsSql } from "./rollup-sql.js";
@@ -14,7 +13,7 @@ type Row = Record<string, unknown>;
 type Pairs = readonly (readonly unknown[])[];
 
 const IDS_BUCKETS = 3;
-const pairsOf = (v: unknown): Pairs => (Array.isArray(v) ? (v as Pairs) : []);
+export const pairsOf = (v: unknown): Pairs => (Array.isArray(v) ? (v as Pairs) : []);
 
 interface Read {
   src: SqlSource;
@@ -112,60 +111,4 @@ export async function groupsCh(src: SqlSource, need: GroupNeed, w: TimeWindow, n
   if (!need.order) rows.sort(byKeyOrder);
   fillExtras(r, rows, hists, tops, ids);
   return { rows, total: found.length ? num(found[0]!.total) : need.order?.offset ? await countGroups(src, need, segs) : 0 };
-}
-
-/** Tier rows of a series with their page bucket `b` and share of it: the bucket holding the middle, or each one overlapped. */
-function placedSql(q: SqlText, src: SqlSource, need: SeriesNeed, w: TimeWindow, plan: { tier: Tier; mode: "sql" | "split" }, table: string, cols: readonly string[]): string {
-  const ms = plan.tier.ms;
-  const split = plan.mode === "split";
-  const [from, size] = [msLit(q.d, w.from), lit((w.to - w.from) / need.buckets)];
-  const k = need.split ? `${keyCols(src, need.kind)}, ` : "";
-  const lo = `greatest(bucket_ms, ${from})`;
-  const hi = `least(bucket_ms + ${lit(ms)}, ${msLit(q.d, w.to)})`;
-  const last = lit(need.buckets - 1);
-  const b = split
-    ? `arrayJoin(range(toUInt32(floor((${lo} - ${from}) / ${size})), toUInt32(least(${lit(need.buckets)}, ceil((${hi} - ${from}) / ${size})))))`
-    : `toUInt32(least(${last}, floor((bucket_ms + ${lit(ms / 2)} - ${from}) / ${size})))`;
-  const share = split ? `greatest(0, least(${hi}, ${from} + (b + 1) * ${size}) - greatest(${lo}, ${from} + b * ${size})) / ${lit(ms)}` : "1";
-  const pad = split ? ms : ms / 2;
-  const range = [`bucket_ms ${split ? ">" : ">="} ${msLit(q.d, w.from - pad)}`, `bucket_ms < ${msLit(q.d, split ? w.to : w.to - pad)}`];
-  const where = [...kindWhere(q, src, need.kind, need.filter), ...range].join(" AND ");
-  return `SELECT ${k}${b} AS b, ${share} AS share, ${cols.join(", ")} FROM ${table}_t WHERE ${where}`;
-}
-
-/** A kind per page bucket, summed over keys or per key: one row per key, holding its buckets. */
-export async function seriesCh(src: SqlSource, need: SeriesNeed, w: TimeWindow, now: number, retentionMs: number): Promise<SeriesRows> {
-  const spec = KIND_SPEC[need.kind];
-  const fresh = () => Array.from({ length: need.buckets }, () => trimAgg(emptyAgg(spec.hist), { hist: need.hist, times: false }));
-  const byKey: Record<string, Agg[]> = need.split ? {} : { "": fresh() };
-  if (w.to <= w.from) return { byKey };
-  const plan = planSeries(w, need.buckets, now, retentionMs);
-  const cols = ["n", "err", "sum_v", ...spec.counters.map((_, i) => `c${i}`)];
-  const k = need.split ? `${keyCols(src, need.kind)}, ` : "";
-  const byKeys = need.split ? ` GROUP BY ${keyCols(src, need.kind)}` : "";
-  const read = (build: (q: SqlText) => string) => {
-    const q = new SqlText(src.d);
-    const sql = build(q);
-    return src.run.all(sql, q.params);
-  };
-  const sums = cols.map((c, i) => `sum(${c} * share) AS v${i}`).join(", ");
-  const values = read((q) => `SELECT ${k}groupArray((b, ${cols.map((_, i) => `v${i}`).join(", ")})) AS v FROM (SELECT ${k}b, ${sums} FROM (${placedSql(q, src, need, w, plan, plan.tier.table, cols)}) GROUP BY ${k}b HAVING v0 > 1e-9)${byKeys}`);
-  const bins = need.hist && spec.hist
-    ? read((q) => `SELECT ${k}groupArray((b, bin, total)) AS v FROM (SELECT ${k}b, bin, sum(cnt * share) AS total FROM (${placedSql(q, src, need, w, plan, plan.tier.hist, ["bin", "cnt"])}) GROUP BY ${k}b, bin HAVING abs(total) > 1e-9)${byKeys}`)
-    : [];
-  const [rows, hists] = await Promise.all([values, bins]);
-  const keyOf = (x: Row) => (need.split ? shownKey(src, need.kind, x) : "");
-  for (const x of rows) {
-    const list = (byKey[keyOf(x)] ??= fresh());
-    for (const [b, n, err, sum, ...c] of pairsOf(x.v)) {
-      const a = list[num(b)]!;
-      [a.n, a.err, a.sum] = [num(n), num(err), num(sum)];
-      c.forEach((v, i) => (a.c[i] = num(v)));
-    }
-  }
-  for (const x of hists) {
-    const list = byKey[keyOf(x)];
-    if (list) for (const [b, bin, cnt] of pairsOf(x.v)) list[num(b)]!.hist![num(bin)] = num(cnt);
-  }
-  return { byKey };
 }

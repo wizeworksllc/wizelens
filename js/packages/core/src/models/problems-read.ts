@@ -1,4 +1,5 @@
 // What the Problems page reads: services and their endpoints per bucket now and in earlier windows, releases (rel), and error groups.
+import { MIN_ERRORS, MIN_P95_ITEMS, MIN_REQUESTS } from "../anomaly/baseline.js";
 import { type BaselineMode, baselineModeOf, probeNeeds, shiftsOf } from "../anomaly/shifts.js";
 import type { ErrorSeen, VersionSeen } from "../anomaly/causes.js";
 import type { KeyBuckets } from "../anomaly/detect.js";
@@ -35,6 +36,8 @@ const gridWindow = (g: ProblemGrid, shift: WindowRef): TimeWindow => windowOfRef
 const ERRORS_MAX = 500;
 /** Versions and error groups checked against the week before. */
 const BEFORE_KEYS_MAX = 200;
+/** Shared-out buckets can add up to a hair under a whole number. */
+const ROUNDING = 1e-6;
 
 /** The two levels a baseline is kept at: Services rows and their endpoints (queries, calls). */
 const LEVELS = [
@@ -65,7 +68,9 @@ function errorCandidates(d: NeedResults, ctx: PageContext): string[] {
 export function problemFollowUp(ctx: PageContext, first: NeedResults): Need[] {
   const g = problemGrid(ctx);
   const wins: WindowRef[] = ["cur", ...shiftsOf(baselineModeOf(first))];
-  const series = LEVELS.flatMap((l) => wins.map((w) => seriesNeed(seriesId(l.id, w), l.kind, gridWindow(g, w), g.buckets, { split: true, hist: true })));
+  // Only a busy endpoint can be above its normal. Every service is read, as they tell which earlier windows have data.
+  const busy = { window: g.window, n: Math.min(MIN_REQUESTS, MIN_P95_ITEMS) - ROUNDING, err: MIN_ERRORS - ROUNDING };
+  const series = LEVELS.flatMap((l) => wins.map((w) => seriesNeed(seriesId(l.id, w), l.kind, gridWindow(g, w), g.buckets, { split: true, hist: "p95", ...(l.id === "ep" ? { busy } : {}) })));
   const versions = rowsOf(first, "pb.ver").map((r) => r.key).slice(0, BEFORE_KEYS_MAX);
   const errors = errorCandidates(first, ctx);
   return [

@@ -54,7 +54,10 @@ export interface SeriesNeed {
   buckets: BucketCount;
   filter?: KeyFilter;
   split?: boolean;
-  hist?: boolean;
+  /** "p95": good for the 95th percentile only; the database may send just its bin. */
+  hist?: boolean | "p95";
+  /** With `split`: the page needs only keys that in one bucket of this window have at least `n` items or `err` failures. ClickHouse leaves the others out, as a big host has thousands; small stores may send them. */
+  busy?: { window: TimeWindow; n: number; err: number };
   /** Only this service's items, as on `GroupNeed`. */
   service?: string;
 }

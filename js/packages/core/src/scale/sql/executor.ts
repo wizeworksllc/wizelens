@@ -4,8 +4,9 @@ import type { Trace } from "../../types.js";
 import { emptyResults, type Executor, type NeedResults, type PageContext, type TraceNeed, windowOfRef } from "../needs.js";
 import { collate, msLit, num, type SqlSource, SqlText, scopeWhere } from "./dialect.js";
 import { listSql } from "./list-sql.js";
-import { groupsCh, seriesCh } from "./rollup-ch.js";
+import { groupsCh } from "./rollup-ch.js";
 import { groupsSql, seriesSqlRows } from "./rollup-sql.js";
+import { seriesCh } from "./series-ch.js";
 
 export interface SqlExecutorOptions extends SqlSource {
   /** How long the 1 h tier keeps buckets: the organization's retention (cloud) or the hub's max age. */

@@ -53,7 +53,7 @@ function runSeries(items: readonly Item[], need: SeriesNeed, w: TimeWindow): Ser
     const list = (byKey[need.split ? c.key : ""] ??= fresh());
     addContribution(list[i]!, c, traceId, spec);
   }
-  const trimmed = Object.entries(byKey).map(([k, list]) => [k, list.map((a) => trimAgg(a, { hist: need.hist, times: false }))]);
+  const trimmed = Object.entries(byKey).map(([k, list]) => [k, list.map((a) => trimAgg(a, { hist: !!need.hist, times: false }))]);
   return { byKey: Object.fromEntries(trimmed) };
 }
 

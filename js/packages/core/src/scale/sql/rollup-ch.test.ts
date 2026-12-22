@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { GroupNeed, SeriesNeed } from "../needs.js";
+import { binValue, histPercentile } from "../hist.js";
 import { CH_DIALECT, type SqlSource } from "./dialect.js";
-import { groupsCh, seriesCh } from "./rollup-ch.js";
+import { groupsCh } from "./rollup-ch.js";
+import { seriesCh } from "./series-ch.js";
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
@@ -35,6 +37,16 @@ describe("groupsCh", () => {
 });
 
 describe("seriesCh", () => {
+  it("lets the database leave out quiet keys and pick the p95 bin: thousands of endpoints ran the server out of memory", async () => {
+    const window = { from: NOW - HOUR, to: NOW };
+    const { src, calls } = source((sql) => (sql.includes("bin") ? [{ key: "api", v: [[1, 30, 12]] }] : [{ key: "api", v: [[1, 12, 0, 40, 0]] }]));
+    const need: SeriesNeed = { type: "series", id: "s", kind: "svc.ep", window: "cur", buckets: 24, split: true, hist: "p95", busy: { window, n: 10, err: 5 } };
+    const got = await seriesCh(src, need, window, NOW, 30 * 24 * HOUR);
+    expect(calls).toHaveLength(2);
+    for (const c of calls) expect(c.sql).toContain("HAVING sum(n * share) >= 10 OR sum(err * share) >= 5");
+    expect(histPercentile(got.byKey.api![1]!.hist!, 12, 95)).toBe(binValue(30));
+  });
+
   it("reads one row per key, with its buckets inside", async () => {
     const { src, calls } = source((sql) => (sql.includes("bin") ? [{ key: "api", v: [[1, 30, 2]] }] : [{ key: "api", v: [[1, 2, 1, 40, 0]] }]));
     const need: SeriesNeed = { type: "series", id: "s", kind: "svc", window: "cur", buckets: 24, split: true, hist: true };

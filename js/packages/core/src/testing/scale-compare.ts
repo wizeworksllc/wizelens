@@ -41,7 +41,7 @@ export function seriesExact(w: TimeWindow, buckets: number, now: number, retenti
 export function tierSeries(facts: readonly TraceFacts[], need: SeriesNeed, w: TimeWindow, now: number, retentionMs: number): SeriesRows {
   const spec = KIND_SPEC[need.kind];
   const plan = planSeries(w, need.buckets, now, retentionMs);
-  const fresh = () => Array.from({ length: need.buckets }, () => trimAgg(emptyAgg(spec.hist), { hist: need.hist, times: false }));
+  const fresh = () => Array.from({ length: need.buckets }, () => trimAgg(emptyAgg(spec.hist), { hist: !!need.hist, times: false }));
   const byKey: Record<string, Agg[]> = need.split ? {} : { "": fresh() };
   const ms = plan.tier.ms;
   for (const c of facts.flatMap((f) => f.contributions)) {

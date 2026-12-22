@@ -70,7 +70,7 @@ export function groupAgg(r: Row, spec: KindSpec, need: GroupNeed, rounded: boole
   a.c = COUNTERS.map((c, i) => whole(num(r[c]), i));
   a.firstMs = num(r.first_ms);
   a.lastMs = num(r.last_ms);
-  return trimAgg(a, { hist: need.hist, times: true });
+  return trimAgg(a, { hist: !!need.hist, times: true });
 }
 
 async function addHists(src: SqlSource, need: GroupNeed, segs: readonly Segment[], rows: GroupRows["rows"], keys: string[] | null): Promise<void> {
@@ -196,7 +196,7 @@ function addRow(a: Agg, r: Row, share: number): void {
 /** A kind per page bucket, summed over keys or per key, like the memory executor. */
 export async function seriesSqlRows(src: SqlSource, need: SeriesNeed, w: TimeWindow, now: number, retentionMs: number): Promise<SeriesRows> {
   const spec = KIND_SPEC[need.kind];
-  const fresh = () => Array.from({ length: need.buckets }, () => trimAgg(emptyAgg(spec.hist), { hist: need.hist, times: false }));
+  const fresh = () => Array.from({ length: need.buckets }, () => trimAgg(emptyAgg(spec.hist), { hist: !!need.hist, times: false }));
   const byKey: Record<string, Agg[]> = need.split ? {} : { "": fresh() };
   if (w.to <= w.from) return { byKey };
   const plan = planSeries(w, need.buckets, now, retentionMs);

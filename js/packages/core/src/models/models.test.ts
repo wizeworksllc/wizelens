@@ -84,6 +84,15 @@ describe("sidebar badge", () => {
   });
 });
 
+describe("bell", () => {
+  it("lists the newest errors and insights, each with a trace to open", () => {
+    const { notes } = run("bell");
+    expect(notes.map((n) => n.kind)).toEqual(expect.arrayContaining(["error", "insight"]));
+    expect(notes.every((n) => n.traceId && n.title && n.count > 0)).toBe(true);
+    expect(notes.map((n) => n.timeMs)).toEqual(notes.map((n) => n.timeMs).sort((a, b) => b - a));
+  });
+});
+
 describe("error links", () => {
   it("opens a linked error group by key, and says when it is not in the range", () => {
     const key = run("errors").groups[0]!.key;

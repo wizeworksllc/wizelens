@@ -4,6 +4,7 @@ import { Activity, BellRing, Bookmark, Box, Database, FileSearch, FileText, Ligh
 import type { Trace } from "@wizeworks/lens-core/internal";
 import { useHost, useRange } from "../data/host";
 import { navigate } from "../routes";
+import { useServiceNames } from "../ui/ServiceSelect";
 import { usePaletteMore } from "./paletteMore";
 import { usePaletteSearch } from "./paletteSearch";
 import { type HitKind, search } from "./searchIndex";
@@ -48,7 +49,8 @@ export function SearchPalette({ traces, onClose }: { traces: readonly Trace[]; o
   const [range] = useRange();
   const remote = usePaletteSearch(query, range, server);
   const more = usePaletteMore(query, range, server);
-  const local = useMemo(() => search(traces, navFor(host.has), query, server), [traces, host, query, server]);
+  const services = useServiceNames();
+  const local = useMemo(() => search(traces, navFor(host.has), services, query, server), [traces, host, services, query, server]);
   const hits = useMemo(() => [...remote.slice(0, 1), ...local, ...more, ...remote.slice(1)], [remote, local, more]);
   const go = (i: number) => {
     const hit = hits[i];

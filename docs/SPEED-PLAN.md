@@ -84,9 +84,10 @@ What each read does now, on ClickHouse:
 | `api/traces` with `since` | One read in place of four |
 | Whole traces | The newest version of each row is picked by the database |
 | `api/services` | Its reads run side by side |
+| Bell and logo dot (`models/bell`) | The database picks the newest 15; before, the browser loaded 300 whole traces (1.8 MB) every 5 seconds and worked them out |
 | Lists, list totals, search, suggestions, slowest endpoints | Already filtered, added up, and paged by the database |
 
-Still to do: insights are ranked and paged in Node (3-4 MB a read); the browser keeps 300 whole traces for the bell, search, and health light, and reads the full service list on every poll; Postgres and SQLite hosts still group metrics in code (small stores).
+Still to do: insights are ranked and paged in Node (3-4 MB a read); Postgres and SQLite hosts still group metrics in code (small stores).
 
 ## Decisions for Brandon
 

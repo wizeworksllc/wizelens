@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Search } from "lucide-react";
+import type { BellModel } from "@wizeworks/lens-core/internal";
 import type { DataSnapshot } from "../data/store";
 import { currentProject, useAccount } from "../data/account";
 import { ALL_PROJECTS } from "../data/projectScope";
@@ -27,7 +28,7 @@ function useProjectChoices(): CloudChoices | undefined {
   return { projects, orgs: account?.orgs ?? [], org: current?.org ?? null };
 }
 
-export function TopBar({ data }: { data: DataSnapshot }) {
+export function TopBar({ data, bell }: { data: DataSnapshot; bell: BellModel | null }) {
   const [searching, setSearching] = useState(false);
   const projects = useProjectChoices();
   const open = useCallback(() => setSearching(true), []);
@@ -46,7 +47,7 @@ export function TopBar({ data }: { data: DataSnapshot }) {
       <RangeMenu />
       <SaveView />
       <SharePage />
-      <Notifications traces={data.traces} now={data.updatedMs} />
+      <Notifications bell={bell} now={data.updatedMs} />
       <ThemeToggle className={projects ? "wl-hide-phone" : ""} />
       {projects && <UserMenu />}
       {searching && <SearchPalette traces={data.traces} onClose={() => setSearching(false)} />}

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Bell, BellRing, Lightbulb, ShieldAlert, TriangleAlert } from "lucide-react";
-import { errorInfo, insightsOf, isErrorSpan, isFailed, requestRows, securityOf, type Trace } from "@wizeworks/lens-core/internal";
+import { BELL_NOTES, type BellModel, type BellNote } from "@wizeworks/lens-core/internal";
 import { useHost } from "../data/host";
 import { useSeenPref } from "../data/prefs";
 import { useApi } from "../data/useApi";
@@ -21,39 +21,10 @@ interface Note {
 }
 
 const DAY_MS = 24 * 60 * 60_000;
-const MAX_NOTES = 15;
 
-function errorMessage(trace: Trace): string {
-  const span = trace.spans.find(isErrorSpan);
-  return span ? errorInfo(span).message : "Request failed";
-}
+const TAB: Record<BellNote["kind"], string> = { error: "", insight: "insights", security: "security" };
 
-function add(map: Map<string, Note>, note: Note): void {
-  const old = map.get(note.key);
-  if (!old) map.set(note.key, note);
-  else map.set(note.key, { ...note, count: old.count + 1, timeMs: Math.max(old.timeMs, note.timeMs) });
-}
-
-/** Errors and insights of the last day, grouped by endpoint and kind. */
-function notesOf(traces: readonly Trace[], now: number): Note[] {
-  const recent = traces.filter((t) => t.startMs >= now - DAY_MS);
-  const byId = new Map(recent.map((t) => [t.traceId, t]));
-  const map = new Map<string, Note>();
-  for (const r of requestRows(recent)) {
-    const href = traceHref(r.traceId);
-    if (isFailed(r)) {
-      const msg = errorMessage(byId.get(r.traceId)!);
-      add(map, { key: `e|${r.endpoint}|${msg}`, kind: "error", title: `Error in ${r.endpoint}`, detail: msg, timeMs: r.startMs, count: 1, href });
-    }
-    for (const f of insightsOf(r.findings)) {
-      add(map, { key: `i|${r.endpoint}|${f.kind}`, kind: "insight", title: f.title, detail: r.endpoint, timeMs: r.startMs, count: 1, href: traceHref(r.traceId, "insights") });
-    }
-    for (const f of securityOf(r.findings).filter((x) => x.severity === "error")) {
-      add(map, { key: `s|${r.endpoint}|${f.kind}`, kind: "security", title: f.title, detail: r.endpoint, timeMs: r.startMs, count: 1, href: traceHref(r.traceId, "security") });
-    }
-  }
-  return [...map.values()].sort((a, b) => b.timeMs - a.timeMs).slice(0, MAX_NOTES);
-}
+const noteOf = (n: BellNote): Note => ({ ...n, href: traceHref(n.traceId, TAB[n.kind] || undefined) });
 
 /** Alerts that fired in the last day, on hosts that run alert rules. */
 function useAlertNotes(now: number): Note[] {
@@ -88,10 +59,10 @@ function NoteItem({ note, unread, now }: { note: Note; unread: boolean; now: num
   );
 }
 
-export function Notifications({ traces, now }: { traces: readonly Trace[]; now: number }) {
+export function Notifications({ bell, now }: { bell: BellModel | null; now: number }) {
   const [seen, setSeen] = useSeenPref();
   const alerts = useAlertNotes(now);
-  const notes = useMemo(() => [...alerts, ...notesOf(traces, now)].sort((a, b) => b.timeMs - a.timeMs).slice(0, MAX_NOTES), [alerts, traces, now]);
+  const notes = useMemo(() => [...alerts, ...(bell?.notes ?? []).map(noteOf)].sort((a, b) => b.timeMs - a.timeMs).slice(0, BELL_NOTES), [alerts, bell]);
   const unread = notes.filter((n) => n.timeMs > Number(seen)).length;
   const label = (
     <>

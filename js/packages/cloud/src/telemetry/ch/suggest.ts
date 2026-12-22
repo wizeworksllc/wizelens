@@ -5,7 +5,7 @@ import type { ChClient } from "./http.js";
 
 const HOUR_MS = 3_600_000;
 /** The scope and the window's hours as the first four parameters; an hour counts when it starts before the window ends. */
-const WHERE = "org_id = {p1:String} AND has({p2:Array(String)}, project_id) AND src = 's' AND bucket_ms >= {p3:Float64} AND bucket_ms < {p4:Float64}";
+const WHERE = "org_id = {p1:String} AND project_id IN {p2:Array(String)} AND src = 's' AND bucket_ms >= {p3:Float64} AND bucket_ms < {p4:Float64}";
 
 /** A LIKE prefix, lowercased and escaped. */
 const prefixLike = (prefix: string): string => `${prefix.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

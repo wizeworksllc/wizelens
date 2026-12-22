@@ -36,6 +36,9 @@ export function uniqueNeeds(needs: readonly Need[]): Need[] {
 
 export const rowsOf = (d: NeedResults, id: string): Row[] => d.groups[id]?.rows ?? [];
 
+/** The rows that came with their example. A live store changes between two reads of one page, so a row may lack its own for a moment: it waits for the next load. */
+export const exampleRows = (d: NeedResults, id: string): Row[] => rowsOf(d, id).filter((r) => r.agg.top !== null);
+
 /** Groups before their limit. */
 export const groupCount = (d: NeedResults, id: string): number => d.groups[id]?.total ?? 0;
 

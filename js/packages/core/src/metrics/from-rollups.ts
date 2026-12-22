@@ -3,7 +3,7 @@ import { isKept, type SeriesMode, spreadBucket, type Tier, TIERS } from "../scal
 import { bucketIndex, type TimeRange, type TimeWindow } from "../stats/common.js";
 import type { Attributes } from "../types.js";
 import { addMetricRow, type MetricRow, scaleMetricRow } from "./rollup.js";
-import type { Buckets, MergedHistogram, MetricDisplay } from "./series.js";
+import { type Buckets, displayOf, type MergedHistogram, mergeHistogram, type MetricDisplay } from "./series.js";
 import type { MetricKind } from "./types.js";
 
 export const METRIC_BUCKETS = 60;
@@ -35,6 +35,31 @@ export interface MetricSeriesData extends MetricSeriesInfo {
   line: MetricRowBuckets | null;
 }
 
+/** Per page bucket: the sum of the series' values, how many had one, and their histograms merged. */
+export interface MetricGroupBuckets {
+  sum: number[];
+  count: number[];
+  hists: (MergedHistogram | null)[];
+}
+
+/** Every series of one metric, service, and kind, as one row. Databases that can group send these, not each series. */
+export interface MetricGroupData {
+  name: string;
+  service: string;
+  kind: MetricKind;
+  monotonic?: boolean;
+  /** From the newest series. */
+  unit: string;
+  description: string;
+  series: number;
+  points: number;
+  lastMs: number;
+  /** The series' newest values added up. */
+  lastSum: number;
+  spark: MetricGroupBuckets;
+  line: MetricGroupBuckets;
+}
+
 /** What the metrics page is computed from: the series with points in the window, after the service filter. */
 export interface MetricData {
   range: TimeRange;
@@ -42,7 +67,10 @@ export interface MetricData {
   params: Readonly<Record<string, string>>;
   /** Every service with points in the window, before the service filter. */
   services: string[];
+  /** With `groups`: only the chosen metric's series. */
   series: MetricSeriesData[];
+  /** Every metric, already grouped by the database; without it the model groups `series` itself. */
+  groups?: MetricGroupData[];
 }
 
 export interface MetricAlertSeries extends MetricSeriesInfo {
@@ -102,6 +130,57 @@ export function metricBucketsOf(display: MetricDisplay, rows: MetricRowBuckets |
     if (!r) return null;
     if (display === "rate") return r.rateMs > 0 ? (r.rateDelta / r.rateMs) * 1000 : null;
     return r.cnt > 0 ? r.vsum / r.cnt : null;
+  });
+  return { display, values, hists: [] };
+}
+
+export const emptyGroupBuckets = (n: number): MetricGroupBuckets => ({ sum: new Array<number>(n).fill(0), count: new Array<number>(n).fill(0), hists: new Array<MergedHistogram | null>(n).fill(null) });
+
+/** Add one series' buckets into a group's. */
+function addSeries(into: MetricGroupBuckets, b: Buckets): void {
+  b.values.forEach((v, i) => {
+    if (v === null) return;
+    into.sum[i]! += v;
+    into.count[i]! += 1;
+  });
+  b.hists.forEach((h, i) => h && (into.hists[i] = mergeHistogram(into.hists[i] ?? null, h)));
+}
+
+const newGroup = (s: MetricSeriesData): MetricGroupData => ({
+  name: s.name, service: s.service, kind: s.kind, ...(s.monotonic === undefined ? {} : { monotonic: s.monotonic }), unit: s.unit, description: s.description,
+  series: 0, points: 0, lastMs: Number.NEGATIVE_INFINITY, lastSum: 0, spark: emptyGroupBuckets(METRIC_SPARK_BUCKETS), line: emptyGroupBuckets(METRIC_BUCKETS),
+});
+
+/** Series grouped in code, for hosts whose database does not group (in-app hosts, the hub, Postgres). */
+export function metricGroupsOf(series: readonly MetricSeriesData[]): MetricGroupData[] {
+  const out = new Map<string, MetricGroupData>();
+  for (const s of series) {
+    const display = displayOf(s);
+    const key = JSON.stringify([s.name, s.service, s.kind, display]);
+    const g = out.get(key) ?? newGroup(s);
+    out.set(key, g);
+    if (s.total.lastMs > g.lastMs) Object.assign(g, { lastMs: s.total.lastMs, unit: s.unit, description: s.description });
+    g.series += 1;
+    g.points += s.total.cnt;
+    g.lastSum += s.total.lastV ?? 0;
+    addSeries(g.spark, metricBucketsOf(display, s.spark, METRIC_SPARK_BUCKETS));
+    addSeries(g.line, metricBucketsOf(display, s.line, METRIC_BUCKETS));
+  }
+  return [...out.values()];
+}
+
+/** Several groups as one: rates add up, values average over every series, histograms merge. */
+export function mergeGroupBuckets(display: MetricDisplay, list: readonly MetricGroupBuckets[], n: number): Buckets {
+  const at = (pick: (g: MetricGroupBuckets) => number) => list.reduce((t, g) => t + pick(g), 0);
+  if (display === "percentiles") {
+    const hists = Array.from({ length: n }, (_, i) => list.reduce<MergedHistogram | null>((m, g) => (g.hists[i] ? mergeHistogram(m, g.hists[i]!) : m), null));
+    return { display, values: new Array(n).fill(null), hists };
+  }
+  const values = Array.from({ length: n }, (_, i) => {
+    const count = at((g) => g.count[i]!);
+    if (count === 0) return null;
+    const sum = at((g) => g.sum[i]!);
+    return display === "rate" ? sum : sum / count;
   });
   return { display, values, hists: [] };
 }

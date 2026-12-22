@@ -79,7 +79,7 @@ export class SqlText {
   /** `col` is one of `values`. */
   in(col: string, values: readonly string[]): string {
     if (this.d.name === "pg") return `${col} = ANY(${this.p(values.map((v) => paramOf(this.d, v)))})`;
-    if (this.d.name === "ch") return `has(${this.p([...values])}, ${col})`;
+    if (this.d.name === "ch") return values.length ? `${col} IN ${this.p([...values])}` : "1 = 0";
     return `${col} IN (SELECT value FROM json_each(${this.p(JSON.stringify(values))}))`;
   }
 

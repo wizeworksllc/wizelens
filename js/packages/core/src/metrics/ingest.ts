@@ -2,7 +2,7 @@
 import type { MergedHistogram } from "./series.js";
 import { mergeHistogram } from "./series.js";
 import { type MetricRow, type MetricState, metricSeriesRows, type MetricTierRow, metricTierRows } from "./rollup.js";
-import type { MetricDialect } from "./sql.js";
+import type { MetricDialect } from "./sql-args.js";
 import type { MetricHistogram, MetricPoint } from "./types.js";
 
 /** A series after the batch: what it is (its newest point) and what it remembers. */

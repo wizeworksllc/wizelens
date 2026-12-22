@@ -4,6 +4,7 @@ import type { Trace } from "../../types.js";
 import { emptyResults, type Executor, type NeedResults, type PageContext, type TraceNeed, windowOfRef } from "../needs.js";
 import { collate, msLit, num, type SqlSource, SqlText, scopeWhere } from "./dialect.js";
 import { listSql } from "./list-sql.js";
+import { groupsCh, seriesCh } from "./rollup-ch.js";
 import { groupsSql, seriesSqlRows } from "./rollup-sql.js";
 
 export interface SqlExecutorOptions extends SqlSource {
@@ -33,6 +34,7 @@ async function traceSql(o: SqlExecutorOptions, need: TraceNeed, ctx: PageContext
 
 /** An executor over a host's stats tables. Needs run in parallel; a pool spreads them, one connection queues them. */
 export function sqlExecutor(o: SqlExecutorOptions): Executor {
+  const [groups, series] = o.d.name === "ch" ? [groupsCh, seriesCh] : [groupsSql, seriesSqlRows];
   return {
     async run(needs, ctx): Promise<NeedResults> {
       const out = emptyResults();
@@ -40,8 +42,8 @@ export function sqlExecutor(o: SqlExecutorOptions): Executor {
         needs.map(async (need) => {
           if (need.type === "trace") return void (out.traces[need.id] = await traceSql(o, need, ctx));
           const w = windowOfRef(ctx, need.window);
-          if (need.type === "groups") out.groups[need.id] = await groupsSql(o, need, w, ctx.now, o.retentionMs);
-          else if (need.type === "series") out.series[need.id] = await seriesSqlRows(o, need, w, ctx.now, o.retentionMs);
+          if (need.type === "groups") out.groups[need.id] = await groups(o, need, w, ctx.now, o.retentionMs);
+          else if (need.type === "series") out.series[need.id] = await series(o, need, w, ctx.now, o.retentionMs);
           else out.lists[need.id] = await listSql(o, need, w);
         }),
       );

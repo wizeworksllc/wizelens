@@ -98,6 +98,7 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: slow pages, and an Overview that sometimes failed.** ClickHouse now adds up, ranks, and packs what a page shows; before, the server got a row for every series, bucket, and histogram bin (250 MB for a day of Metrics). Metrics and Problems open several times faster, and other requests no longer wait behind them. A page no longer fails when new data arrives between two of its reads.
 - **The Metrics page opens for a long time range.** With many services, a day of numbers can take longer than the
   10 seconds between two refreshes. Each refresh dropped the answer that was on its way, so the page said "Loading
   metrics" forever. It now waits for that answer, and does not ask again before it is here.

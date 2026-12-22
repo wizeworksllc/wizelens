@@ -1,6 +1,6 @@
 // SQL text for writing metric rollups at ingest, for Postgres ($n) and SQLite (?): tier upserts and series state.
 import type { Tier } from "../scale/window.js";
-import { type MetricDialect, metricTable, metricProjectColumn, type MetricSql } from "./sql.js";
+import { type MetricDialect, metricTable, metricProjectColumn, type MetricSql } from "./sql-args.js";
 
 export const METRIC_TIER_COLUMNS = [
   "project", "env", "series_key", "name", "bucket_ms", "cnt", "vsum", "vmin", "vmax", "first_ms", "first_v", "last_ms", "last_v",

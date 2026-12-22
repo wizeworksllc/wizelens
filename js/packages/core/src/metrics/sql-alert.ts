@@ -3,7 +3,8 @@ import { planSeries, planTotals } from "../scale/window.js";
 import type { TimeWindow } from "../stats/common.js";
 import { emptyMetricBuckets, metricFinestTier, METRIC_ALERT_PARTS, type MetricAlertData, type MetricAlertSeries } from "./from-rollups.js";
 import { displayOf } from "./series.js";
-import { metricBucketsSql, metricEndsSql, metricGaugeValuesSql, metricHistRowsSql, type MetricDialect, type MetricSqlScope, metricTotalsSql } from "./sql.js";
+import { type MetricDialect, type MetricSqlScope } from "./sql-args.js";
+import { metricBucketsSql, metricEndsSql, metricGaugeValuesSql, metricHistRowsSql, metricTotalsSql } from "./sql.js";
 import { fillMetricBuckets, type MetricSteps, metricSeriesIdOf, metricSeriesOfRows } from "./sql-read.js";
 
 /** The alert data of metric `name` over `w` (aligned by the host), as SQL steps. */

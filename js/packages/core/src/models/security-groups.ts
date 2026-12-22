@@ -6,7 +6,7 @@ import type { Need, NeedResults, WindowRef } from "../scale/needs.js";
 import { OWASP_OF, type OwaspId, type SecurityKind } from "../security/kinds.js";
 import type { Impact } from "../stats/common.js";
 import type { PackageAdvisory } from "../packages.js";
-import { byDesc, groupNeed, rowsOf } from "./read.js";
+import { byDesc, exampleRows, groupNeed, rowsOf } from "./read.js";
 import { describeSecurity } from "./security-text.js";
 
 export type SecuritySeverity = "error" | "warning" | "info";
@@ -112,7 +112,7 @@ function authGroup(e: AuthEndpoint): SecurityGroup | null {
 export function securityGroupsOf(d: NeedResults, win: WindowRef, service?: string): SecurityGroup[] {
   const id = ids(win);
   const endpoints = endpointsByGroup(d, id.ep);
-  const risks = rowsOf(d, id.sec).map((r) => riskGroup(r.key, r.agg, endpoints.get(r.key) ?? []));
+  const risks = exampleRows(d, id.sec).map((r) => riskGroup(r.key, r.agg, endpoints.get(r.key) ?? []));
   const auth = authEndpoints(d, id.auth, service).map(authGroup).filter((g): g is SecurityGroup => g !== null);
   return [...risks, ...auth].sort(compareSecurity);
 }

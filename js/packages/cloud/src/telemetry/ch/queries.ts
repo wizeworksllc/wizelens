@@ -5,7 +5,7 @@ import type { ChClient } from "./http.js";
 
 const MONTH_MS = 30 * 86_400_000;
 /** The scope as the first two parameters. */
-const OWNED = "org_id = {p1:String} AND has({p2:Array(String)}, project_id)";
+const OWNED = "org_id = {p1:String} AND project_id IN {p2:Array(String)}";
 const owned = (s: TenantScope) => [s.org, s.projects];
 
 /** Hourly trace rollups: one row per project, env, and hour, with traces in `n` and their spans in `sum_v`. Small, and ordered for these reads. */
@@ -13,8 +13,10 @@ const TRACE_HOURS = "rollup_1h_t WHERE kind = 'trace'";
 
 /** Traces of a scope (a trace in two projects counts once), from the trace sketches; spans of settled traces, from the rollups. */
 export async function counts(ch: ChClient, scope: TenantScope): Promise<{ traces: number; spans: number }> {
-  const [t] = await ch.query<{ n: number }>(`SELECT uniqCombined64Merge(ids) AS n FROM trace_hours_t WHERE ${OWNED}`, owned(scope));
-  const [s] = await ch.query<{ n: number }>(`SELECT sum(sum_v) AS n FROM ${TRACE_HOURS} AND ${OWNED}`, owned(scope));
+  const [[t], [s]] = await Promise.all([
+    ch.query<{ n: number }>(`SELECT uniqCombined64Merge(ids) AS n FROM trace_hours_t WHERE ${OWNED}`, owned(scope)),
+    ch.query<{ n: number }>(`SELECT sum(sum_v) AS n FROM ${TRACE_HOURS} AND ${OWNED}`, owned(scope)),
+  ]);
   return { traces: Number(t?.n ?? 0), spans: Math.max(0, Math.round(Number(s?.n ?? 0))) };
 }
 

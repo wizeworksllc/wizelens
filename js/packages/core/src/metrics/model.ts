@@ -1,7 +1,7 @@
 import type { Sampled } from "../models/input.js";
 import { bucketStarts, type TimeRange, type TimeWindow } from "../stats/common.js";
 import { fmtMetric, METRIC_AREAS, type MetricArea, metricAreaOf } from "./format.js";
-import { metricBucketsOf, METRIC_BUCKETS, METRIC_SPARK_BUCKETS, type MetricData, type MetricSeriesData } from "./from-rollups.js";
+import { mergeGroupBuckets, metricBucketsOf, METRIC_BUCKETS, METRIC_SPARK_BUCKETS, type MetricData, type MetricGroupData, metricGroupsOf, type MetricSeriesData } from "./from-rollups.js";
 import { metricDataOf } from "./memory.js";
 import { RUNTIME_METRICS } from "./runtime.js";
 import { type Buckets, displayOf, displayUnitOf, type HistogramStat, histStat, lineOf, type MetricDisplay, mergeBuckets } from "./series.js";
@@ -79,10 +79,11 @@ export interface MetricsModel {
 }
 
 type Series = readonly MetricSeriesData[];
+type Groups = readonly MetricGroupData[];
 
-function byName(series: Series): Map<string, MetricSeriesData[]> {
-  const out = new Map<string, MetricSeriesData[]>();
-  for (const s of series) {
+function byName(groups: Groups): Map<string, MetricGroupData[]> {
+  const out = new Map<string, MetricGroupData[]>();
+  for (const s of groups) {
     const list = out.get(s.name);
     if (list) list.push(s);
     else out.set(s.name, [s]);
@@ -92,31 +93,31 @@ function byName(series: Series): Map<string, MetricSeriesData[]> {
 
 const lastOf = (values: readonly (number | null)[]): number | null => [...values].reverse().find((v) => v != null) ?? null;
 const statOf = (p: Readonly<Record<string, string>>): HistogramStat => (STATS.includes(p.stat as HistogramStat) ? (p.stat as HistogramStat) : "p95");
-const ofService = (series: Series, service?: string) => series.filter((s) => !service || s.service === service);
 
-/** Several series as one, over the spark or the line buckets. */
-function merged(series: Series, which: "spark" | "line", service?: string): Buckets {
-  const n = which === "spark" ? METRIC_SPARK_BUCKETS : METRIC_BUCKETS;
-  return mergeBuckets(ofService(series, service).map((s) => metricBucketsOf(displayOf(s), s[which], n)), n);
+/** Several series as one line. */
+const merged = (series: Series): Buckets => mergeBuckets(series.map((s) => metricBucketsOf(displayOf(s), s.line, METRIC_BUCKETS)), METRIC_BUCKETS);
+
+/** Several groups as one, over the spark or the line buckets. */
+function mergedGroups(groups: Groups, which: "spark" | "line"): Buckets {
+  return mergeGroupBuckets(displayOf(groups[0]!), groups.map((g) => g[which]), which === "spark" ? METRIC_SPARK_BUCKETS : METRIC_BUCKETS);
 }
 
 /** The newest value: gauges use their latest points as they are; rates and histograms the newest bucket. */
-function lastValue(series: Series, stat: HistogramStat, service?: string): number | null {
-  const list = ofService(series, service);
-  if (list.length === 0) return null;
-  if (displayOf(list[0]!) === "value") return list.reduce((t, s) => t + (s.total.lastV ?? 0), 0) / list.length;
-  return lastOf(lineOf(merged(list, "line"), stat));
+function lastValue(groups: Groups, stat: HistogramStat): number | null {
+  if (groups.length === 0) return null;
+  if (displayOf(groups[0]!) === "value") return groups.reduce((t, g) => t + g.lastSum, 0) / groups.reduce((t, g) => t + g.series, 0);
+  return lastOf(lineOf(mergedGroups(groups, "line"), stat));
 }
 
-function infoOf(name: string, series: Series, stat: HistogramStat): MetricInfo {
-  const latest = series.reduce((a, b) => (b.total.lastMs > a.total.lastMs ? b : a));
+function infoOf(name: string, groups: Groups, stat: HistogramStat): MetricInfo {
+  const latest = groups.reduce((a, b) => (b.lastMs > a.lastMs ? b : a));
   const display = displayOf(latest);
   const displayUnit = displayUnitOf(latest.unit, display, name);
-  const spark = lineOf(merged(series, "spark"), stat);
-  const last = lastValue(series, stat);
-  const services = [...new Set(series.map((s) => s.service))].sort();
+  const spark = lineOf(mergedGroups(groups, "spark"), stat);
+  const last = lastValue(groups, stat);
+  const services = [...new Set(groups.map((g) => g.service))].sort();
   const base = { name, kind: latest.kind, unit: latest.unit, displayUnit, display, description: latest.description, area: metricAreaOf(name) };
-  return { ...base, services, series: series.length, last, lastText: fmtMetric(last, displayUnit), spark };
+  return { ...base, services, series: groups.reduce((t, g) => t + g.series, 0), last, lastText: fmtMetric(last, displayUnit), spark };
 }
 
 function groupValue(s: MetricSeriesData, groupBy: string): string {
@@ -152,7 +153,7 @@ function linesOf(series: Series, groupBy: string, stat: HistogramStat): { lines:
     else groups.set(label, [s]);
   }
   const lines = [...groups].map(([label, list]) => {
-    const values = lineOf(merged(list, "line"), stat);
+    const values = lineOf(merged(list), stat);
     return { label, values, size: values.reduce<number>((t, v) => t + Math.abs(v ?? 0), 0) };
   });
   lines.sort((a, b) => b.size - a.size || a.label.localeCompare(b.label));
@@ -171,11 +172,12 @@ function detailOf(name: string, series: Series, w: TimeWindow, p: Readonly<Recor
   const attrKeys = new Set(series.flatMap((s) => Object.keys(s.attributes)));
   const groupKeys = [...(services.size > 1 ? ["service"] : []), ...[...attrKeys].sort()];
   const groupBy = groupKeys.includes(p.group ?? "") ? p.group! : "";
-  const all = merged(series, "line");
+  const all = merged(series);
+  const info = infoOf(name, metricGroupsOf(series), stat);
   const hist = all.display === "percentiles";
   const seconds = (w.to - w.from) / METRIC_BUCKETS / 1000;
   return {
-    ...infoOf(name, series, stat),
+    ...info,
     stat,
     groupBy,
     groupKeys,
@@ -183,7 +185,7 @@ function detailOf(name: string, series: Series, w: TimeWindow, p: Readonly<Recor
     ...linesOf(series, groupBy, stat),
     percentiles: hist ? (Object.fromEntries(STATS.map((s) => [s, all.hists.map((h) => histStat(h, s))])) as Record<HistogramStat, (number | null)[]>) : null,
     countRate: hist ? all.hists.map((h) => (h ? h.count / seconds : null)) : null,
-    summary: { ...summaryOf(lineOf(all, stat)), last: lastValue(series, stat) },
+    summary: { ...summaryOf(lineOf(all, stat)), last: info.last },
   };
 }
 
@@ -200,16 +202,16 @@ function valuesOf(series: Series): Record<string, string[]> {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort().slice(0, 50)]));
 }
 
-function runtimeOf(names: Map<string, MetricSeriesData[]>, services: readonly string[]): MetricsModel["runtime"] {
+function runtimeOf(names: Map<string, MetricGroupData[]>, services: readonly string[]): MetricsModel["runtime"] {
   return services.flatMap((service) => {
     const stats = RUNTIME_METRICS.flatMap((def) => {
       const name = def.names.find((n) => names.get(n)?.some((s) => s.service === service));
       if (!name) return [];
-      const series = names.get(name)!;
-      const b = merged(series, "spark", service);
-      const unit = displayUnitOf(series[0]!.unit, b.display, name);
+      const mine = names.get(name)!.filter((g) => g.service === service);
+      const b = mergedGroups(mine, "spark");
+      const unit = displayUnitOf(mine[0]!.unit, b.display, name);
       const spark = lineOf(b, def.stat ?? "p95");
-      const last = lastValue(series, def.stat ?? "p95", service);
+      const last = lastValue(mine, def.stat ?? "p95");
       return [{ key: def.key, label: def.label, metric: name, unit, last, lastText: fmtMetric(last, unit), spark }];
     });
     return stats.length > 0 ? [{ service, stats }] : [];
@@ -226,22 +228,21 @@ function selectedOf(name: string, all: Series, d: MetricData): MetricDetail {
 
 /** The metrics page from rollup data: the list of metrics, the runtime strip per service, and the chosen metric's chart. */
 export function metricsModelOf(d: MetricData): MetricsModel {
-  const service = d.params.service || "";
-  const names = byName(d.series);
+  const groups = d.groups ?? metricGroupsOf(d.series);
+  const names = byName(groups);
   const stat = statOf(d.params);
   const q = (d.params.q ?? "").toLowerCase();
   const catalog = [...names]
     .filter(([name]) => !q || name.toLowerCase().includes(q))
-    .map(([name, series]) => infoOf(name, series, stat))
+    .map(([name, list]) => infoOf(name, list, stat))
     .sort((a, b) => METRIC_AREAS.indexOf(a.area) - METRIC_AREAS.indexOf(b.area) || a.name.localeCompare(b.name));
-  const chosen = d.params.metric && names.get(d.params.metric);
-  const points = Math.round(d.series.reduce((t, s) => t + s.total.cnt, 0));
+  const chosen = d.params.metric ? d.series.filter((s) => s.name === d.params.metric) : [];
   return {
-    meta: { range: d.range, window: d.window, sampled: null, points },
+    meta: { range: d.range, window: d.window, sampled: null, points: Math.round(groups.reduce((t, g) => t + g.points, 0)) },
     services: d.services,
     catalog,
-    selected: chosen ? selectedOf(d.params.metric!, chosen, d) : null,
-    runtime: runtimeOf(names, service ? [service] : d.services),
+    selected: chosen.length ? selectedOf(d.params.metric!, chosen, d) : null,
+    runtime: runtimeOf(names, d.params.service ? [d.params.service] : d.services),
   };
 }
 

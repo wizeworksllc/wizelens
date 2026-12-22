@@ -101,6 +101,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **The bell asks the server once a minute.** It asked on each change, and each answer read a whole day. Its answer is
+  smaller too.
 - **Cloud: the Problems page no longer runs the server out of memory.** With thousands of endpoints it held about 50 buckets
   for each one, now and in every earlier week. ClickHouse now sends only the endpoints busy enough to be a problem, and
   works out the 95th percentile itself. The page finds the same problems.

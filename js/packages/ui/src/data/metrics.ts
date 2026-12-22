@@ -4,6 +4,7 @@ import { useRoute } from "../routes";
 import { apiFetch } from "./api";
 import { useHost, useRange } from "./host";
 import { usePeriodParams } from "./models";
+import { oneAtATime } from "./oneAtATime";
 import { getScope, useServiceScope } from "./prefs";
 import { setProjectParams } from "./projectScope";
 
@@ -45,14 +46,18 @@ function useTick(ms: number): number {
 
 function useLoad<T>(url: string | null, tick: number): { data: T | null; url: string | null; error: string | null } {
   const [state, setState] = useState<{ data: T | null; url: string | null; error: string | null }>({ data: null, url: null, error: null });
+  const [loader] = useState(() =>
+    oneAtATime<T>({
+      load: (from) => apiFetch<T>(from),
+      loaded: (from, data) => setState({ data, url: from, error: null }),
+      failed: (from, error) => setState((s) => ({ ...s, url: from, error })),
+    }),
+  );
   useEffect(() => {
     if (!url) return;
-    let live = true;
-    apiFetch<T>(url)
-      .then((data) => live && setState({ data, url, error: null }))
-      .catch((err: unknown) => live && setState((s) => ({ ...s, url, error: err instanceof Error ? err.message : String(err) })));
-    return () => void (live = false);
-  }, [url, tick]);
+    loader.ask(url);
+    return () => loader.stop();
+  }, [loader, url, tick]);
   return state;
 }
 

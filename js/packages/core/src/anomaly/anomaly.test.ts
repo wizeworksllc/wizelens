@@ -36,14 +36,16 @@ describe("problem causes", () => {
   });
 });
 
-describe("problems page", () => {
+describe("problems list", () => {
   it("lists problems without their details, and gives them all for the opened one", () => {
     const whole = problems().problems[0]!;
     const m = runPageSync("problems", pageContext("1h", ANOMALY_NOW, { problem: whole.id }), memoryExecutor(anomalyTraces()));
     expect(m.problems[0]).toEqual({ ...whole, anomalies: [], causes: [whole.cause] });
     expect(m.selected).toEqual(whole);
   });
+});
 
+describe("problems page", () => {
   it("finds one problem from a spike after a release, with the release as the cause", () => {
     const m = problems();
     expect(m.baseline).toEqual({ mode: "week", samples: 4, learning: false });

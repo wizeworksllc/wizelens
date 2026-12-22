@@ -38,7 +38,9 @@ describe("the services table", () => {
     const cols = columnsOf(["a", "b", "c", "d", "e"].map((s) => row(s, stat("cpu", 1), ...(s === "a" ? [stat("requests", 1, "s")] : []))));
     expect(cols.map((c) => c.few)).toEqual([false, true]);
   });
+});
 
+describe("the order and the halves of the page", () => {
   it("sorts both ways and keeps services without a value last", () => {
     const cols = columnsOf([row("a", stat("cpu", 1)), row("b", stat("cpu", null)), row("c", stat("cpu", 3))]);
     const names = ["a", "b", "c", "d"];

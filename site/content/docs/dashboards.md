@@ -50,5 +50,5 @@ Viewers see shared dashboards.
 ## Elsewhere
 
 - **Ctrl K** finds dashboards by name.
-- The **Metrics** page charts one metric at a time, split by any attribute. **Alert on this** on a metric chart opens a
+- The **Metrics** page shows every service at once, and charts any one metric, split by any attribute. **Alert on this** on a metric chart opens a
   new [alert rule](/docs/alerts/) for it.

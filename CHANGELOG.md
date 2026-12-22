@@ -60,6 +60,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **The Metrics page shows every service at once.** Four charts on top draw all services together and name the highest
+  one. Below, each service is one slim row with its newest value and trend of CPU, memory, heap, event loop delay, GC,
+  and more; click a heading to sort, or a service to see all its charts beside the table. **All metrics** shows every
+  metric as a small chart, with Kubernetes metrics in their own group. Before, each service had its own box, so about
+  five fit on a screen. Links to a metric open as before.
 - **Cloud: ClickHouse has 1 CPU reserved, not 0.2.** It uses about 0.8 CPU all day, so other pods on its node can no
   longer take its share. Reads stop waiting for CPU when the node is busy.
 - **Cloud: pages load fast as data grows.** Metric reads join only the series they found (one alert read 1.6M rows;

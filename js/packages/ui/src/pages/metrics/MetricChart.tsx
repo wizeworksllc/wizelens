@@ -36,6 +36,9 @@ function Controls({ d }: { d: MetricDetail }) {
   );
 }
 
+/** The first few names, and how many more there are. */
+const servicesText = (names: readonly string[]) => (names.length > 6 ? `${names.slice(0, 5).join(", ")}, and ${names.length - 5} more` : names.join(", "));
+
 function Summary({ d }: { d: MetricDetail }) {
   const f = (v: number | null) => fmtMetric(v, d.displayUnit);
   const label = d.percentiles ? ` (${d.stat})` : "";
@@ -43,7 +46,7 @@ function Summary({ d }: { d: MetricDetail }) {
   const many = !d.percentiles && d.lines.length > 1;
   return (
     <>
-      {many && <p className="wl-metric-sum">{d.display === "rate" ? `These numbers add up all ${d.lines.length} lines.` : `These numbers are the average of all ${d.lines.length} lines.`}</p>}
+      {many && <p className="wl-metric-sum">{d.display === "rate" ? `These numbers add up all ${d.lines.length + d.hidden} lines.` : `These numbers are the average of all ${d.lines.length + d.hidden} lines.`}</p>}
       <KeyValues
       rows={[
         [`Now${label}`, f(d.summary.last)],
@@ -53,7 +56,7 @@ function Summary({ d }: { d: MetricDetail }) {
         ["Shown as", DISPLAY_NOTE[d.display]],
         // OpenTelemetry writes a plain count's unit in braces ("{collection}"); show the word.
         ["Unit", d.unit.replace(/[{}]/g, "").replace(/_/g, " ") || "none"],
-        ["Services", d.services.join(", ")],
+        ["Services", servicesText(d.services)],
       ]}
       />
     </>
@@ -64,8 +67,8 @@ function Summary({ d }: { d: MetricDetail }) {
 export function MetricChart({ detail }: { detail: MetricDetail | null }) {
   if (!detail) {
     return (
-      <Panel className="wl-metric-chart">
-        <Empty title="Pick a metric">Choose a metric from the list, or a tile above, to see it over time.</Empty>
+      <Panel className="wl-metric-side wl-metric-chart">
+        <Empty title="Pick a metric">Choose a metric to see it over time.</Empty>
       </Panel>
     );
   }
@@ -73,7 +76,7 @@ export function MetricChart({ detail }: { detail: MetricDetail | null }) {
   const axis = metricAxis(d.displayUnit);
   const bars = d.countRate ? [{ label: "Values per second", values: d.countRate, color: "var(--wl-chart-bar)" }] : undefined;
   return (
-    <Panel title={<h2 className="wl-metric-title">{d.name}</h2>} action={<Controls d={d} />} className="wl-metric-chart">
+    <Panel title={<h2 className="wl-metric-title">{d.name}</h2>} action={<Controls d={d} />} className="wl-metric-side wl-metric-chart">
       {d.description && <p className="wl-metric-desc">{d.description}</p>}
       {axis && <p className="wl-metric-desc">Values in {axis.unit}</p>}
       <TimeChart starts={d.buckets} lines={seriesOf(d)} bars={bars} separateBarScale format={formatterOf(d.displayUnit)} axisFormat={axis?.format} height={260} />

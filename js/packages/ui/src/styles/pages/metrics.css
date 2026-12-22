@@ -1,7 +1,4 @@
-/* Metrics page: runtime tiles, the metric list, and the chart. */
-.wl-metrics-page .wl-metric-runtime { display: grid; gap: 14px; margin-bottom: 18px; }
-.wl-metrics-page .wl-metric-service { padding: 14px 16px; }
-.wl-metrics-page .wl-metric-service h2 { margin: 0 0 10px; font-size: 14px; }
+/* Metrics page: all services at once, or every metric as a small chart. The tiles are on a service's page. */
 .wl-metric-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .wl-metric-tile {
   display: grid; gap: 4px; padding: 10px 12px; text-align: left; cursor: pointer; font: inherit; color: inherit; text-decoration: none;
@@ -11,37 +8,107 @@
 .wl-metric-tile.wl-active { border-color: var(--wl-accent); background: var(--wl-accent-soft); }
 .wl-metric-tile span { color: var(--wl-muted); font-size: 12px; }
 .wl-metric-tile strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-.wl-metrics-page .wl-metric-body { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
-.wl-metrics-page .wl-metric-list ul { list-style: none; margin: 0 0 10px; padding: 0; }
-.wl-metrics-page .wl-metric-list li button {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; width: 100%;
-  padding: 8px 10px; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: var(--wl-radius); cursor: pointer;
-}
-.wl-metrics-page .wl-metric-list li button:hover { background: var(--wl-surface-2); }
-.wl-metrics-page .wl-metric-list li button.wl-active { background: var(--wl-selected); }
-.wl-metrics-page .wl-metric-name { display: grid; min-width: 0; }
-.wl-metrics-page .wl-metric-name strong { overflow-wrap: anywhere; font-family: var(--wl-mono); font-size: 12.5px; font-weight: 500; line-height: 1.35; }
-.wl-metrics-page .wl-metric-name em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wl-muted); font-size: 12.5px; font-style: normal; }
-.wl-metrics-page .wl-metric-last { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wl-metrics-page .wl-metric-area { margin: 12px 10px 4px; color: var(--wl-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-.wl-metrics-page .wl-metric-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
-.wl-metrics-page .wl-metric-filters .wl-input { flex: 1 1 160px; }
-.wl-metrics-page .wl-metric-chart { position: sticky; top: calc(var(--wl-topbar-h) + 12px); }
+.wl-metrics-page .wl-page-head { margin-bottom: 12px; }
+.wl-metric-bar { display: flex; align-items: center; gap: 8px 14px; }
+.wl-metric-bar .wl-tabbar-row, .wl-metric-bar .wl-tabbar { margin-bottom: 0; }
+.wl-metric-bar .wl-input { flex: 0 0 230px; }
+.wl-metrics-page .wl-panel + .wl-panel { margin-top: 0; }
+.wl-metric-split { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 21vw, 420px); gap: 14px; align-items: start; }
+.wl-metric-all { grid-template-columns: minmax(0, 1fr) clamp(380px, 32vw, 640px); }
+.wl-metrics-page .wl-metric-side { padding: 14px 16px; }
+.wl-metric-side { position: sticky; top: calc(var(--wl-topbar-h) + 12px); max-height: calc(100vh - var(--wl-topbar-h) - 24px); overflow-y: auto; }
+
+.wl-fleet-charts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.wl-metrics-page .wl-fleet-chart { padding: 12px 14px; }
+.wl-fleet-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+.wl-fleet-top h2 { margin: 0; font-size: 14px; }
+.wl-fleet-top span { color: var(--wl-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.wl-fleet-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; max-width: 100%; margin-bottom: 4px; padding: 2px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.wl-fleet-lead strong { color: var(--wl-fg); font-size: 18px; font-variant-numeric: tabular-nums; }
+.wl-fleet-lead span { color: var(--wl-accent-text); font-weight: 550; overflow-wrap: anywhere; }
+.wl-fleet-lead:hover span { text-decoration: underline; }
+
+.wl-mini { position: relative; }
+.wl-mini svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wl-mini.wl-clickable { cursor: pointer; }
+.wl-mini path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.wl-mini .wl-mini-grid { stroke: var(--wl-chart-grid); }
+.wl-mini .wl-mini-line { stroke: var(--wl-muted); opacity: 0.4; }
+.wl-mini .wl-mini-lead { stroke: var(--wl-blue); stroke-width: 2; }
+.wl-mini .wl-mini-hover { stroke: var(--wl-fg-2); stroke-width: 1.5; }
+.wl-mini .wl-mini-area { fill: var(--wl-blue); opacity: 0.1; }
+.wl-mini .wl-mini-cursor { stroke: var(--wl-muted); }
+
+.wl-metrics-page .wl-fleet-wrap { padding: 0; }
+.wl-fleet-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; }
+.wl-fleet-table :is(th, td) { padding: 0; border-bottom: 1px solid var(--wl-line); font-weight: 400; text-align: left; }
+.wl-fleet-table tbody tr:last-child > * { border-bottom: 0; }
+.wl-fleet-table button { width: 100%; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wl-fleet-table thead th { position: sticky; top: var(--wl-topbar-h); z-index: 2; background: var(--wl-surface); border-bottom-color: var(--wl-line-strong); }
+.wl-fleet-table thead th:first-child { width: 20%; border-top-left-radius: var(--wl-radius); }
+.wl-fleet-table thead .wl-fleet-few { width: 104px; }
+.wl-fleet-table thead th:last-child { border-top-right-radius: var(--wl-radius); }
+.wl-fleet-table thead button { display: flex; align-items: center; gap: 4px; height: 38px; color: var(--wl-muted); font-size: 13px; font-weight: 600; line-height: 1.15; }
+.wl-fleet-table thead :is([aria-sort="ascending"], [aria-sort="descending"]) button { color: var(--wl-fg); }
+.wl-fleet-table thead svg { flex: none; width: 14px; height: 14px; }
+.wl-fleet-table tbody button { height: 33px; }
+.wl-fleet-table tbody th button { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.wl-fleet-table td button { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 4px; }
+.wl-fleet-table td span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wl-fleet-table td svg { display: block; width: 100%; }
+.wl-fleet-table .wl-fleet-high span { font-weight: 700; }
+.wl-fleet-table .wl-fleet-none { padding: 0 8px; color: var(--wl-muted); }
+.wl-fleet-table tbody tr:hover > * { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--wl-accent) 5%, transparent); }
+.wl-fleet-table tbody tr.wl-active th { box-shadow: inset 3px 0 var(--wl-accent); color: var(--wl-accent-text); }
+
+.wl-pane-stat { padding: 9px 0; border-top: 1px solid var(--wl-line); }
+.wl-pane-stat h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.wl-pane-stat h3 button { padding: 0; border: 0; background: none; color: var(--wl-fg-2); font: inherit; font-weight: 600; cursor: pointer; }
+.wl-pane-stat h3 button:hover, .wl-pane-stat.wl-active h3 button { color: var(--wl-accent-text); }
+.wl-pane-stat h3 strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.wl-pane-stat .wl-chart-legend { display: none; }
+.wl-pane-stat a { font-size: 13px; overflow-wrap: anywhere; }
+.wl-pane-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--wl-line); }
+
+.wl-metric-group { margin-bottom: 16px; }
+.wl-metric-group h2 { margin: 0 0 8px; font-size: 15px; }
+.wl-metric-group h2 span { color: var(--wl-muted); font-size: 13px; font-weight: 400; }
+.wl-metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.wl-metric-card { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px; border: 1px solid var(--wl-line); border-radius: var(--wl-radius); background: var(--wl-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wl-metric-card:hover { border-color: var(--wl-line-strong); }
+.wl-metric-card.wl-active { border-color: var(--wl-accent); background: var(--wl-accent-soft); }
+.wl-metric-card .wl-metric-name { color: var(--wl-fg-2); font-family: var(--wl-mono); font-size: 12.5px; line-height: 1.35; }
+.wl-metric-card .wl-metric-now { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin-top: auto; }
+.wl-metric-card strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.wl-metric-card em { color: var(--wl-muted); font-size: 12.5px; font-style: normal; }
+.wl-metric-card svg { display: block; width: 100%; }
 .wl-metrics-page .wl-metric-title { margin: 0; font-family: var(--wl-mono); font-size: 14px; overflow-wrap: anywhere; }
 .wl-metrics-page .wl-metric-desc { margin: 0 0 10px; color: var(--wl-muted); font-size: 13px; }
 .wl-metrics-page .wl-metric-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .wl-metrics-page .wl-metric-chart .wl-kv { margin-top: 14px; }
 .wl-metrics-page .wl-metric-sum { margin: 14px 0 0; color: var(--wl-fg-2); font-size: 14px; }
 .wl-metrics-page .wl-metric-sum + .wl-kv { margin-top: 6px; }
-@media (max-width: 900px) {
-  .wl-metrics-page .wl-metric-body { grid-template-columns: minmax(0, 1fr); }
-  .wl-metrics-page .wl-metric-chart { position: static; order: -1; scroll-margin-top: calc(var(--wl-topbar-h) + 12px); }
+/* Under this width a service opens in a window, so the table keeps its trends. The same width is in ServicesView.tsx. */
+@media (max-width: 1399px) {
+  .wl-metric-split:not(.wl-metric-all) { grid-template-columns: minmax(0, 1fr); }
 }
-/* A phone gives the name the whole row, so it breaks only where it must; the value and line go under it. */
+@media (max-width: 1180px) {
+  .wl-metric-split { grid-template-columns: minmax(0, 1fr); }
+  .wl-metric-side { position: static; max-height: none; }
+  .wl-metric-chart { order: -1; scroll-margin-top: calc(var(--wl-topbar-h) + 12px); }
+}
+@media (max-width: 1000px) {
+  .wl-fleet-charts { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wl-fleet-wrap { overflow-x: auto; }
+  .wl-fleet-table { min-width: calc(150px + var(--wl-cols) * 116px); }
+  .wl-fleet-table thead th { position: static; }
+  .wl-fleet-table tr > th:first-child { position: sticky; left: 0; z-index: 3; width: 150px; background: var(--wl-surface); }
+}
 @media (max-width: 560px) {
-  .wl-metrics-page .wl-metric-list li button { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
-  .wl-metrics-page .wl-metric-name { grid-column: 1 / -1; }
-  .wl-metrics-page .wl-metric-name strong { overflow-wrap: normal; word-break: normal; }
   .wl-metric-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .wl-metrics-page .wl-metric-service { padding: 12px; }
+  .wl-page-actions:has(.wl-metric-bar) { width: 100%; }
+  .wl-metric-bar { flex-wrap: wrap; width: 100%; }
+  .wl-metric-bar .wl-input { flex: 1 1 100%; }
+  .wl-fleet-charts { gap: 8px; }
+  .wl-fleet-table tbody button { height: 44px; }
 }

@@ -1,45 +1,23 @@
-import { fmtMetric, type MetricArea, type MetricInfo, type MetricsModel } from "@wizeworks/lens-core/internal";
+import { fmtMetric, type MetricInfo, type MetricsModel } from "@wizeworks/lens-core/internal";
 import { useServiceScope } from "../../data/prefs";
 import { setQuery } from "../../routes";
-import { SearchInput, Select } from "../../ui/Controls";
+import { Select } from "../../ui/Controls";
 import { Empty, Panel } from "../../ui/Panel";
 import { useSetService } from "../../ui/ServiceSelect";
 import { Sparkline } from "../../ui/Sparkline";
+import { groupOf, type MetricGroup } from "./fleet";
 
 export const LINE_COLORS = ["var(--wl-blue)", "var(--wl-green)", "var(--wl-orange)", "var(--wl-red)", "var(--wl-k-db)", "var(--wl-k-messaging)", "var(--wl-k-render)", "var(--wl-amber)", "var(--wl-k-browser)", "var(--wl-slate)"];
 
 /** A trend from the first bucket with data, so a metric seen for an hour fills the line instead of a stub at its right edge. */
 const sinceFirst = (values: (number | null)[]) => values.slice(Math.max(0, values.findIndex((v) => v !== null)));
 
-const AREA_LABEL: Record<MetricArea, string> = { runtime: "Runtime", http: "HTTP", database: "Database", messaging: "Messaging", rpc: "RPC", custom: "Your metrics" };
+const GROUP_LABEL: Record<MetricGroup, string> = { runtime: "Runtime", http: "HTTP", database: "Database", messaging: "Messaging", rpc: "RPC", kubernetes: "Kubernetes", custom: "Your metrics" };
 
-/** CPU, memory, heap, and more per service, from the well-known runtime metrics. */
-export function RuntimeStrip({ model, selected }: { model: MetricsModel; selected: string }) {
-  if (model.runtime.length === 0) return null;
-  return (
-    <div className="wl-metric-runtime">
-      {model.runtime.map(({ service, stats }) => (
-        <section key={service} className="wl-panel wl-metric-service">
-          <h2>{service}</h2>
-          <div className="wl-metric-tiles">
-            {stats.map((s) => (
-              <button key={s.key} type="button" className={`wl-metric-tile${selected === s.metric ? " wl-active" : ""}`} onClick={() => setQuery({ metric: s.metric, service, group: null })} title={s.metric}>
-                <span>{s.label}</span>
-                <strong>{s.lastText}</strong>
-                <Sparkline values={sinceFirst(s.spark)} width={96} height={24} />
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
+/** On a narrow screen the chart sits above the list; a pick scrolls back up to it. */
+const showChart = () => window.matchMedia("(max-width: 1180px)").matches && document.querySelector(".wl-metric-chart")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 /** A dotted metric name that may break after each dot, so the end ("p99", "count") always shows. */
-/** On a narrow screen the chart sits above the list; a pick scrolls back up to it. */
-const showChart = () => window.matchMedia("(max-width: 900px)").matches && document.querySelector(".wl-metric-chart")?.scrollIntoView({ behavior: "smooth", block: "start" });
-
 export function DottedName({ name }: { name: string }) {
   const parts = name.split(".");
   return (
@@ -54,49 +32,48 @@ export function DottedName({ name }: { name: string }) {
   );
 }
 
-function MetricRow({ m, active }: { m: MetricInfo; active: boolean }) {
+/** Who sends a metric: the service, or how many there are. */
+const sendersOf = (m: MetricInfo) => (m.services.length === 1 ? m.services[0] : `${m.services.length} services`);
+
+function MetricCard({ m, active }: { m: MetricInfo; active: boolean }) {
+  const pick = () => (setQuery({ metric: m.name, group: null, stat: null }), showChart());
   return (
-    <li>
-      <button type="button" className={active ? "wl-active" : undefined} onClick={() => (setQuery({ metric: m.name, group: null, stat: null }), showChart())} title={m.description || m.name}>
-        <span className="wl-metric-name">
-          <strong><DottedName name={m.name} /></strong>
-          <em>
-            {m.services.join(", ")} · {m.series} series
-          </em>
-        </span>
-        <span className="wl-metric-last">{m.lastText}</span>
-        <Sparkline values={sinceFirst(m.spark)} width={72} height={22} />
-      </button>
-    </li>
+    <button type="button" className={`wl-metric-card${active ? " wl-active" : ""}`} aria-pressed={active} onClick={pick} title={[m.name, m.description, m.services.join(", ")].filter(Boolean).join("\n")}>
+      <span className="wl-metric-name"><DottedName name={m.name} /></span>
+      <span className="wl-metric-now">
+        <strong>{m.lastText}</strong>
+        <em>{sendersOf(m)} · {m.series} series</em>
+      </span>
+      <Sparkline values={sinceFirst(m.spark)} width={200} height={34} stretch />
+    </button>
   );
 }
 
-/** Every metric in the range, grouped by area, with search and a service filter. */
-export function MetricList({ model, params }: { model: MetricsModel; params: Record<string, string> }) {
-  const areas = [...new Set(model.catalog.map((m) => m.area))];
+/** The service filter of the metrics grid, when there is more than one to choose from. */
+export function MetricServiceSelect({ model, params }: { model: MetricsModel; params: Record<string, string> }) {
   const services: [string, string][] = [["", "All services"], ...model.services.map((s): [string, string] => [s, s])];
   const [scope] = useServiceScope();
   const pick = useSetService();
+  return model.services.length > 1 || scope ? <Select value={params.service ?? scope} options={services} onChange={pick} label="Service" small /> : null;
+}
+
+/** Every metric in the range as a small chart, grouped by area. */
+export function MetricGrid({ model, params }: { model: MetricsModel; params: Record<string, string> }) {
+  if (model.catalog.length === 0) {
+    return <Panel><Empty title={params.q ? "No metric has this name" : "No metrics in this range"}>{params.q ? "Try fewer letters." : "Pick a wider range, or check that your services send metrics."}</Empty></Panel>;
+  }
   return (
-    <Panel title={`Metrics (${model.catalog.length})`} className="wl-metric-list">
-      <div className="wl-metric-filters">
-        <SearchInput value={params.q ?? ""} onChange={(q) => setQuery({ q: q || null })} placeholder="Find a metric" />
-        {(model.services.length > 1 || scope) && <Select value={params.service ?? scope} options={services} onChange={pick} label="Service" small />}
-      </div>
-      {model.catalog.length === 0 && <Empty title="No metrics in this range">Pick a wider range, or check that your services send metrics.</Empty>}
-      {areas.map((area) => (
-        <div key={area}>
-          <h3 className="wl-metric-area">{AREA_LABEL[area]}</h3>
-          <ul>
-            {model.catalog
-              .filter((m) => m.area === area)
-              .map((m) => (
-                <MetricRow key={m.name} m={m} active={params.metric === m.name} />
-              ))}
-          </ul>
-        </div>
-      ))}
-    </Panel>
+    <div>
+      {(Object.keys(GROUP_LABEL) as MetricGroup[]).map((group) => {
+        const list = model.catalog.filter((m) => groupOf(m) === group);
+        return list.length === 0 ? null : (
+          <section key={group} className="wl-metric-group">
+            <h2>{GROUP_LABEL[group]} <span>{list.length}</span></h2>
+            <div className="wl-metric-grid">{list.map((m) => <MetricCard key={m.name} m={m} active={params.metric === m.name} />)}</div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

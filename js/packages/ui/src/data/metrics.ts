@@ -27,7 +27,8 @@ function useParams(extra: Record<string, string> | undefined): Record<string, st
   const { query } = useRoute();
   const [service] = useServiceScope();
   const period = usePeriodParams();
-  const base = Object.fromEntries(query);
+  // Which service is open is the page's own matter: the numbers stay the same.
+  const { pick: _pick, show: _show, ...base } = Object.fromEntries(query);
   const key = new URLSearchParams({ ...period, ...(service && !base.service ? { service } : {}), ...base, ...extra }).toString();
   return useMemo(() => Object.fromEntries(new URLSearchParams(key)), [key]);
 }

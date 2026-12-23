@@ -110,7 +110,7 @@
     "amqplib": "^2.2.0",
     "axios": "^1.21.0",
     "better-sqlite3": "^13.0.3",
-    "bullmq": "^6.3.19",
+    "bullmq": "^6.9.1",
     "bunyan": "^1.8.15",
     "compression": "^1.8.2",
     "consola": "^3.4.2",

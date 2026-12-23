@@ -87,7 +87,7 @@ What each read does now, on ClickHouse:
 | Bell and logo dot (`models/bell`) | The database picks the newest 15; before, the browser loaded 300 whole traces (1.8 MB) every 5 seconds and worked them out |
 | Lists, list totals, search, suggestions, slowest endpoints | Already filtered, added up, and paged by the database |
 
-Still to do: Postgres and SQLite hosts still group metrics in code (small stores).
+Postgres and SQLite hosts group metrics in the database too (`metrics/sql-groups-rows.ts`); only histograms are still added up in code there.
 
 Left as it is: insights are ranked and paged in Node. They are about 400 rows that the database already added up, and the search reads titles that Node writes.
 

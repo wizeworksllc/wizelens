@@ -1,5 +1,6 @@
 // ClickHouse rollup, histogram, and metric tiers: rows add up when they merge, and views read them merged with the Postgres names.
 import { IDS_MAX, LOOSE_TRACE_PREFIX, TIERS } from "@wizeworks/lens-core/internal";
+import { GRAIN_SQL } from "./grain.js";
 import { dayOf, EXPIRE, monthOf, secondsOf } from "./schema-raw.js";
 
 const sum = (c: string) => `${c} SimpleAggregateFunction(sum, Float64)`;
@@ -23,12 +24,12 @@ function rollupDdl(tier: (typeof TIERS)[number]): string[] {
   const read = ["project_id", "org_id", "env", "kind", "key", "bucket_ms", "n", "err", "sum_v", ...COUNTERS, "first_ms", "last_ms", "top_rank"].join(", ");
   const finals = "finalizeAggregation(top) AS top, arrayStringConcat(arrayMap(x -> x.2, finalizeAggregation(ids)), ' ') AS ids";
   return [
-    `CREATE TABLE IF NOT EXISTS ${t}_t (${cols}) ENGINE = AggregatingMergeTree ORDER BY (project_id, kind, bucket_ms, env, key) ${tierTail(tier)}`,
+    `CREATE TABLE IF NOT EXISTS ${t}_t (${cols}) ENGINE = AggregatingMergeTree ORDER BY (project_id, kind, bucket_ms, env, key) ${tierTail(tier)} ${GRAIN_SQL}`,
     `CREATE OR REPLACE VIEW ${t} AS SELECT ${read}, ${finals} FROM ${t}_t FINAL`,
     `CREATE TABLE IF NOT EXISTS ${tier.hist}_t (
       project_id LowCardinality(String), env LowCardinality(String), kind LowCardinality(String), key String, bucket_ms Float64, bin Int32,
       cnt SimpleAggregateFunction(sum, Float64), expire_ms SimpleAggregateFunction(max, Float64)
-    ) ENGINE = AggregatingMergeTree ORDER BY (project_id, kind, bucket_ms, env, key, bin) ${tierTail(tier)}`,
+    ) ENGINE = AggregatingMergeTree ORDER BY (project_id, kind, bucket_ms, env, key, bin) ${tierTail(tier)} ${GRAIN_SQL}`,
     `CREATE OR REPLACE VIEW ${tier.hist} AS SELECT project_id, org_id, env, kind, key, bucket_ms, bin, cnt FROM ${tier.hist}_t FINAL`,
   ];
 }

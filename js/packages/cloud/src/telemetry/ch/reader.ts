@@ -1,5 +1,6 @@
 // The read-only ClickHouse user for scoped reads: row policies hold each of its reads to the one organization it names.
 import { createHmac } from "node:crypto";
+import { GRAIN_TABLES, spareOf } from "./grain.js";
 import { type ChClient, chClient } from "./http.js";
 import { ORG_TABLES } from "./schema.js";
 
@@ -11,8 +12,8 @@ export interface Reader {
   writer: string;
 }
 
-/** Tables without an organization column: the reader gets none of them. */
-const UNSCOPED = ["trace_updates", "ch_meta", "project_retention"];
+/** Tables without an organization column or a row policy (the spares of a swap, see grain.ts): the reader gets none of them. */
+const UNSCOPED = ["trace_updates", "ch_meta", "project_retention", ...GRAIN_TABLES.map(spareOf)];
 
 const ident = (name: string) => `\`${name.replace(/[`\\]/g, (c) => `\\${c}`)}\``;
 const literal = (text: string) => `'${text.replace(/['\\]/g, (c) => `\\${c}`)}'`;

@@ -35,17 +35,24 @@ function traceRowsOf(facts: readonly TraceFacts[], f: ListFilter, w: TimeWindow,
   const hit = (t: TraceItem) => !q || t.traceId.startsWith(q) || t.path.toLowerCase().includes(q) || t.services.some((s) => s.toLowerCase().includes(q));
   const rows = facts.flatMap((x) => (x.trace && inWindow(x.trace.startMs, w) && traceOk(x.traceId, f) && hit(x.trace) && traceMatches(x.trace, f) ? [x.trace] : []));
   const sorted = rows.sort(newest((t) => t.startMs));
-  if (need.sort.key === "duration") return sorted.sort((a, b) => (need.sort.desc ? b.durationMs - a.durationMs : a.durationMs - b.durationMs) || newest<TraceItem>((t) => t.startMs)(a, b));
+  const dir = need.sort.desc ? -1 : 1;
+  // The sort is stable, so equal rows stay newest first.
+  if (need.sort.key === "duration") return sorted.sort((a, b) => (a.durationMs - b.durationMs) * dir);
+  if (need.sort.key === "path" || need.sort.key === "status") {
+    const key = need.sort.key;
+    return sorted.sort((a, b) => cmp(a[key], b[key]) * dir);
+  }
   return need.sort.desc ? sorted : sorted.reverse();
 }
 
 const logIndex = (r: LogRow) => Number(r.key.slice(r.key.lastIndexOf(":") + 1));
 
-function logRowsOf(facts: readonly TraceFacts[], f: ListFilter, w: TimeWindow, desc: boolean): LogRow[] {
+function logRowsOf(facts: readonly TraceFacts[], f: ListFilter, w: TimeWindow, sort: ListNeed["sort"]): LogRow[] {
   const rows = facts.flatMap((x) => (traceOk(x.traceId, f) ? x.logs.filter((l) => inWindow(l.timeMs, w)) : []));
   const sorted = filterLogs(rows, { minLevel: f.minLevel ?? "trace", exact: f.exactLevel, service: f.logService ?? "", category: f.category ?? "", query: f.q ?? "", pattern: f.pattern ?? "", origin: f.logOrigin ?? "" });
   sorted.sort((a, b) => b.timeMs - a.timeMs || cmp(a.traceId, b.traceId) || logIndex(a) - logIndex(b));
-  return desc ? sorted : sorted.reverse();
+  if (sort.key === "level") return sorted.sort((a, b) => (levelRank(a.level) - levelRank(b.level)) * (sort.desc ? -1 : 1));
+  return sort.desc ? sorted : sorted.reverse();
 }
 
 function criticalRowsOf(facts: readonly TraceFacts[], f: ListFilter, w: TimeWindow): CriticalSpan[] {
@@ -97,7 +104,7 @@ export function runList(facts: readonly TraceFacts[], need: ListNeed, w: TimeWin
   const f = need.filter;
   if (need.table === "traces") return finish(traceRowsOf(facts, f, w, need), need);
   if (need.table === "logs") {
-    const rows = logRowsOf(facts, f, w, need.sort.desc);
+    const rows = logRowsOf(facts, f, w, need.sort);
     const out: ListRows = finish(rows, need);
     if (need.aggregate) out.aggregate = aggregateLogs(rows, w, need.aggregate.buckets);
     return out;

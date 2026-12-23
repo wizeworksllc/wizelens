@@ -4,7 +4,8 @@ import { bucketStarts, percentChange, percentOf } from "../stats/common.js";
 import { displayService, type ErrorEvent, type ErrorGroup, type ServiceErrors } from "../stats/errors.js";
 import { SPARK_BUCKETS } from "../stats/overview.js";
 import { CHART_BUCKETS } from "./database.js";
-import { endpointGroupKeys, endpointGroupsNeed, ERROR_PAGE_SIZE, type ErrorFilter, errorFilterOf, errorListNeed } from "./error-filter.js";
+import { endpointGroupKeys, endpointGroupsNeed, ERROR_PAGE_SIZE, type ErrorFilter, errorFilterOf, errorListNeed, errorListPage } from "./error-filter.js";
+import type { PageInfo } from "./paged.js";
 import { type IssueInfo, issueInfos, issueKeys, lifeNeed } from "./error-issues.js";
 import { firstSeenBounds, releasesNeed, releasesOf } from "./release-rows.js";
 import { META_NEEDS, type ModelMeta, metaOf, pageParams, scoped } from "./input.js";
@@ -26,6 +27,7 @@ export interface ErrorsModel {
   groupCount: number;
   page: number;
   size: number;
+  paging: PageInfo;
   /** The busiest endpoints with errors, for the endpoint filter. */
   endpoints: { endpoint: string; count: number }[];
   /** Issue status, first seen, and assignee of the listed and selected groups. */
@@ -174,6 +176,7 @@ export const errorsPage: PageDef<ErrorsModel> = {
       groups: exampleRows(d, "groups").map((r) => errorGroupOf(r, endpoints)),
       groupCount: groupCount(d, "groups"),
       ...pageParams(d.params, ERROR_PAGE_SIZE),
+      paging: errorListPage(d.params).paging(groupCount(d, "groups")),
       endpoints: rowsOf(d, "endpoints").map((r) => ({ endpoint: r.key, count: r.agg.n })),
       issues: issueInfos(d, [...rowsOf(d, "groups"), ...rowsOf(d, "selected")].map((r) => r.key)),
       hasIssues: !!d.issues,

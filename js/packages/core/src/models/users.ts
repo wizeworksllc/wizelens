@@ -43,28 +43,31 @@ const rowOf = (user: string, a: Agg): UserRow => ({
 
 export interface UsersModel {
   meta: ModelMeta;
-  /** One page of users, most requests first. */
+  /** One page of users, most requests first or in the sort's order. */
   users: UserRow[];
   total: number;
   page: number;
   size: number;
+  paging: PageInfo;
 }
 
 const USERS_PAGE = 25;
 
-/** The Users page. Params: q (text in the user id), page, size. */
+const usersListPage = (p: ModelParams) => groupPage(p, "", USERS_PAGE, { requests: "n", errors: "err", rate: "rate", avg: "avg", last: "lastMs" }, { key: "requests", desc: true });
+
+/** The Users page. Params: q (text in the user id), sort, page, size. */
 export const usersPage: PageDef<UsersModel> = {
   needs: (ctx) => {
-    const { page, size } = pageParams(ctx.params, USERS_PAGE);
     const q = ctx.params.q?.trim();
     const filter = q ? { filter: { contains: [q] } } : {};
-    return uniqueNeeds([...META_NEEDS, groupNeed("usr", "usr", "cur", { hist: true, top: true, ...filter, order: { by: "n", desc: true, limit: size, offset: (page - 1) * size } })]);
+    return uniqueNeeds([...META_NEEDS, groupNeed("usr", "usr", "cur", { hist: true, top: true, ...filter, order: usersListPage(ctx.params).order })]);
   },
   model: (d) => ({
     meta: metaOf(d),
-    users: [...rowsOf(d, "usr")].sort(byDesc((r) => r.agg.n)).map((r) => rowOf(r.key, r.agg)),
+    users: rowsOf(d, "usr").map((r) => rowOf(r.key, r.agg)),
     total: groupCount(d, "usr"),
     ...pageParams(d.params, USERS_PAGE),
+    paging: usersListPage(d.params).paging(groupCount(d, "usr")),
   }),
 };
 

@@ -120,6 +120,8 @@ const SORT_VALUE: Record<SortKey, (r: Row) => number | string> = {
   db: (r) => r.dbMs,
 };
 
+export const SORT_KEYS = Object.keys(SORT_VALUE) as SortKey[];
+
 export const isSortKey = (v: string | undefined): v is SortKey => !!v && v in SORT_VALUE;
 
 /** Sort all rows before paging, so a sorted page shows the true top rows. */

@@ -35,7 +35,7 @@ function TracesBody({ m }: { m: TracesModel }) {
       <TraceFilters filter={m.filter} />
       <Cards m={m} />
       <div className="wl-grid wl-traces-top">
-        <RecentTraces items={m.recent} total={m.matching} page={m.page} size={m.size} selectedId={m.selected?.traceId ?? null} />
+        <RecentTraces m={m} />
         <LayerTimeline trace={m.selected} />
       </div>
       <div className="wl-grid wl-grid-3">

@@ -3,8 +3,7 @@ import { userDoc, type UserRow } from "@wizeworks/lens-core/internal";
 import { usePageModel } from "../../data/models";
 import { fmtAgo, fmtCount, fmtMs, fmtPct } from "../../format";
 import { decodeParam, navigate, userHref, useRoute } from "../../routes";
-import { Pager } from "../../ui/Controls";
-import { urlPaging } from "../../ui/paging";
+import { ExportButton } from "../../ui/ExportButton";
 import { UserSearch } from "./UserSearch";
 import { ModelState } from "../../ui/ModelState";
 import { Empty, PageHeader, Panel } from "../../ui/Panel";
@@ -14,12 +13,12 @@ import { UserPage } from "./UserPage";
 
 export const USER_COLUMNS: Column<UserRow>[] = [
   { key: "user", header: "User", cell: (u) => <span className="wl-cell-icon"><UserRound aria-hidden="true" />{u.name ?? u.user}{u.name && <span className="wl-muted wl-mono wl-user-id">{u.user}</span>}</span> },
-  { key: "requests", header: "Requests", num: true, cell: (u) => fmtCount(u.requests) },
-  { key: "errors", header: "Failed", num: true, cell: (u) => (u.errors ? <span className="wl-text-error">{fmtCount(u.errors)}</span> : "0") },
-  { key: "rate", header: "Error Rate", num: true, cell: (u) => (u.errorRate === null ? "–" : fmtPct(u.errorRate)) },
-  { key: "avg", header: "Average", num: true, cell: (u) => fmtMs(u.avgMs) },
+  { key: "requests", header: "Requests", num: true, sort: true, cell: (u) => fmtCount(u.requests) },
+  { key: "errors", header: "Failed", num: true, sort: true, cell: (u) => (u.errors ? <span className="wl-text-error">{fmtCount(u.errors)}</span> : "0") },
+  { key: "rate", header: "Error Rate", num: true, sort: true, cell: (u) => (u.errorRate === null ? "–" : fmtPct(u.errorRate)) },
+  { key: "avg", header: "Average", num: true, sort: true, cell: (u) => fmtMs(u.avgMs) },
   { key: "p95", header: "p95", num: true, cell: (u) => fmtMs(u.p95Ms) },
-  { key: "last", header: "Last seen", className: "wl-nowrap", cell: (u) => fmtAgo(u.lastSeenMs) },
+  { key: "last", header: "Last Seen", className: "wl-nowrap", sort: true, cell: (u) => fmtAgo(u.lastSeenMs) },
 ];
 
 function AllUsers() {
@@ -33,9 +32,8 @@ function AllUsers() {
       </section>
       <ModelState model={m} loading={loading} error={error} what="users" />
       {m && (
-        <Panel title={`Users (${fmtCount(m.total)})`} flush>
-          <GroupTaggedTable group="users" docOf={(u) => userDoc(u.user)} tagged="user" columns={USER_COLUMNS} rows={m.users} rowKey={(u) => u.user} onRowClick={(u) => navigate(userHref(u.user))} empty={<Empty title={q ? "No user matches" : "No signed-in users in this range"}>Send the user's id as <code>enduser.id</code>, and a name as <code>user.full_name</code> if you like, to see them here.</Empty>} />
-          <Pager page={m.page} pageSize={m.size} total={m.total} noun="users" {...urlPaging()} />
+        <Panel title={`Users (${fmtCount(m.total)})`} flush action={<ExportButton page="users" disabled={m.total === 0} />}>
+          <GroupTaggedTable group="users" docOf={(u) => userDoc(u.user)} tagged="user" columns={USER_COLUMNS} rows={m.users} served={{ info: m.paging, noun: "users" }} rowKey={(u) => u.user} onRowClick={(u) => navigate(userHref(u.user))} empty={<Empty title={q ? "No user matches" : "No signed-in users in this range"}>Send the user's id as <code>enduser.id</code>, and a name as <code>user.full_name</code> if you like, to see them here.</Empty>} />
         </Panel>
       )}
     </>

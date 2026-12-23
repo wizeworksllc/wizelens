@@ -132,6 +132,7 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Metrics with a service picked on "All projects" no longer says "No metrics".** The page did not know the service by its name with the project.
 - **Cloud: a page asks for its numbers once when you open it.** The project written into the address bar after a click
   changed the order of the request, so each page loaded twice.
 - **Cloud: "Stats are catching up" no longer counts traces that are done.** When two services sent parts of one trace

@@ -135,7 +135,7 @@ export async function problemsParity(ex: Executor, traces: readonly Trace[], now
   const out: string[] = [];
   for (const range of ranges) {
     const ids = runPageSync("problems", pageContext(range, now, {}), mem).problems.map((p) => ({ problem: p.id }));
-    const list: Record<string, string>[] = [{}, { sensitivity: "high" }, ...ids];
+    const list: Record<string, string>[] = [{}, { sensitivity: "high" }, { sort: "-anomalies", size: "5" }, { status: "ongoing", metric: "p95_ms", q: "PAY" }, ...ids];
     for (const params of list) out.push(...(await oneParity("problems", ex, mem, range, params, now)));
   }
   return out;

@@ -60,6 +60,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Problems is a table.** Search it, filter by service, status, metric, or cause, sort by any column, page through
+  it, and export it. The server does that work and keeps what it found for a minute, so a click does not read the
+  database again.
 - **Hub and cloud: the dashboard no longer loads whole traces in the background.** It loaded up to 300 with all their
   spans every 5 seconds, for the bell, the logo dot, and search. The host now works these out (`api/models/bell`) and
   sends the few lines they show. The bell groups errors as the Errors page does, over every request of the day.

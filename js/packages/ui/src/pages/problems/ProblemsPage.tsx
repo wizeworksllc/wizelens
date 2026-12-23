@@ -1,21 +1,15 @@
 import type { ComponentType } from "react";
 import { Activity, Box, Siren, TriangleAlert } from "lucide-react";
-import type { ProblemsModel, Sensitivity } from "@wizeworks/lens-core/internal";
+import type { ProblemsModel } from "@wizeworks/lens-core/internal";
 import { usePageModel } from "../../data/models";
 import { fmtCount } from "../../format";
-import { setQuery, useRoute } from "../../routes";
-import { Select } from "../../ui/Controls";
+import { useRoute } from "../../routes";
 import { ModelState } from "../../ui/ModelState";
 import { PageHeader } from "../../ui/Panel";
 import { NoProblem, ProblemDetail } from "./ProblemDetail";
-import { ProblemList } from "./ProblemList";
+import { ProblemFilters } from "./ProblemFilters";
+import { ProblemTable } from "./ProblemTable";
 import "../../styles/pages/problems.css";
-
-const SENSITIVITY: [Sensitivity, string][] = [
-  ["high", "High sensitivity"],
-  ["medium", "Medium sensitivity"],
-  ["low", "Low sensitivity"],
-];
 
 /** A count card in the stat grid, with a line under it. */
 function CountCard({ icon: Icon, label, value, foot, danger = false }: { icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>; label: string; value: number; foot: string; danger?: boolean }) {
@@ -54,15 +48,6 @@ function Learning({ m }: { m: ProblemsModel }) {
   );
 }
 
-function Header({ m }: { m: ProblemsModel | null }) {
-  const value = (useRoute().query.get("sensitivity") as Sensitivity | null) ?? m?.sensitivity ?? "medium";
-  return (
-    <PageHeader title="Problems" subtitle="Services and endpoints above their normal error rate, p95, or traffic, grouped by the calls between them, with a suspected cause.">
-      <Select label="Sensitivity" value={value} options={SENSITIVITY} onChange={(v) => setQuery({ sensitivity: v === "medium" ? null : v })} />
-    </PageHeader>
-  );
-}
-
 /** Problems, or one problem: from its path, or from an alert link's `problem`, `at`, and `service`. */
 export function ProblemsPage() {
   const route = useRoute();
@@ -71,14 +56,15 @@ export function ProblemsPage() {
   const { model, loading, error } = usePageModel("problems", id ? { problem: id } : undefined);
   return (
     <div className="wl-pb-page">
-      {!linked && <Header m={model} />}
+      {!linked && <PageHeader title="Problems" subtitle="Services and endpoints above their normal error rate, p95, or traffic, grouped by the calls between them, with a suspected cause." />}
       <ModelState model={model} loading={loading} error={error} what="problems" />
       {model && <Learning m={model} />}
       {model && linked && (model.selected ? <ProblemDetail key={model.selected.id} p={model.selected} m={model} /> : <NoProblem />)}
       {model && !linked && (
         <>
           <Cards m={model} />
-          <ProblemList m={model} />
+          <ProblemFilters sensitivity={model.sensitivity} />
+          <ProblemTable m={model} />
         </>
       )}
     </div>

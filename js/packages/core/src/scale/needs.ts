@@ -7,6 +7,7 @@ import type { Compare } from "../stats/period.js";
 import type { LogLevel, Trace } from "../types.js";
 import { type Agg, avgOfAgg } from "./agg.js";
 import { type RollupKind, splitKey } from "./kinds.js";
+import type { ListDef } from "./list-def.js";
 
 /** The page's window (cur), the one before it (prev), all kept data (all), the week before cur (before), cur moved back whole days or weeks, or a fixed span. */
 export type WindowRef = "cur" | "prev" | "all" | "before" | `cur-${number}d` | `cur-${number}w` | TimeWindow;
@@ -185,6 +186,8 @@ export interface PageDef<M> {
   needs(ctx: PageContext): Need[];
   followUp?(ctx: PageContext, first: NeedResults): Need[];
   model(d: PageData): M;
+  /** Lets a host keep `base` for a short time, so sorting or paging does not read the database again. */
+  list?: ListDef<M>;
 }
 
 /** Runs needs against a database. */

@@ -1,10 +1,10 @@
-// Problems: anomalies that start close together on services joined in the call map, as one card with a suspected cause.
+// Problems: anomalies that start close together on services joined in the call map, as one problem with a suspected cause.
 import type { ServiceKind } from "../stats/services.js";
-import { type AnomalyMetric, overBy } from "./baseline.js";
+import { type AnomalyMetric, overBy, type Verdict } from "./baseline.js";
 import { type CallMap, type CauseInputs, causesOf, type SuspectedCause } from "./causes.js";
 import type { Anomaly } from "./detect.js";
 
-/** Anomalies kept on one problem card; the rest are counted. */
+/** Anomalies kept on one problem; the rest are counted. */
 export const PROBLEM_ANOMALIES_MAX = 20;
 /** Anomalies grouped at most; the newest are dropped past this, so a broken baseline cannot stall a page. */
 const ANOMALIES_MAX = 2000;
@@ -22,6 +22,10 @@ export interface Problem {
   title: string;
   /** The metric of the first anomaly. */
   metric: AnomalyMetric;
+  /** Every metric above normal in it. */
+  metrics: AnomalyMetric[];
+  /** The anomaly furthest over normal: where, and by how much. */
+  worst: { metric: AnomalyMetric; name: string; endpoint: string | null; peak: Verdict } | null;
   startMs: number;
   endMs: number;
   ongoing: boolean;
@@ -87,7 +91,7 @@ function titleOf(group: readonly Anomaly[], root: string, names: number): string
   return `${ANOMALY_LABEL[worst.metric]} above normal on ${root}${more}`;
 }
 
-/** One problem card from a group of anomalies (earliest first). `scope` (the projects read) keeps ids apart across projects. */
+/** One problem from a group of anomalies (earliest first). `scope` (the projects read) keeps ids apart across projects. */
 export function problemOf(group: readonly Anomaly[], inp: CauseInputs, scope = ""): Problem {
   const first = group[0]!;
   const startMs = first.startMs;
@@ -96,15 +100,19 @@ export function problemOf(group: readonly Anomaly[], inp: CauseInputs, scope = "
   const cause = causes[0] ?? null;
   const services = servicesOf(group);
   const names = new Set(services.map((s) => s.name)).size;
+  const ranked = [...group].sort((a, b) => overBy(b.peak) - overBy(a.peak) || a.startMs - b.startMs);
+  const top = ranked[0]!;
   return {
     id: hashId(`${scope}|${first.row}|${first.metric}|${startMs}`),
     title: titleOf(group, rootOf(cause, first), names),
     metric: first.metric,
+    metrics: [...new Set(group.map((a) => a.metric))].sort(),
+    worst: { metric: top.metric, name: top.name, endpoint: top.endpoint, peak: top.peak },
     startMs,
     endMs,
     ongoing: group.some((a) => a.ongoing),
     services,
-    anomalies: [...group].sort((a, b) => overBy(b.peak) - overBy(a.peak) || a.startMs - b.startMs).slice(0, PROBLEM_ANOMALIES_MAX),
+    anomalies: ranked.slice(0, PROBLEM_ANOMALIES_MAX),
     anomalyCount: group.length,
     cause,
     causes,

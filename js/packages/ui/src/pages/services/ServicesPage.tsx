@@ -6,9 +6,11 @@ import { useRoute } from "../../routes";
 import { fmtCount, fmtPct } from "../../format";
 import { ModelState } from "../../ui/ModelState";
 import { PageHeader, Panel } from "../../ui/Panel";
+import { ExportButton } from "../../ui/ExportButton";
 import { StatCard } from "../../ui/StatCard";
 import { DependencyMap } from "./DependencyMap";
 import { RegistryPanel } from "./RegistryPanel";
+import { ServiceFilters } from "./ServiceFilters";
 import { ServiceDetail } from "./ServiceDetail";
 import { EndpointPage } from "./EndpointPage";
 import { ServicePage } from "./ServicePage";
@@ -35,9 +37,10 @@ function ServicesBody({ m }: { m: ServicesModel }) {
     <>
       <Cards m={m} />
       <div className={`wl-grid${selected ? " wl-grid-side" : ""}`}>
-        <Panel title={`Services (${m.rows.length})`} flush>
+        <Panel title={`Services (${m.rows.length})`} flush action={<ExportButton page="services" disabled={m.paging.total === 0} />}>
           <p className="wl-panel-note">Every service, database, and web app seen in traces in this range, with how it answered.</p>
-          <ServiceTable rows={m.rows} selectedKey={selected?.row.key ?? null} />
+          <ServiceFilters />
+          <ServiceTable rows={m.list} paging={m.paging} selectedKey={selected?.row.key ?? null} />
         </Panel>
         {selected && <ServiceDetail detail={selected} window={m.meta.window} />}
       </div>

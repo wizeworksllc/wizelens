@@ -4,6 +4,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Security
+
+- **Packages with known security problems are updated.** Better Auth 1.7.31, Nodemailer 10.6.11, and the packages behind
+  the MCP server and SAML sign-in (hono, fast-uri, cross-spawn, fast-xml-parser), with the build and test tools.
+
 ### Added
 
 - **Website analytics are optional.** On wizelens.com, Google Analytics loads only after you agree. Use

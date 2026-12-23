@@ -60,6 +60,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: shorter ClickHouse queries for examples, histograms, and trace ids.** The condition that picks the shown rows is
+  written once, not once per table part, so ClickHouse plans less. In a test the bell's read took 194 ms, before 494 ms.
 - **Cloud: smaller index blocks for the ClickHouse totals.** Pages read less of the rollup and histogram tables. The first
   start swaps the older tables for new ones; no row is lost, but pages can miss numbers for a moment while it runs.
 - **The last lists use the shared table.** A trace's queries, HTTP calls, logs, and messages, a service's busiest

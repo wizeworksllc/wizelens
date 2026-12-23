@@ -23,15 +23,18 @@ interface Read {
   paged: boolean;
 }
 
-/** Conditions for one segment of an extra read. The shown keys are found by the database: a list of keys can pass its size limit for one value. */
-function extraWhere(q: SqlText, r: Read, s: Segment): string {
-  const k = keyCols(r.src, r.need.kind);
-  const shown = r.paged ? [`(${k}) IN (SELECT ${k} FROM (${totalsSql(q, r.src, r.need, r.segs, true)}))`] : [];
-  // The page's parameters come first in the text, as they are collected first.
-  return [...shown, ...kindWhere(q, r.src, r.need.kind, r.need.filter), `bucket_ms >= ${msLit(q.d, s.from)}`, `bucket_ms < ${msLit(q.d, s.to)}`].join(" AND ");
-}
+/** One segment's rows of the need. */
+const segWhere = (q: SqlText, r: Read, s: Segment): string =>
+  [...kindWhere(q, r.src, r.need.kind, r.need.filter), `bucket_ms >= ${msLit(q.d, s.from)}`, `bucket_ms < ${msLit(q.d, s.to)}`].join(" AND ");
 
 const union = (segs: readonly Segment[], one: (s: Segment) => string): string => segs.map(one).join(" UNION ALL ");
+
+/** The rollup rows of every segment, with the tier each came from. */
+const rowsOf = (q: SqlText, r: Read, k: string, cols: string): string =>
+  union(r.segs, (s) => `SELECT ${k}, '${s.tier.table}' AS tier, bucket_ms, ${cols} FROM ${s.tier.table}_t WHERE ${segWhere(q, r, s)}`);
+
+/** Only the shown keys, found by the database: a list of keys can pass its size limit for one value. Written once around the union, as ClickHouse plans every copy again, and planning took most of a read's time. It moves the condition into each table itself. */
+const onlyShown = (q: SqlText, r: Read, k: string): string => (r.paged ? `WHERE (${k}) IN (SELECT ${k} FROM (${totalsSql(q, r.src, r.need, r.segs, true)}))` : "");
 
 async function runText(r: Read, build: (q: SqlText, k: string) => string): Promise<Row[]> {
   const q = new SqlText(r.src.d);
@@ -42,32 +45,27 @@ async function runText(r: Read, build: (q: SqlText, k: string) => string): Promi
 /** Per key, its histogram as [bin, count] pairs. */
 const histRows = (r: Read) =>
   runText(r, (q, k) => {
-    const inner = union(r.segs, (s) => `SELECT ${k}, bin, cnt * ${lit(s.weight)} AS cnt FROM ${s.tier.hist}_t WHERE ${extraWhere(q, r, s)}`);
-    return `SELECT ${k}, groupArray((bin, total)) AS h FROM (SELECT ${k}, bin, sum(cnt) AS total FROM (${inner}) GROUP BY ${k}, bin HAVING abs(total) > 1e-9) GROUP BY ${k}`;
+    const inner = union(r.segs, (s) => `SELECT ${k}, bin, cnt * ${lit(s.weight)} AS cnt FROM ${s.tier.hist}_t WHERE ${segWhere(q, r, s)}`);
+    return `SELECT ${k}, groupArray((bin, total)) AS h FROM (SELECT ${k}, bin, sum(cnt) AS total FROM (${inner}) ${onlyShown(q, r, k)} GROUP BY ${k}, bin HAVING abs(total) > 1e-9) GROUP BY ${k}`;
   });
 
 /** Per key, the bucket with the best example, from the small columns. A bucket without one has the lowest rank. */
-function winnersSql(q: SqlText, r: Read, k: string): string {
-  const rank = "max(top_rank)";
-  const buckets = union(r.segs, (s) => `SELECT ${k}, '${s.tier.table}' AS tier, bucket_ms, ${rank} AS r, max(last_ms) AS l FROM ${s.tier.table}_t WHERE ${extraWhere(q, r, s)}
-    GROUP BY ${k}, bucket_ms HAVING sum(n) > 0.5 AND ${rank} > ${NONE_LOW}`);
-  return `SELECT ${k}, tier, bucket_ms, r, l FROM (${buckets}) ORDER BY r DESC, l DESC, tier, bucket_ms LIMIT 1 BY ${k}`;
-}
+const winnersSql = (q: SqlText, r: Read, k: string): string =>
+  `SELECT ${k}, tier, bucket_ms FROM (${rowsOf(q, r, k, "top_rank, last_ms, n")}) ${onlyShown(q, r, k)}
+    GROUP BY ${k}, tier, bucket_ms HAVING sum(n) > 0.5 AND max(top_rank) > ${NONE_LOW} ORDER BY max(top_rank) DESC, max(last_ms) DESC, tier, bucket_ms LIMIT 1 BY ${k}`;
 
 /** Per key, its best example, reading the wide `top` column only in the winning buckets. */
 const topRows = (r: Read) =>
   runText(r, (q, k) => {
-    const tables = [...new Set(r.segs.map((s) => s.tier.table))];
-    const one = (t: string) => `SELECT ${k}, max(top_rank) AS r, max(last_ms) AS l, argMaxMerge(top) AS best FROM ${t}_t
-      WHERE (${k}, bucket_ms) IN (SELECT ${k}, bucket_ms FROM (${winnersSql(q, r, k)}) WHERE tier = '${t}') AND ${kindWhere(q, r.src, r.need.kind, r.need.filter).join(" AND ")} GROUP BY ${k}, bucket_ms`;
-    return `SELECT ${k}, r AS top_rank, best AS top FROM (${tables.map(one).join(" UNION ALL ")}) ORDER BY r DESC, l DESC LIMIT 1 BY ${k}`;
+    const won = `(${k}, bucket_ms, tier) IN (SELECT ${k}, bucket_ms, tier FROM (${winnersSql(q, r, k)}))`;
+    return `SELECT ${k}, max(top_rank) AS top_rank, argMaxMerge(top) AS top FROM (${rowsOf(q, r, k, "top_rank, top")}) WHERE ${won} GROUP BY ${k}`;
   });
 
 /** Per key, the trace ids of its newest buckets, newest first. */
 const idRows = (r: Read) =>
   runText(r, (q, k) => {
     const text = `arrayStringConcat(arrayMap(x -> x.2, groupArraySortedMerge(${IDS_MAX})(ids)), ' ')`;
-    const buckets = union(r.segs, (s) => `SELECT ${k}, max(last_ms) AS l, ${text} AS list FROM ${s.tier.table}_t WHERE ${extraWhere(q, r, s)} GROUP BY ${k}, bucket_ms HAVING sum(n) > 0.5 AND list <> ''`);
+    const buckets = `SELECT ${k}, max(last_ms) AS l, ${text} AS list FROM (${rowsOf(q, r, k, "last_ms, n, ids")}) ${onlyShown(q, r, k)} GROUP BY ${k}, tier, bucket_ms HAVING sum(n) > 0.5 AND list <> ''`;
     return `SELECT ${k}, l, list FROM (${buckets}) ORDER BY l DESC LIMIT ${IDS_BUCKETS} BY ${k}`;
   });
 

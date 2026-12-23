@@ -60,6 +60,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: smaller index blocks for the ClickHouse totals.** Pages read less of the rollup and histogram tables. The first
+  start swaps the older tables for new ones; no row is lost, but pages can miss numbers for a moment while it runs.
 - **The last lists use the shared table.** A trace's queries, HTTP calls, logs, and messages, a service's busiest
   endpoints, and the Database page's top insights are tables with the same look; those of a trace sort by column. Lists of
   more than 15 rows (members, invites, checks, SLOs, tags, dashboards, and more) get a search box.

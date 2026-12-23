@@ -28,6 +28,16 @@ describe("groupsCh", () => {
     expect(got.rows.find((r) => r.key === LONG(3))!.agg).toMatchObject({ top: { sql: "x" }, hist: { 7: 2 } });
   });
 
+  it("names each segment a few times only: ClickHouse plans every copy, and planning took most of a read's time", async () => {
+    const { src, calls } = source(() => []);
+    const need: GroupNeed = { type: "groups", id: "g", kind: "sec", window: "cur", top: true, ids: true, order: { by: "lastMs", desc: true, limit: 15 } };
+    await groupsCh(src, need, { from: NOW - 24 * HOUR - 1234, to: NOW }, NOW, 30 * 24 * HOUR);
+    const reads = calls.map((c) => c.sql.split(" FROM rollup_").length - 1);
+    const segments = reads[0]!;
+    expect(segments).toBeGreaterThan(1);
+    for (const n of reads) expect(n).toBeLessThanOrEqual(3 * segments);
+  });
+
   it("asks for the count alone when no group is wanted", async () => {
     const { src, calls } = source(() => [{ total: 42 }]);
     const got = await groupsCh(src, { type: "groups", id: "g", kind: "err.e", window: "cur", order: { by: "n", desc: true, limit: 0 } }, { from: NOW - HOUR, to: NOW }, NOW, 30 * 24 * HOUR);

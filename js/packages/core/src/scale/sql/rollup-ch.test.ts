@@ -49,12 +49,15 @@ describe("groupsCh", () => {
 describe("seriesCh", () => {
   it("lets the database leave out quiet keys and pick the p95 bin: thousands of endpoints ran the server out of memory", async () => {
     const window = { from: NOW - HOUR, to: NOW };
-    const { src, calls } = source((sql) => (sql.includes("bin") ? [{ win: 0, key: "api", v: [[1, 30, 12]] }] : [{ win: 0, key: "api", v: [[1, 12, 0, 40, 0]] }]));
+    // [bucket, bin, n, err, sum, counters]: bucket 2 has no durations.
+    const { src, calls } = source(() => [{ win: 0, key: "api", v: [[1, 30, 12, 1, 40, 0], [2, -1, 11, 0, 0, 0]] }]);
     const need: SeriesNeed = { type: "series", id: "s", kind: "svc.ep", window: "cur", buckets: 24, split: true, hist: "p95", busy: { window, n: 10, err: 5 } };
     const [got] = await seriesCh(src, need, [window], NOW, 30 * 24 * HOUR);
-    expect(calls).toHaveLength(2);
-    for (const c of calls) expect(c.sql).toContain("HAVING sum(n * share) >= 10 OR sum(err * share) >= 5");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.sql).toContain("HAVING sum(n * share) >= 10 OR sum(err * share) >= 5");
+    expect(got!.byKey.api![1]).toMatchObject({ n: 12, err: 1, sum: 40 });
     expect(histPercentile(got!.byKey.api![1]!.hist!, 12, 95)).toBe(binValue(30));
+    expect(got!.byKey.api![2]).toMatchObject({ n: 11, hist: {} });
   });
 
   it("reads one row per key, with its buckets inside", async () => {

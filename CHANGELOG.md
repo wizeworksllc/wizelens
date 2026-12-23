@@ -64,6 +64,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   Before, a long one ran over the next card. The tooltip still has the whole name.
 - **Cloud: one ClickHouse read for the same series over several windows.** The Problems page reads this week and the weeks
   before it together, not one by one. In a test its 7-day reads took 1.1 s of database time, before 2.3 s.
+- **Cloud: the Problems page reads counts and slow times together.** Two ClickHouse reads became one. In a test the page's
+  database time went down by a quarter.
 - **Cloud: shorter ClickHouse queries for examples, histograms, and trace ids.** The condition that picks the shown rows is
   written once, not once per table part, so ClickHouse plans less. In a test the bell's read took 194 ms, before 494 ms.
 - **Cloud: smaller index blocks for the ClickHouse totals.** Pages read less of the rollup and histogram tables. The first

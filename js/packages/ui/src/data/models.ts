@@ -13,7 +13,7 @@ import { provider, useData } from "./provider";
 import { apiFetch } from "./api";
 import { keepSeen, lastSeen, trackLoad } from "./pending";
 import { currentTags, useTags } from "./tags";
-import { setProjectParams } from "./projectScope";
+import { modelUrl } from "./modelUrl";
 
 export interface PageModel<P extends PageName> {
   model: ModelOf<P> | null;
@@ -88,14 +88,6 @@ function useLocalModel<P extends PageName>(page: P, params: Record<string, strin
   return { model, loading: data.loading, error: null };
 }
 
-function modelUrl(page: PageName, params: Record<string, string>, range: string): string {
-  const scope = getScope();
-  const q = new URLSearchParams({ ...params, range });
-  setProjectParams(q, scope);
-  if (scope.env) q.set("env", scope.env);
-  return `./api/models/${page}?${q.toString()}`;
-}
-
 function useServerModel<P extends PageName>(page: P, params: Record<string, string>, enabled: boolean, fixed?: TimeRange, everyMs?: number): PageModel<P> {
   const [chosen] = useRange();
   const range = fixed ?? chosen;
@@ -105,7 +97,7 @@ function useServerModel<P extends PageName>(page: P, params: Record<string, stri
   // New data reloads at once when the host streams changes; the old numbers stay on screen until the new ones arrive.
   const refreshMs = useHost().has("changes") ? STREAM_FALLBACK_MS : SERVER_REFRESH_MS;
   const tick = everyMs ? `${Math.floor(updatedMs / everyMs)}` : `${changes} ${Math.floor(updatedMs / refreshMs)}`;
-  const url = enabled ? modelUrl(page, params, range) : null;
+  const url = enabled ? modelUrl(page, params, range, getScope()) : null;
   // A page opened again shows its last numbers at once; the fresh ones replace them when they arrive.
   const [state, setState] = useState<{ url: string | null; model: ModelOf<P> | null; error: string | null }>(() => ({ url: null, model: lastSeen<ModelOf<P>>(url), error: null }));
   const shownUrl = useRef<string | null>(null);
@@ -133,7 +125,7 @@ function useServerModel<P extends PageName>(page: P, params: Record<string, stri
 export async function loadPageModel<P extends PageName>(page: P, query: Record<string, string>, range: TimeRange, server: boolean): Promise<ModelOf<P>> {
   const { window, compare } = getPeriod();
   const params = withScope(page, query, getScope().service, periodParams(window, compare));
-  if (server) return apiFetch<ModelOf<P>>(modelUrl(page, params, range));
+  if (server) return apiFetch<ModelOf<P>>(modelUrl(page, params, range, getScope()));
   const data = provider.getSnapshot();
   const slowQueryMs = data.info?.analysis?.slowQueryMs ?? DEFAULT_SLOW_QUERY_MS;
   return localModel(page, params, range, data.traces, data.updatedMs, slowQueryMs, activeTags(currentTags()));

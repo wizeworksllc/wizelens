@@ -101,6 +101,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Cloud: a page asks for its numbers once when you open it.** The project written into the address bar after a click
+  changed the order of the request, so each page loaded twice.
 - **Cloud: "Stats are catching up" no longer counts traces that are done.** When two services sent parts of one trace
   at almost the same moment, the older part could be saved last, and its older time was noted as "stats done up to
   here". The trace then looked unfinished for up to 6 hours, though its numbers were right. The newest time now wins.

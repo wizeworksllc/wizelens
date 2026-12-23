@@ -45,6 +45,18 @@ describe("problems list", () => {
   });
 });
 
+describe("problems table", () => {
+  const rows = (params: Record<string, string>) => {
+    const m = runPageSync("problems", pageContext("1h", ANOMALY_NOW, params), memoryExecutor(anomalyTraces()));
+    return [m.problems.length, m.paging.total, m.total];
+  };
+
+  it("filters by status, metric, cause, and text, and still counts every problem", () => {
+    for (const hit of [{ status: "ongoing" }, { metric: "p95_ms" }, { cause: "release" }, { q: "PAYMENTS" }, { q: "timeouterror" }, { metric: "nope" }]) expect([hit, rows(hit)]).toEqual([hit, [1, 1, 1]]);
+    for (const miss of [{ status: "over" }, { metric: "requests" }, { cause: "none" }, { q: "no such thing" }]) expect([miss, rows(miss)]).toEqual([miss, [0, 0, 1]]);
+  });
+});
+
 describe("problems page", () => {
   it("finds one problem from a spike after a release, with the release as the cause", () => {
     const m = problems();

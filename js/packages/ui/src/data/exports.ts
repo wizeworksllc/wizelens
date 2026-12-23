@@ -1,5 +1,5 @@
 // What each list page exports as CSV: its rows and columns, from the page model loaded with up to 5000 rows.
-import type { ErrorGroup, InsightGroup, LogRow, ModelOf, QueryRow, SecurityGroup, TraceListItem } from "@wizeworks/lens-core/internal";
+import { causeText, type ErrorGroup, type InsightGroup, type LogRow, type ModelOf, type Problem, type QueryRow, type SecurityGroup, type TraceListItem } from "@wizeworks/lens-core/internal";
 import { type CsvColumns, isoTime, round2, toCsv } from "./csv";
 
 const ERRORS: CsvColumns<ErrorGroup> = [
@@ -76,6 +76,19 @@ const SECURITY: CsvColumns<SecurityGroup> = [
   ["example_trace_id", (g) => g.exampleTraceId ?? ""],
 ];
 
+const PROBLEMS: CsvColumns<Problem> = [
+  ["status", (p) => (p.ongoing ? "ongoing" : "over")],
+  ["problem", (p) => p.title],
+  ["metric", (p) => p.worst?.metric ?? ""],
+  ["peak", (p) => (p.worst ? round2(p.worst.peak.value) : "")],
+  ["normal", (p) => (p.worst ? round2(p.worst.peak.normal) : "")],
+  ["cause", (p) => (p.cause ? causeText(p.cause) : "")],
+  ["services", (p) => p.services.map((s) => s.name).join(" ")],
+  ["anomalies", (p) => p.anomalyCount],
+  ["started", (p) => isoTime(p.startMs)],
+  ["ended", (p) => (p.ongoing ? "" : isoTime(p.endMs))],
+];
+
 /** Pages with an Export button, and how each turns its model into CSV. */
 export const EXPORTS = {
   errors: (m: ModelOf<"errors">) => toCsv(ERRORS, m.groups),
@@ -83,6 +96,7 @@ export const EXPORTS = {
   database: (m: ModelOf<"database">) => toCsv(QUERIES, m.queries),
   traces: (m: ModelOf<"traces">) => toCsv(TRACES, m.recent),
   insights: (m: ModelOf<"insights">) => toCsv(INSIGHTS, m.groups),
+  problems: (m: ModelOf<"problems">) => toCsv(PROBLEMS, m.problems),
   security: (m: ModelOf<"security">) => toCsv(SECURITY, m.groups),
 } as const;
 

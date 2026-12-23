@@ -27,6 +27,17 @@ export function CauseLine({ cause }: { cause: SuspectedCause }) {
   );
 }
 
+/** The cause in a table row: two lines at most, the whole sentence on hover. */
+export function CauseLink({ cause }: { cause: SuspectedCause }) {
+  const Icon = CAUSE_ICON[cause.kind];
+  return (
+    <a className="wl-pb-cause-link" href={causeHref(cause)} title={causeText(cause)} onClick={(e) => e.stopPropagation()}>
+      <strong><Icon size={14} aria-hidden={true} /> {CAUSE_LABEL[cause.kind]}</strong>
+      <span className="wl-clamp-2 wl-small">{causeText(cause)}</span>
+    </a>
+  );
+}
+
 /** A metric value as people read it: a percent, a duration, or requests per minute. */
 export function fmtMetric(metric: AnomalyMetric, v: number | null, bucketMs: number): string {
   if (v === null) return "–";
@@ -41,11 +52,15 @@ export const perShown = (metric: AnomalyMetric, values: readonly (number | null)
 
 export const metricLabel = (m: AnomalyMetric): string => ANOMALY_LABEL[m];
 
+/** "20 min", or "3 h" from two hours up. */
+export function lastedText(p: Problem, now: number): string {
+  const minutes = Math.max(1, Math.round((Math.min(p.endMs, now) - p.startMs) / 60_000));
+  return minutes >= 120 ? `${Math.round(minutes / 60)} h` : `${minutes} min`;
+}
+
 /** "Started 12 min ago · 20 min · ongoing", or how long it lasted and when it ended. */
 export function whenText(p: Problem, now: number): string {
-  const minutes = Math.max(1, Math.round((Math.min(p.endMs, now) - p.startMs) / 60_000));
-  const lasted = minutes >= 120 ? `${Math.round(minutes / 60)} h` : `${minutes} min`;
-  return `Started ${fmtAgo(p.startMs, now)} · ${lasted}${p.ongoing ? " · ongoing" : ` · ended ${fmtAgo(p.endMs, now)}`}`;
+  return `Started ${fmtAgo(p.startMs, now)} · ${lastedText(p, now)}${p.ongoing ? " · ongoing" : ` · ended ${fmtAgo(p.endMs, now)}`}`;
 }
 
 export const problemHref = (p: Problem): string => hrefTo("problems", [p.id]);

@@ -5,7 +5,6 @@ import { PageHeader } from "../../ui/Panel";
 import { StatCard } from "../../ui/StatCard";
 import { ErrorsOverTimePanel, TopErrorTypesPanel } from "./ErrorCharts";
 import { ErrorDetailsPanel } from "./ErrorDetails";
-import { ErrorFilters } from "./ErrorFilters";
 import { ErrorGroupPage } from "./ErrorGroupPage";
 import { ErrorsByServicePanel, RecentExceptionsPanel } from "./ErrorTables";
 import type { ErrorsModel } from "@wizeworks/lens-core/internal";
@@ -49,7 +48,6 @@ function ErrorsBody({ stats, loading }: { stats: ErrorsModel; loading: boolean }
   const selected = group?.key ?? null;
   return (
     <>
-      <ErrorFilters stats={stats} />
       <ErrorStatCards stats={stats} />
       <div className="wl-grid wl-grid-2">
         <ErrorsOverTimePanel stats={stats} />

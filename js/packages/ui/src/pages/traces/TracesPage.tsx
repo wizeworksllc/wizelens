@@ -9,7 +9,6 @@ import { PageHeader } from "../../ui/Panel";
 import { StatCard } from "../../ui/StatCard";
 import { LayerTimeline } from "./LayerTimeline";
 import { RecentTraces } from "./RecentTraces";
-import { TraceFilters } from "./TraceFilters";
 import { TraceAttributes } from "./TraceAttributes";
 import { BottleneckPanel, CriticalSpansPanel } from "./TraceSidePanels";
 import "../../styles/pages/traces.css";
@@ -32,7 +31,6 @@ function TracesBody({ m }: { m: TracesModel }) {
   const data = useData();
   return (
     <>
-      <TraceFilters filter={m.filter} />
       <Cards m={m} />
       <div className="wl-grid wl-traces-top">
         <RecentTraces m={m} />

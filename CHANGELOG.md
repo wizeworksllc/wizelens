@@ -63,6 +63,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 - **The main tables work the same way.** Requests, Traces, Errors, Database, Logs, and Users share one table: a mark
   on every column that sorts, the same edges and page buttons, and sorting on the server over every row. The "Order"
   boxes are gone, as a click on a column does the same; older links with `sort=` still work. Users can be exported.
+- **Search and filters sit in the card of their table.** They fit the width of that card: in a narrow one, the filters
+  open from one button.
 - **Problems is a table.** Search it, filter by service, status, metric, or cause, sort by any column, page through
   it, and export it. The server does that work and keeps what it found for a minute, so a click does not read the
   database again.

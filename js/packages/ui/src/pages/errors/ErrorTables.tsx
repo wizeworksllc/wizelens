@@ -1,3 +1,4 @@
+import { ErrorFilters } from "./ErrorFilters";
 import { ArrowDown, ArrowUp, Box, Monitor } from "lucide-react";
 import { type ErrorGroup, errorGroupDoc, errorGroupLabel, type ErrorsModel, errorText, type IssueInfo, isErrorFiltered, isNoise, isWebAppName, percentChange, type ServiceErrorRow } from "@wizeworks/lens-core/internal";
 import { fmtCount, fmtPct, fmtTime } from "../../format";
@@ -61,6 +62,7 @@ export function RecentExceptionsPanel({ stats, selected }: { stats: ErrorsModel;
   const bulk = useIssueBulk("error", stats.groups.map((g) => g.key));
   return (
     <Panel title={`Exceptions (${fmtCount(stats.groupCount)})`} flush className="wl-err-list" action={<ExportButton page="errors" disabled={stats.groupCount === 0} />}>
+      <ErrorFilters stats={stats} />
       {bulk.bar}
       <Table
         select={bulk.select}

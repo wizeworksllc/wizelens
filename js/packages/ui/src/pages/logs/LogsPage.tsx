@@ -50,6 +50,7 @@ function LogTable({ stats }: { stats: LogsModel }) {
   const q = useRoute().query.get("q")?.trim() ?? "";
   return (
     <Panel title={`Log Lines (${fmtCount(matching)})`} flush action={<ExportButton page="logs" disabled={matching === 0} />}>
+      <LogFilters stats={stats} />
       <Table columns={withTags(LOG_COLUMNS, "message", tagsOf)} rows={rows} served={{ info: paging, noun: "lines" }} rowKey={(r) => r.key} selectedKey={open} onRowClick={(r) => toggle(r.key)} detail={(r) => <LogDetail row={r} />} empty={<NoLines q={q} />} />
     </Panel>
   );
@@ -67,7 +68,6 @@ export function LogsPage() {
       {stats && (
         <>
           <LogStatCards stats={stats} />
-          <LogFilters stats={stats} />
           <LogMetricsPanel />
           <LogTable stats={stats} />
           <LogVolumePanel stats={stats} />

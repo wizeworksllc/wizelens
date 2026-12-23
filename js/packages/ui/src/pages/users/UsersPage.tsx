@@ -1,3 +1,4 @@
+import { FilterPanel } from "../../ui/FilterPanel";
 import { UserRound } from "lucide-react";
 import { userDoc, type UserRow } from "@wizeworks/lens-core/internal";
 import { usePageModel } from "../../data/models";
@@ -27,12 +28,12 @@ function AllUsers() {
   return (
     <>
       <PageHeader title="Users" subtitle="Signed-in users (enduser.id): who uses the app most, and who runs into failures and slow requests." />
-      <section className="wl-panel wl-filters">
-        <UserSearch value={q} />
-      </section>
       <ModelState model={m} loading={loading} error={error} what="users" />
       {m && (
         <Panel title={`Users (${fmtCount(m.total)})`} flush action={<ExportButton page="users" disabled={m.total === 0} />}>
+          <FilterPanel>
+            <UserSearch value={q} />
+          </FilterPanel>
           <GroupTaggedTable group="users" docOf={(u) => userDoc(u.user)} tagged="user" columns={USER_COLUMNS} rows={m.users} served={{ info: m.paging, noun: "users" }} rowKey={(u) => u.user} onRowClick={(u) => navigate(userHref(u.user))} empty={<Empty title={q ? "No user matches" : "No signed-in users in this range"}>Send the user's id as <code>enduser.id</code>, and a name as <code>user.full_name</code> if you like, to see them here.</Empty>} />
         </Panel>
       )}

@@ -54,9 +54,9 @@ function InsightsBody({ m, wanted }: { m: InsightsModel; wanted: string | null }
   return (
     <>
       <Cards m={m} />
-      <Filters issues={m.hasIssues} releases={m.releases.map((r) => r.version)} />
       <div className={`wl-grid${wanted ? " wl-grid-side" : ""}`}>
         <Panel flush title={`Insights (${fmtCount(m.matching)})`} action={<ExportButton page="insights" disabled={m.matching === 0} />}>
+          <Filters issues={m.hasIssues} releases={m.releases.map((r) => r.version)} />
           <InsightList groups={m.groups} issues={m.issues} selected={m.selected?.key ?? null} now={now} filtered={m.matching !== m.totals.count} paging={m.paging} />
         </Panel>
         {wanted && (m.selected ? <InsightDetail group={m.selected} info={m.issues[m.selected.key]} users={m.selectedUsers} now={now} /> : <Panel><Empty title="This insight is not in the selected time range" /></Panel>)}

@@ -9,6 +9,7 @@ import { ExportButton } from "../../ui/ExportButton";
 import { Empty, Panel, ViewAll } from "../../ui/Panel";
 import type { Column } from "../../ui/Table";
 import { TaggedTable } from "../../ui/TaggedTable";
+import { TraceFilters } from "./TraceFilters";
 
 export function traceTone(t: Trace): Tone {
   const row = requestOf(t);
@@ -47,6 +48,7 @@ export function RecentTraces({ m }: { m: TracesModel }) {
   );
   return (
     <Panel flush title={`Traces (${fmtCount(m.matching)})`} action={action}>
+      <TraceFilters filter={m.filter} />
       <TaggedTable
         kind="traces"
         itemOf={traceRow}

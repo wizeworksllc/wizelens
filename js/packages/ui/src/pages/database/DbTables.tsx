@@ -1,3 +1,4 @@
+import { DbFilters } from "./DbFilters";
 import { Database } from "lucide-react";
 import type { DatabaseModel, QueryRow, TableRow } from "@wizeworks/lens-core/internal";
 import { fmtCount, fmtMs, fmtShort } from "../../format";
@@ -42,6 +43,7 @@ function queryColumns(slowMs: number): Column<QueryRow>[] {
 export function TopQueriesPanel({ stats }: { stats: DatabaseModel }) {
   return (
     <Panel title={`Queries (${fmtCount(stats.queryShapes)})`} flush className="wl-db-queries" action={<ExportButton page="database" disabled={stats.queries.length === 0} />}>
+      <DbFilters stats={stats} />
       <Table columns={queryColumns(stats.slowMs)} rows={stats.queries} served={{ info: stats.paging, noun: "queries" }} rowKey={(q) => q.key} onRowClick={(q) => navigate(queryHref(q.query))} empty={<Empty>No queries match in this time range.</Empty>} />
     </Panel>
   );

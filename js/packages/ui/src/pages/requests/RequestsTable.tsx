@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { RequestsModel } from "@wizeworks/lens-core/internal";
 import { traceRow, useRowTags } from "../../data/tagMatch";
 import { fmtCount } from "../../format";
@@ -9,7 +10,7 @@ import { withTags } from "../../ui/TagChips";
 import { REQUEST_COLUMNS } from "./columns";
 
 /** Sorted, paged request list with CSV export. A row click opens the side panel. Sort and page live in the URL. */
-export function RequestsTable({ model, selectedId }: { model: RequestsModel; selectedId: string | null }) {
+export function RequestsTable({ model, selectedId, filters }: { model: RequestsModel; selectedId: string | null; filters: ReactNode }) {
   const tagsOf = useRowTags("requests", model.rows, traceRow);
   const title = (
     <h2>
@@ -25,6 +26,7 @@ export function RequestsTable({ model, selectedId }: { model: RequestsModel; sel
   );
   return (
     <Panel flush title={title} action={<ExportButton page="requests" disabled={model.total === 0} />}>
+      {filters}
       <Table columns={columns} rows={model.rows} served={{ info: model.paging, noun: "requests" }} rowKey={(r) => r.traceId} selectedKey={selectedId} onRowClick={(r) => setQuery({ trace: r.traceId })} empty={empty} />
     </Panel>
   );

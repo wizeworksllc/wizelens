@@ -60,6 +60,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Charts: release names stay inside their chart.** A commit id shows its first 7 letters, and a name with no room is left out.
+  Before, a long one ran over the next card. The tooltip still has the whole name.
 - **Cloud: one ClickHouse read for the same series over several windows.** The Problems page reads this week and the weeks
   before it together, not one by one. In a test its 7-day reads took 1.1 s of database time, before 2.3 s.
 - **Cloud: shorter ClickHouse queries for examples, histograms, and trace ids.** The condition that picks the shown rows is

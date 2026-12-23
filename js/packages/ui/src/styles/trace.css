@@ -155,15 +155,9 @@
 .wl-attrs td.wl-redacted { color: var(--wl-warn); }
 
 /* SQL */
-.wl-sql-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.wl-sql-item { border: 1px solid var(--wl-line); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
-.wl-sql-item:hover { border-color: var(--wl-line-strong); }
-.wl-sql-item.wl-selected { border-color: var(--wl-accent); background: var(--wl-selected); }
-.wl-sql-item.wl-highlight { background: var(--wl-highlight); }
-.wl-sql-item.wl-row-error { border-left: 3px solid var(--wl-error); }
-.wl-sql-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-.wl-sql-meta .wl-fbadge { margin-left: 0; }
 .wl-sql { font-size: 12px; }
+.wl-table td.wl-sql-cell { width: 65%; min-width: 280px; white-space: normal; overflow-wrap: anywhere; }
+.wl-sql-query { flex: 1; min-width: 0; font-weight: 400; }
 .wl-sql-folded { max-height: calc(12px * 1.5 * 5 + 16px); overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
 .wl-sql-more { margin-top: 4px; font-size: 13px; }
 /* Parameters wrap as name · column = value pairs; long values break anywhere. */

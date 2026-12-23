@@ -60,6 +60,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **The last lists use the shared table.** A trace's queries, HTTP calls, logs, and messages, a service's busiest
+  endpoints, and the Database page's top insights are tables with the same look; those of a trace sort by column. Lists of
+  more than 15 rows (members, invites, checks, SLOs, tags, dashboards, and more) get a search box.
 - **Services, Hosts, and Kubernetes: the tables work like the others.** Search, filters (kind and status; cluster,
   namespace, and phase), and Export sit in the table's card, and the server sorts and pages. Search now also finds
   workloads and nodes.

@@ -87,7 +87,30 @@ What each read does now, on ClickHouse:
 | Bell and logo dot (`models/bell`) | The database picks the newest 15; before, the browser loaded 300 whole traces (1.8 MB) every 5 seconds and worked them out |
 | Lists, list totals, search, suggestions, slowest endpoints | Already filtered, added up, and paged by the database |
 
-Still to do: insights are ranked and paged in Node (3-4 MB a read); Postgres and SQLite hosts still group metrics in code (small stores).
+Still to do: Postgres and SQLite hosts still group metrics in code (small stores).
+
+Left as it is: insights are ranked and paged in Node. They are about 400 rows that the database already added up, and the search reads titles that Node writes.
+
+## Smaller blocks and shorter queries (2026-12-23, PRs #206 to #208)
+
+ClickHouse time of one read, from `system.query_log` in production. "Before" is 3 hours with 4 to 105 reads a page. "After" is the first minutes after each deploy with 2 to 10 reads a page (Overview 44 after #207), so take it as rough.
+
+| Read, p50 | Before | After smaller blocks (#206) | After shorter queries (#207, #208) |
+| --- | --- | --- | --- |
+| Bell | 1,738 ms, 10.5M rows | 1,697 ms, 2.2M rows | 396 ms, 0.5M rows |
+| Overview | 1,209 ms, 5.9M rows | 760 ms, 0.7M rows | 236 ms, 0.6M rows |
+| Problems | 1,221 ms, 7.4M rows | 664 ms, 1.7M rows | 477 ms, 1.5M rows |
+| Database | 804 ms, 6.6M rows | 523 ms, 0.9M rows | 318 ms, 0.5M rows |
+
+The slowest read left is the Problems page over 7 days: 1.8 s and 677 MiB for the p95 of every endpoint in five windows.
+
+What we learned:
+
+- **Rows read are not the whole cost.** After #206 the bell read a fifth of the rows and took as long as before. Most of its time was planning a query of 100,000 characters. Look at `QueryPlanOptimizeMicroseconds`, `QueryAnalysisMicroseconds`, and `QueryPlanBuildMicroseconds` in `ProfileEvents`.
+- **ClickHouse plans every copy of a subquery.** Write a condition once around a `UNION ALL`, not once in each branch; ClickHouse moves it into the branches. A test keeps reads short (`scale/sql/rollup-ch.test.ts`).
+- **Read windows of one series together**, with the window as a column (`scale/sql/series-ch.ts`).
+- **The index block size of a table cannot be changed in place.** `telemetry/ch/grain.ts` swaps each table for a new one and moves its parts; hourly totals of 11 days were the same before and after.
+- **Test with long texts and many keys.** Two releases broke pages that passed every test: Problems ran the server out of memory with 7,300 endpoints, and Database failed on SQL texts of 70,000 characters.
 
 ## Decisions for Brandon
 

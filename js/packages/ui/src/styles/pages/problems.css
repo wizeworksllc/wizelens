@@ -24,8 +24,6 @@
 .wl-pb-head-title span { min-width: 0; word-break: break-word; }
 .wl-pb-head .wl-pb-when { margin: 4px 0 0; white-space: normal; }
 .wl-pb-head .wl-stats { margin-bottom: 0; }
-.wl-pb-page .wl-panel-flush .wl-table th:first-child, .wl-pb-page .wl-panel-flush .wl-table td:first-child { padding-left: 20px; }
-.wl-pb-page .wl-panel-flush .wl-table th:last-child, .wl-pb-page .wl-panel-flush .wl-table td:last-child { padding-right: 20px; }
 .wl-pb-where { max-width: 420px; word-break: break-word; }
 @media (max-width: 640px) {
   .wl-pb-when { margin-left: 0; white-space: normal; }

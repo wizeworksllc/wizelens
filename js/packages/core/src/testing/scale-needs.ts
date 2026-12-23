@@ -4,7 +4,7 @@ import { type AggOrder, type BucketCount } from "../scale/needs.js";
 import { ROLLUP_KINDS, type RollupKind } from "../scale/kinds.js";
 import type { ListFilter } from "../scale/needs.js";
 
-const ORDERS: AggOrder[] = ["n", "err", "sum", "avg", "lastMs", "c0", "c1", "c2", "c3", "c4", "c5"];
+const ORDERS: AggOrder[] = ["n", "err", "rate", "sum", "avg", "lastMs", "c0", "c1", "c2", "c3", "c4", "c5"];
 const BUCKETS: BucketCount[] = [16, 24, 48];
 const SERIES_KINDS: RollupKind[] = ["req", "trace", "db", "err", "log", "pv", "pv.g", "rc", "svc", "req.dim", "err.s", "log.s", "req.part"];
 
@@ -66,6 +66,8 @@ function listNeeds(traceId: string | null): ListNeed[] {
   out.push({ type: "list", id: "r:last", table: "requests", window: "cur", filter: {}, sort: { key: "time", desc: true }, page: { page: 99, size: 6 } });
   out.push({ type: "list", id: "r:all", table: "requests", window: "cur", filter: {}, sort: { key: "path", desc: false } });
   if (traceId) out.push({ type: "list", id: "r:id", table: "requests", window: "cur", filter: { traceId }, sort: { key: "time", desc: true }, limit: 1 });
+  for (const key of ["path", "status", "duration"]) for (const desc of [true, false]) out.push({ type: "list", id: `t:s:${key}:${desc}`, table: "traces", window: "cur", filter: {}, sort: { key, desc }, page: { page: 2, size: 4 } });
+  for (const desc of [true, false]) out.push({ type: "list", id: `l:s:level:${desc}`, table: "logs", window: "cur", filter: {}, sort: { key: "level", desc }, page: { page: 2, size: 5 } });
   for (const desc of [true, false]) {
     out.push({ type: "list", id: `t:${desc}`, table: "traces", window: "cur", filter: {}, sort: { key: "time", desc }, limit: 10, count: true });
     out.push({ type: "list", id: `l:${desc}`, table: "logs", window: "cur", filter: {}, sort: { key: "time", desc }, page: { page: 2, size: 5 } });

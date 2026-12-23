@@ -1,5 +1,5 @@
 // What each list page exports as CSV: its rows and columns, from the page model loaded with up to 5000 rows.
-import { causeText, type ErrorGroup, type InsightGroup, type LogRow, type ModelOf, type Problem, type QueryRow, type SecurityGroup, type TraceListItem } from "@wizeworks/lens-core/internal";
+import { causeText, type ErrorGroup, type InsightGroup, type LogRow, type ModelOf, type Problem, type QueryRow, type RequestItem, type SecurityGroup, type TraceListItem, type UserRow } from "@wizeworks/lens-core/internal";
 import { type CsvColumns, isoTime, round2, toCsv } from "./csv";
 
 const ERRORS: CsvColumns<ErrorGroup> = [
@@ -89,9 +89,46 @@ const PROBLEMS: CsvColumns<Problem> = [
   ["ended", (p) => (p.ongoing ? "" : isoTime(p.endMs))],
 ];
 
+const REQUESTS: CsvColumns<RequestItem> = [
+  ["time", (r) => isoTime(r.startMs)],
+  ["method", (r) => r.method],
+  ["path", (r) => r.path],
+  ["endpoint", (r) => r.endpoint],
+  ["status", (r) => r.status],
+  ["duration_ms", (r) => round2(r.durationMs)],
+  ["server_ms", (r) => round2(r.serverMs)],
+  ["db_ms", (r) => round2(r.dbMs)],
+  ["sql_queries", (r) => r.dbCount],
+  ["fetch_calls", (r) => r.fetchCount],
+  ["fetch_ms", (r) => round2(r.fetchMs)],
+  ["render_ms", (r) => round2(r.renderMs)],
+  ["network_ms", (r) => round2(r.networkMs)],
+  ["service", (r) => r.service],
+  ["errors", (r) => r.errors],
+  ["insights", (r) => r.insights],
+  ["user", (r) => r.user],
+  ["client_address", (r) => r.clientAddress],
+  ["request_id", (r) => r.requestId],
+  ["trace_id", (r) => r.traceId],
+  ["tags", (r) => r.tags.join(" ")],
+];
+
+const USERS: CsvColumns<UserRow> = [
+  ["user", (u) => u.user],
+  ["name", (u) => u.name],
+  ["requests", (u) => u.requests],
+  ["failed", (u) => u.errors],
+  ["error_rate", (u) => round2(u.errorRate)],
+  ["avg_ms", (u) => round2(u.avgMs)],
+  ["p95_ms", (u) => round2(u.p95Ms)],
+  ["last_seen", (u) => isoTime(u.lastSeenMs)],
+];
+
 /** Pages with an Export button, and how each turns its model into CSV. */
 export const EXPORTS = {
   errors: (m: ModelOf<"errors">) => toCsv(ERRORS, m.groups),
+  requests: (m: ModelOf<"requests">) => toCsv(REQUESTS, m.rows),
+  users: (m: ModelOf<"users">) => toCsv(USERS, m.users),
   logs: (m: ModelOf<"logs">) => toCsv(LOGS, m.rows),
   database: (m: ModelOf<"database">) => toCsv(QUERIES, m.queries),
   traces: (m: ModelOf<"traces">) => toCsv(TRACES, m.recent),

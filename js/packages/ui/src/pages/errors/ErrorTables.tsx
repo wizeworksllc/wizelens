@@ -1,10 +1,9 @@
+import { ErrorFilters } from "./ErrorFilters";
 import { ArrowDown, ArrowUp, Box, Monitor } from "lucide-react";
 import { type ErrorGroup, errorGroupDoc, errorGroupLabel, type ErrorsModel, errorText, type IssueInfo, isErrorFiltered, isNoise, isWebAppName, percentChange, type ServiceErrorRow } from "@wizeworks/lens-core/internal";
 import { fmtCount, fmtPct, fmtTime } from "../../format";
 import { setQuery } from "../../routes";
 import { DotText } from "../../ui/Badges";
-import { Pager } from "../../ui/Controls";
-import { urlPaging } from "../../ui/paging";
 import { Empty, Panel } from "../../ui/Panel";
 import { Sparkline } from "../../ui/Sparkline";
 import { useIssueBulk } from "../../ui/IssueBulk";
@@ -17,8 +16,16 @@ import { useGroupTags } from "../../data/tagMatch";
 
 const pathOf = (endpoint: string) => endpoint.replace(/^[A-Z]+ /, "");
 
+/** What failed, and where under it, so the table fits beside the details. */
+const ErrorCell = ({ g }: { g: ErrorGroup }) => (
+  <span className="wl-err-cell">
+    <span className="wl-err-what" title={errorText(g)}>{errorText(g)}</span>
+    <span className="wl-truncate wl-muted wl-small" title={`${g.service} · ${g.endpoint}`}>{g.service} · {pathOf(g.endpoint)}</span>
+  </span>
+);
+
 const groupColumns = (issues: Record<string, IssueInfo>): Column<ErrorGroup>[] => [
-  { key: "time", header: "Time", className: "wl-nowrap", sort: (g) => g.lastSeenMs, cell: (g) => fmtTime(g.lastSeenMs) },
+  { key: "recent", header: "Last Seen", className: "wl-nowrap", sort: true, cell: (g) => fmtTime(g.lastSeenMs) },
   {
     key: "status",
     header: "Status",
@@ -29,10 +36,8 @@ const groupColumns = (issues: Record<string, IssueInfo>): Column<ErrorGroup>[] =
       </span>
     ),
   },
-  { key: "error", header: "Error", className: "wl-err-text", cell: (g) => <span className="wl-truncate" title={errorText(g)}>{errorText(g)}</span> },
-  { key: "endpoint", header: "Endpoint", className: "wl-err-endpoint", cell: (g) => <span className="wl-truncate" title={g.endpoint}>{pathOf(g.endpoint)}</span> },
-  { key: "service", header: "Service", className: "wl-nowrap", cell: (g) => g.service },
-  { key: "count", header: "Count", num: true, sort: (g) => g.count, cell: (g) => fmtCount(g.count) },
+  { key: "error", header: "Error", className: "wl-err-text wl-fill", cell: (g) => <ErrorCell g={g} /> },
+  { key: "count", header: "Count", num: true, sort: true, cell: (g) => fmtCount(g.count) },
 ];
 
 /** An empty list: a filter hid them, only resolved or ignored ones failed, or nothing failed. */
@@ -53,22 +58,22 @@ function NoGroups({ stats, filtered }: { stats: ErrorsModel; filtered: boolean }
 /** One page of the exception groups that match the filter. A row shows its details. */
 export function RecentExceptionsPanel({ stats, selected }: { stats: ErrorsModel; selected: string | null }) {
   const filtered = isErrorFiltered(stats.filter);
-  const title = stats.filter.sort === "count" ? "Most Frequent Exceptions" : "Recent Exceptions";
   const groupTags = useGroupTags();
   const bulk = useIssueBulk("error", stats.groups.map((g) => g.key));
   return (
-    <Panel title={`${title} (${fmtCount(stats.groupCount)})`} flush className="wl-err-list" action={<ExportButton page="errors" disabled={stats.groupCount === 0} />}>
+    <Panel title={`Exceptions (${fmtCount(stats.groupCount)})`} flush className="wl-err-list" action={<ExportButton page="errors" disabled={stats.groupCount === 0} />}>
+      <ErrorFilters stats={stats} />
       {bulk.bar}
       <Table
         select={bulk.select}
         columns={withTags(groupColumns(stats.issues), "error", (g) => groupTags("errors", errorGroupDoc(g)))}
         rows={stats.groups}
+        served={{ info: stats.paging, noun: "groups" }}
         rowKey={(g) => g.key}
         selectedKey={selected}
         onRowClick={(g) => setQuery({ group: g.key })}
         empty={<NoGroups stats={stats} filtered={filtered} />}
       />
-      <Pager page={stats.page} pageSize={stats.size} total={stats.groupCount} noun="groups" {...urlPaging()} />
     </Panel>
   );
 }
@@ -99,7 +104,7 @@ function serviceColumns(): Column<ServiceErrorRow>[] {
 export function ErrorsByServicePanel({ stats }: { stats: ErrorsModel }) {
   const pick = useSetService();
   return (
-    <Panel title="Errors by Service">
+    <Panel flush title="Errors by Service">
       <Table paging={{ noun: "services", key: "svc" }} columns={serviceColumns()} rows={stats.services} rowKey={(s) => s.service} selectedKey={stats.filter.service || null} onRowClick={(s) => pick(s.service === stats.filter.service ? "" : s.service)} empty={<Empty>No services seen yet.</Empty>} />
     </Panel>
   );

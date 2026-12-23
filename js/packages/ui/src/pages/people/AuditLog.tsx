@@ -5,6 +5,7 @@ import { useApi } from "../../data/useApi";
 import { fmtAgo, fmtDateTime } from "../../format";
 import { setQuery, useRoute } from "../../routes";
 import { Select } from "../../ui/Controls";
+import { FilterPanel } from "../../ui/FilterPanel";
 import { Empty, Panel } from "../../ui/Panel";
 import { SectionHead } from "../../ui/Sections";
 import { type Column, Table } from "../../ui/Table";
@@ -60,12 +61,12 @@ export function AuditSection({ orgId, org }: { orgId: string; org: OrgData | nul
     <>
       <SectionHead title="Audit log" description="Every change to the organization, its members, projects, keys, settings, links, and plan, and every AI agent call. Newest first. The export follows the filters." action={exportLinks} />
       {gate.loaded && !gate.allowed && <PlanPrompt feature="auditExport" plan={gate.plan} />}
-      <section className="wl-panel wl-filters">
-        <Select label="What" value={action} options={facets.what} onChange={setAction} />
-        <Select label="Who" value={actor} options={facets.who} onChange={setActor} />
-      </section>
       {error && <div className="wl-banner wl-banner-error">{error}</div>}
       <Panel flush>
+        <FilterPanel>
+          <Select label="What" value={action} options={facets.what} onChange={setAction} />
+          <Select label="Who" value={actor} options={facets.who} onChange={setActor} />
+        </FilterPanel>
         <Table columns={columns} rows={rows} served={{ info, noun: "lines" }} rowKey={(a) => `${a.timeMs}:${a.action}:${a.actor}`} empty={<Empty>{filter ? "Nothing matches these filters." : "Nothing yet."}</Empty>} />
       </Panel>
     </>

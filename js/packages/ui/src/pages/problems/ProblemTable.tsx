@@ -5,6 +5,7 @@ import { Badge } from "../../ui/Badges";
 import { ExportButton } from "../../ui/ExportButton";
 import { Empty, Panel } from "../../ui/Panel";
 import { type Column, Table } from "../../ui/Table";
+import { ProblemFilters } from "./ProblemFilters";
 import { CauseLink, fmtMetric, lastedText, metricLabel, problemHref } from "./problemParts";
 
 const NAMES_SHOWN = 3;
@@ -65,6 +66,7 @@ export function ProblemTable({ m }: { m: ProblemsModel }) {
   const title = shown === m.total ? `Problems (${fmtCount(shown)})` : `Problems (${fmtCount(shown)} of ${fmtCount(m.total)})`;
   return (
     <Panel flush title={title} action={<ExportButton page="problems" disabled={shown === 0} />}>
+      <ProblemFilters sensitivity={m.sensitivity} />
       <Table columns={columns(m)} rows={m.problems} served={{ info: m.paging, noun: "problems" }} rowKey={(p) => p.id} onRowClick={(p) => navigate(problemHref(p))} empty={<EmptyTable m={m} />} />
     </Panel>
   );

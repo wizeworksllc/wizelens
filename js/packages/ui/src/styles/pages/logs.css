@@ -1,7 +1,5 @@
 /* Logs page: filters, volume chart, patterns, saved search charts, and the log table. */
 .wl-logs-page > .wl-panel { margin-bottom: 18px; }
-.wl-logs-page .wl-panel-flush .wl-table th:first-child, .wl-logs-page .wl-panel-flush .wl-table td:first-child { padding-left: 20px; }
-.wl-logs-page .wl-panel-flush .wl-table th:last-child, .wl-logs-page .wl-panel-flush .wl-table td:last-child { padding-right: 20px; }
 .wl-logs-page .wl-log-cat { max-width: 160px; color: var(--wl-muted); font-size: 13px; }
 .wl-logs-page .wl-log-cat > * { display: block; max-width: 100%; text-align: left; }
 .wl-logs-page .wl-log-msg { min-width: 260px; word-break: break-word; }

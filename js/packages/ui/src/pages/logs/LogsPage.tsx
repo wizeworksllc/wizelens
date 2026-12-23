@@ -2,8 +2,6 @@ import { useState } from "react";
 import { Bell, FileText, OctagonX, TriangleAlert } from "lucide-react";
 import { fmtCount } from "../../format";
 import { hrefTo, useRoute } from "../../routes";
-import { Pager } from "../../ui/Controls";
-import { urlPaging } from "../../ui/paging";
 import { LiveToggle } from "../../ui/LiveToggle";
 import { Empty, PageHeader, Panel } from "../../ui/Panel";
 import { StatCard } from "../../ui/StatCard";
@@ -45,15 +43,15 @@ function NoLines({ q }: { q: string }) {
 }
 
 function LogTable({ stats }: { stats: LogsModel }) {
-  const { rows, page, pageSize, matching } = stats;
+  const { rows, paging, matching } = stats;
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (key: string) => setOpen(open === key ? null : key);
   const tagsOf = useRowTags("logs", rows, logRow);
   const q = useRoute().query.get("q")?.trim() ?? "";
   return (
     <Panel title={`Log Lines (${fmtCount(matching)})`} flush action={<ExportButton page="logs" disabled={matching === 0} />}>
-      <Table columns={withTags(LOG_COLUMNS, "message", tagsOf)} rows={rows} rowKey={(r) => r.key} selectedKey={open} onRowClick={(r) => toggle(r.key)} detail={(r) => <LogDetail row={r} />} empty={<NoLines q={q} />} />
-      <Pager page={page} pageSize={pageSize} total={matching} noun="lines" {...urlPaging()} />
+      <LogFilters stats={stats} />
+      <Table columns={withTags(LOG_COLUMNS, "message", tagsOf)} rows={rows} served={{ info: paging, noun: "lines" }} rowKey={(r) => r.key} selectedKey={open} onRowClick={(r) => toggle(r.key)} detail={(r) => <LogDetail row={r} />} empty={<NoLines q={q} />} />
     </Panel>
   );
 }
@@ -70,7 +68,6 @@ export function LogsPage() {
       {stats && (
         <>
           <LogStatCards stats={stats} />
-          <LogFilters stats={stats} />
           <LogMetricsPanel />
           <LogTable stats={stats} />
           <LogVolumePanel stats={stats} />

@@ -3,9 +3,12 @@ import type { TraceItem } from "../scale/facts-lists.js";
 import type { ListFilter } from "../scale/needs.js";
 import { rawService } from "../stats/errors.js";
 import { type ModelParams, serviceParam } from "./input.js";
+import { mainSort, NEWEST } from "./paged.js";
 import { durationRange } from "./request-filter.js";
 
-export type TraceSort = "time" | "duration";
+/** Columns the trace list sorts by. */
+export const TRACE_SORTS = ["time", "path", "duration", "status"] as const;
+export type TraceSort = (typeof TRACE_SORTS)[number];
 
 export interface TraceFilter {
   /** A service's display name; "" for all. */
@@ -16,15 +19,21 @@ export interface TraceFilter {
   duration: string;
   q: string;
   sort: TraceSort;
+  desc: boolean;
 }
 
-/** The filter from URL parameters: service, status, duration, q, sort=duration. Unknown values filter nothing. */
+const traceSort = (p: ModelParams) => {
+  const { key, desc } = mainSort(p, TRACE_SORTS, NEWEST);
+  return { sort: key as TraceSort, desc };
+};
+
+/** The filter from URL parameters: service, status, duration, q, sort (a column of `TRACE_SORTS`). Unknown values filter nothing. */
 export const traceFilterOf = (p: ModelParams): TraceFilter => ({
   service: serviceParam(p) ?? "",
   status: p.status === "error" || p.status === "ok" ? p.status : "",
   duration: p.duration && durationRange(p.duration) ? p.duration : "",
   q: p.q?.trim() ?? "",
-  sort: p.sort === "duration" ? "duration" : "time",
+  ...traceSort(p),
 });
 
 /** The list filter for the traces table: services by the name spans carry. */

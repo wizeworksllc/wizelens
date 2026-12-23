@@ -18,7 +18,7 @@ const COLUMNS: Column<Row>[] = [
 /** Errors first seen in this range, and resolved errors that came back. A click opens the error's page. */
 export function FreshErrorsPanel({ rows }: { rows: OverviewModel["freshErrors"] }) {
   return (
-    <Panel title="New and Regressed Errors" action={<ViewAll href={hrefTo("errors", [], { new: "1" })} label="View new errors" />}>
+    <Panel flush title="New and Regressed Errors" action={<ViewAll href={hrefTo("errors", [], { new: "1" })} label="View new errors" />}>
       <Table columns={COLUMNS} rows={rows} rowKey={(r) => r.group.key} onRowClick={(r) => navigate(errorHref(r.group.key))} empty={<Empty>No new or regressed errors in this range.</Empty>} />
     </Panel>
   );

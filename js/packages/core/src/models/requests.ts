@@ -5,8 +5,9 @@ import type { KeyFilter, ListFilter, Need, PageData, PageDef } from "../scale/ne
 import { SPARK_BUCKETS, type RequestHeadlines } from "../stats/overview.js";
 import { headlineNeeds, headlinesFrom, headlinesOf } from "./headlines.js";
 import { META_NEEDS, type ModelMeta, type ModelParams, metaOf, pageParams } from "./input.js";
+import { listPaging, mainSort, NEWEST, type PageInfo } from "./paged.js";
 import { groupNeed, listNeed, listOf, rowsOf, uniqueNeeds } from "./read.js";
-import { DURATION_OPTIONS, filterFromQuery, isFiltered, isSortKey, type RequestFilter } from "./request-filter.js";
+import { DURATION_OPTIONS, filterFromQuery, isFiltered, type RequestFilter, SORT_KEYS } from "./request-filter.js";
 
 export interface RequestsModel {
   meta: ModelMeta;
@@ -18,6 +19,7 @@ export interface RequestsModel {
   total: number;
   page: number;
   pageSize: number;
+  paging: PageInfo;
   /** The `trace` parameter's request, when it is in the range. */
   selected: RequestItem | null;
 }
@@ -42,7 +44,7 @@ export function requestKeyFilter(f: RequestFilter): KeyFilter | undefined {
   return all.some((p) => p !== null) ? { parts: all } : undefined;
 }
 
-const sortOf = (p: ModelParams) => ({ key: isSortKey(p.sort) ? p.sort : "time", desc: p.desc !== "0" });
+const sortOf = (p: ModelParams) => mainSort(p, SORT_KEYS, NEWEST);
 
 function needs(p: ModelParams, ids?: readonly string[]): Need[] {
   const f = ids ? { ...filterFromQuery(p), q: "" } : filterFromQuery(p);
@@ -85,6 +87,7 @@ export const requestsPage: PageDef<RequestsModel> = {
       total: list.total ?? list.items.length,
       page: list.page,
       pageSize: list.pageSize,
+      paging: listPaging(list, sortOf(d.params)),
       selected: d.params.trace ? (listOf<RequestItem>(d, "selected").items[0] ?? null) : null,
     };
   },

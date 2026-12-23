@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertContext } from "../models/alerts.js";
 import { anomalyAlertMessage, anomalyAlertPage } from "../models/anomaly-alert.js";
+import { problemRows } from "../models/problems-list.js";
 import { runPageSync } from "../models/index.js";
 import { memoryExecutor } from "../scale/memory.js";
 import { computePageSync, pageContext } from "../scale/run.js";
@@ -46,16 +47,21 @@ describe("problems list", () => {
 });
 
 describe("problems table", () => {
-  const rows = (params: Record<string, string>) => {
-    const m = runPageSync("problems", pageContext("1h", ANOMALY_NOW, params), memoryExecutor(anomalyTraces()));
-    return [m.problems.length, m.paging.total, m.total];
-  };
+  it("still counts every problem when a filter hides them all", () => {
+    const m = problems(undefined, { status: "over" });
+    expect([m.problems.length, m.paging.total, m.total]).toEqual([0, 0, 1]);
+  });
 
-  it("filters by status, metric, cause, and text, and still counts every problem", () => {
+  it("filters by status, metric, cause, and text", () => {
+    const { problems: all } = problems();
+    const rows = (params: Record<string, string>) => {
+      const list = problemRows(all, params);
+      return [list.problems.length, list.paging.total];
+    };
     const hits: Record<string, string>[] = [{ status: "ongoing" }, { metric: "p95_ms" }, { cause: "release" }, { q: "PAYMENTS" }, { q: "timeouterror" }, { metric: "nope" }];
-    for (const hit of hits) expect([hit, rows(hit)]).toEqual([hit, [1, 1, 1]]);
+    for (const hit of hits) expect([hit, rows(hit)]).toEqual([hit, [1, 1]]);
     const misses: Record<string, string>[] = [{ status: "over" }, { metric: "requests" }, { cause: "none" }, { q: "no such thing" }];
-    for (const miss of misses) expect([miss, rows(miss)]).toEqual([miss, [0, 0, 1]]);
+    for (const miss of misses) expect([miss, rows(miss)]).toEqual([miss, [0, 0]]);
   });
 });
 

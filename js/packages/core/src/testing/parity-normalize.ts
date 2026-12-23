@@ -105,6 +105,8 @@ export function normalizeModel(page: string, model: unknown): Obj {
     // Settling and sampling vary by host; custom windows and compare are new since the legacy models.
     for (const k of ["settling", "sampled", "custom", "compare", "releases", "pageViews"]) delete (m.meta as Obj)[k];
   }
+  // Where the main list sits is new since the legacy models.
+  delete m.paging;
   stripRequests(m);
   TIES[page]?.(m);
   return m;

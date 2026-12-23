@@ -4,7 +4,6 @@ import { fmtCount, fmtMs } from "../../format";
 import { PageHeader } from "../../ui/Panel";
 import { StatCard } from "../../ui/StatCard";
 import { OperationsPanel, SlowQueriesPanel } from "./DbCharts";
-import { DbFilters } from "./DbFilters";
 import { QueryPage } from "./QueryPage";
 import { checksHref, decodeParam, hrefTo, useRoute } from "../../routes";
 import { useData } from "../../data/hooks";
@@ -61,7 +60,6 @@ export function AllQueries() {
 function DatabaseBody({ stats }: { stats: DatabaseModel }) {
   return (
     <>
-      <DbFilters stats={stats} />
       <DbStatCards stats={stats} />
       <div className="wl-grid wl-grid-2">
         <SlowQueriesPanel stats={stats} />

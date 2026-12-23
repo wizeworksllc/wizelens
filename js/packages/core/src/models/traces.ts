@@ -8,6 +8,7 @@ import type { Trace } from "../types.js";
 import { rawService } from "../stats/errors.js";
 import { META_NEEDS, type ModelMeta, metaOf, pageParams, scoped } from "./input.js";
 import { type TraceFilter, traceFilterOf, traceListFilter } from "./trace-filter.js";
+import { listPaging, type PageInfo } from "./paged.js";
 import { insightGroupsOf, insightNeeds } from "./insight-groups.js";
 import { avgs, byDesc, counter, counts, groupNeed, listNeed, listOf, type Row, rowsOf, seriesNeed, seriesOf, totalOf, uniqueNeeds } from "./read.js";
 
@@ -39,6 +40,7 @@ export interface TracesModel {
   filter: TraceFilter;
   page: number;
   size: number;
+  paging: PageInfo;
   bottlenecks: { layer: Bottleneck[]; service: Bottleneck[] };
   critical: CriticalSpan[];
   /** The `trace` parameter's trace, else the newest one. */
@@ -107,7 +109,7 @@ export const tracesPage: PageDef<TracesModel> = {
       ...insightNeeds("cur", "all", service, "totals"),
       ...insightNeeds("prev", "all", service, "totals"),
       seriesNeed("ins.series", "req", "cur", BUCKETS, one),
-      listNeed("recent", "traces", "cur", { filter: { ...traceListFilter(f), ...(ctx.searchIds ? { traceIds: ctx.searchIds } : {}) }, sort: { key: f.sort, desc: true }, page: pageParams(ctx.params, RECENT) }),
+      listNeed("recent", "traces", "cur", { filter: { ...traceListFilter(f), ...(ctx.searchIds ? { traceIds: ctx.searchIds } : {}) }, sort: { key: f.sort, desc: f.desc }, page: pageParams(ctx.params, RECENT) }),
       groupNeed("bn.layer", "bn.layer", "cur", { top: true, ...one }),
       groupNeed("bn.owner", "bn.owner", "cur", one),
       listNeed("critical", "critical", "cur", { filter: service ? { service: rawService(service) } : {}, sort: { key: "duration", desc: true }, limit: CRITICAL }),
@@ -126,6 +128,7 @@ export const tracesPage: PageDef<TracesModel> = {
       filter: traceFilterOf(d.params),
       page: recent.page,
       size: recent.pageSize,
+      paging: listPaging(recent, { key: traceFilterOf(d.params).sort, desc: traceFilterOf(d.params).desc }),
       bottlenecks: { layer: bottlenecksOf(rowsOf(d, "bn.layer"), "layer"), service: bottlenecksOf(rowsOf(d, "bn.owner"), "service") },
       critical: listOf<CriticalSpan>(d, "critical").items,
       selected: d.traces.selected ?? null,

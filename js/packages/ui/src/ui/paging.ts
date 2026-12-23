@@ -37,10 +37,10 @@ export function urlPaging(key = ""): PageHandlers {
   };
 }
 
-/** URL values that sort a server-paged list by `column`: high first, or flipped on a second click. */
+/** URL values that sort a server-paged list by `column`: high first, or flipped on a second click. A main list also says `desc=0`, as its bare names are high first (`mainSort`). */
 export function sortQuery(info: PageInfo, column: string): Record<string, string | null> {
   const desc = info.sort?.key === column ? !info.sort.desc : true;
-  return { [`${info.key}sort`]: `${desc ? "-" : ""}${column}`, [`${info.key}page`]: null };
+  return { [`${info.key}sort`]: `${desc ? "-" : ""}${column}`, [`${info.key}page`]: null, ...(info.key === "" ? { desc: desc ? null : "0" } : {}) };
 }
 
 /** The page and size of a table paged in the browser, from the URL or held here. */

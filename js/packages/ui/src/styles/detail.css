@@ -1,7 +1,5 @@
 /* Detail pages (an error, an endpoint, a query, a route): a header panel with a back link, then panels down the page. */
 .wl-dpage > .wl-panel { margin: 0 0 18px; }
-.wl-dpage .wl-panel-flush .wl-table th:first-child, .wl-dpage .wl-panel-flush .wl-table td:first-child { padding-left: 20px; }
-.wl-dpage .wl-panel-flush .wl-table th:last-child, .wl-dpage .wl-panel-flush .wl-table td:last-child { padding-right: 20px; }
 .wl-dpage .wl-row-actions { align-items: center; }
 .wl-dhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
 .wl-dhead > .wl-back, .wl-dhead > .wl-stats { grid-column: 1 / -1; }

@@ -41,6 +41,7 @@ function branches(q: SqlText, src: SqlSource, need: GroupNeed, b: Branches): str
 const weighted = (cols: readonly string[], w: number) => cols.map((c) => (w === 1 ? c : `${c} * ${lit(w)} AS ${c}`)).join(", ");
 
 function orderExpr(by: AggOrder): string {
+  if (by === "rate") return "SUM(err) * 1.0 / SUM(n)";
   if (by === "avg") return "SUM(sum_v) / SUM(n)";
   if (by === "lastMs") return "MAX(last_ms)";
   return `SUM(${by === "sum" ? "sum_v" : by})`;

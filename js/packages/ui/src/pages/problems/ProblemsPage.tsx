@@ -7,7 +7,6 @@ import { useRoute } from "../../routes";
 import { ModelState } from "../../ui/ModelState";
 import { PageHeader } from "../../ui/Panel";
 import { NoProblem, ProblemDetail } from "./ProblemDetail";
-import { ProblemFilters } from "./ProblemFilters";
 import { ProblemTable } from "./ProblemTable";
 import "../../styles/pages/problems.css";
 
@@ -63,7 +62,6 @@ export function ProblemsPage() {
       {model && !linked && (
         <>
           <Cards m={model} />
-          <ProblemFilters sensitivity={model.sensitivity} />
           <ProblemTable m={model} />
         </>
       )}

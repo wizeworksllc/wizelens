@@ -1,5 +1,5 @@
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { type PageInfo, slicePage } from "@wizeworks/lens-core/internal";
 import { setQuery } from "../routes";
 import { Pager } from "./Controls";
@@ -14,8 +14,8 @@ export interface Column<T> {
   /** Right-aligned numbers. */
   num?: boolean;
   className?: string;
-  /** Makes the column sortable by this value. */
-  sort?: (row: T) => number | string;
+  /** Makes the column sortable: by this value in the browser, or `true` when only the server sorts. */
+  sort?: true | ((row: T) => number | string);
   /** Hidden on a phone, where another cell repeats what it holds. */
   hideSm?: boolean;
   /** What a screen reader hears for a blank header; "Actions" when not set. */
@@ -99,7 +99,7 @@ function PickOne({ id, select }: { id: string; select: TableSelect }) {
 function useSorted<T>(rows: readonly T[], columns: Column<T>[], sort: { key: string; desc: boolean } | null): readonly T[] {
   return useMemo(() => {
     const col = sort && columns.find((c) => c.key === sort.key);
-    if (!sort || !col?.sort) return rows;
+    if (!sort || typeof col?.sort !== "function") return rows;
     const get = col.sort;
     const dir = sort.desc ? -1 : 1;
     return [...rows].sort((a, b) => {
@@ -114,12 +114,12 @@ function HeaderCell<T>({ col, sort, onSort }: { col: Column<T>; sort: { key: str
   const cls = [col.num ? "wl-num" : "", col.hideSm ? "wl-hide-sm" : "", col.className?.includes("wl-cell-actions") ? "wl-cell-actions" : ""].join(" ").trim() || undefined;
   if (!col.sort) return <th className={cls}>{col.header === "" ? <span className="wl-sr-only">{col.srHeader ?? "Actions"}</span> : col.header}</th>;
   const active = sort?.key === col.key;
-  const Arrow = active && sort?.desc ? ArrowDown : ArrowUp;
+  const Arrow = !active ? ChevronsUpDown : sort?.desc ? ArrowDown : ArrowUp;
   return (
     <th className={cls} aria-sort={active ? (sort?.desc ? "descending" : "ascending") : "none"}>
       <button type="button" onClick={() => onSort(col.key)}>
         {col.header}
-        {active && <Arrow aria-hidden="true" />}
+        <Arrow aria-hidden="true" />
       </button>
     </th>
   );

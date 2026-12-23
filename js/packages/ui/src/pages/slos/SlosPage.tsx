@@ -62,7 +62,7 @@ function SloList() {
       {error && <div className="wl-banner wl-banner-error">{error}</div>}
       {adding && <SloForm title="New SLO" lead={target.field} initial={EMPTY_SLO} onSave={save} onCancel={() => setAdding(false)} />}
       <Panel title="Objectives" flush>
-        <Table paging={{ noun: "SLOs", key: "slos" }} columns={[COLUMNS[0]!, ...projectColumn<SloReport>(), ...COLUMNS.slice(1)]} rows={data?.slos ?? []} rowKey={(r) => r.slo.id} onRowClick={(r) => navigate(sloHref(r.slo.id, (r as InProject<typeof r>).projectId))} empty={<Empty title="No SLOs yet"><Target aria-hidden="true" /> Add one to track an error budget for a service or an endpoint.</Empty>} />
+        <Table paging={{ noun: "SLOs", key: "slos" }} find={{ placeholder: "Find an SLO", text: (r) => [r.slo.name] }} columns={[COLUMNS[0]!, ...projectColumn<SloReport>(), ...COLUMNS.slice(1)]} rows={data?.slos ?? []} rowKey={(r) => r.slo.id} onRowClick={(r) => navigate(sloHref(r.slo.id, (r as InProject<typeof r>).projectId))} empty={<Empty title="No SLOs yet"><Target aria-hidden="true" /> Add one to track an error budget for a service or an endpoint.</Empty>} />
       </Panel>
       {data && api.apdexUrl && <ApdexTargets targets={data.apdex} url={api.apdexUrl} canWrite={api.canWrite} onSaved={reload} />}
       {data && !api.apdexUrl && <Panel title="Apdex targets" className="wl-apdex-panel"><PickProject what="Apdex targets" /></Panel>}

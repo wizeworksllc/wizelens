@@ -10,6 +10,7 @@ import { inScope, presenceOf, VIA_LABEL } from "../../data/sources";
 import { act } from "../../data/useApi";
 import { fmtAgo, fmtCount } from "../../format";
 import { Badge, DotText } from "../../ui/Badges";
+import { Select } from "../../ui/Controls";
 import { useAsk } from "../../ui/Dialog";
 import { Empty, Panel } from "../../ui/Panel";
 import { type Column, Table } from "../../ui/Table";
@@ -19,6 +20,8 @@ import { ALL_PROJECTS } from "../../data/projectScope";
 
 const statusOf = (g: ServiceGroup) => (g.online > 0 ? "Online" : presenceOf(g.newest));
 const hostsText = (g: ServiceGroup) => (g.instances.length === 1 ? "1" : `${fmtCount(g.online)} of ${fmtCount(g.instances.length)} online`);
+
+const STATUSES: [string, string][] = [["", "All statuses"], ["online", "Online"], ["offline", "Offline"]];
 
 // Project shows only when some row names one (All projects, or a shared hub): in one project every row would read "–".
 function columns(now: number, withProject: boolean): Column<ServiceGroup>[] {
@@ -60,10 +63,19 @@ export function RegistryPanel() {
   const [project] = useProjectScope();
   const cloud = useHost().has("accounts");
   const [open, setOpen] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
   const groups = groupServices((registry?.services ?? []).filter((s) => inScope(s, { env, project }, !cloud)));
   // What the cloud forgets: offline hosts that are not the newest of their service.
   const forget = useForget(groups.reduce((n, g) => n + g.instances.slice(1).filter((s) => !s.online).length, 0));
   if (!registry) return null;
+  const rows = groups.filter((g) => !status || (g.online > 0) === (status === "online"));
+  const find = {
+    placeholder: "Find a service",
+    text: (g: ServiceGroup) => [g.service, g.project, g.environment, g.newest.runtime],
+    filters: <Select value={status} options={STATUSES} onChange={setStatus} label="Status" />,
+    active: [status],
+    total: groups.length,
+  };
   const selected = groups.find((g) => g.key === open);
   const online = groups.filter((g) => g.online > 0).length;
   const where = !cloud ? "this hub" : project === ALL_PROJECTS ? "these projects" : "this project";
@@ -79,7 +91,7 @@ export function RegistryPanel() {
       <Panel title={title} flush action={action}>
         <p className="wl-panel-note">The apps with WizeLens that send here: whether each is online now, where it runs, and when it last sent.</p>
         {forget.note && <div className="wl-banner wl-banner-info wl-panel-banner">{forget.note}</div>}
-        <Table paging={{ noun: "services", key: "registry" }} columns={columns(updatedMs, groups.some((g) => !!g.project))} rows={groups} rowKey={(g) => g.key} onRowClick={(g) => setOpen(g.key === open ? null : g.key)} selectedKey={open} defaultSort={{ key: "status", desc: false }} empty={<Empty title="No service has sent data yet"><a href="#/connect">Connect one</a>.</Empty>} />
+        <Table paging={{ noun: "services", key: "registry", reset: status }} find={find} columns={columns(updatedMs, groups.some((g) => !!g.project))} rows={rows} rowKey={(g) => g.key} onRowClick={(g) => setOpen(g.key === open ? null : g.key)} selectedKey={open} defaultSort={{ key: "status", desc: false }} empty={<Empty title="No service has sent data yet"><a href="#/connect">Connect one</a>.</Empty>} />
         {forget.dialog}
       </Panel>
       {selected && <RegistryHosts key={selected.key} group={selected} now={updatedMs} onClose={() => setOpen(null)} />}

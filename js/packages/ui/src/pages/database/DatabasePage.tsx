@@ -8,7 +8,7 @@ import { QueryPage } from "./QueryPage";
 import { checksHref, decodeParam, hrefTo, useRoute } from "../../routes";
 import { useData } from "../../data/hooks";
 import { TableHotspotsPanel, TopQueriesPanel } from "./DbTables";
-import { InsightCards } from "./InsightCards";
+import { TopInsights } from "./TopInsights";
 import type { DatabaseModel } from "@wizeworks/lens-core/internal";
 import { usePageModel } from "../../data/models";
 import { ModelState } from "../../ui/ModelState";
@@ -71,7 +71,7 @@ function DatabaseBody({ stats }: { stats: DatabaseModel }) {
       <div className="wl-grid">
         <TableHotspotsPanel stats={stats} />
       </div>
-      <InsightCards insights={stats.insights} area="database" />
+      <TopInsights insights={stats.insights} area="database" />
     </>
   );
 }

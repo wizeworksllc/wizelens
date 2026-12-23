@@ -52,8 +52,10 @@ describe("problems table", () => {
   };
 
   it("filters by status, metric, cause, and text, and still counts every problem", () => {
-    for (const hit of [{ status: "ongoing" }, { metric: "p95_ms" }, { cause: "release" }, { q: "PAYMENTS" }, { q: "timeouterror" }, { metric: "nope" }]) expect([hit, rows(hit)]).toEqual([hit, [1, 1, 1]]);
-    for (const miss of [{ status: "over" }, { metric: "requests" }, { cause: "none" }, { q: "no such thing" }]) expect([miss, rows(miss)]).toEqual([miss, [0, 0, 1]]);
+    const hits: Record<string, string>[] = [{ status: "ongoing" }, { metric: "p95_ms" }, { cause: "release" }, { q: "PAYMENTS" }, { q: "timeouterror" }, { metric: "nope" }];
+    for (const hit of hits) expect([hit, rows(hit)]).toEqual([hit, [1, 1, 1]]);
+    const misses: Record<string, string>[] = [{ status: "over" }, { metric: "requests" }, { cause: "none" }, { q: "no such thing" }];
+    for (const miss of misses) expect([miss, rows(miss)]).toEqual([miss, [0, 0, 1]]);
   });
 });
 

@@ -69,22 +69,29 @@ const binsSql = (q: SqlText, r: Read): string =>
 /** Per series, its histogram as [bucket, bin, count]. */
 const histSql = (q: SqlText, r: Read): string => `SELECT ${seriesCols(r)}, groupArray((b, bin, total)) AS v FROM (${binsSql(q, r)}) GROUP BY ${seriesCols(r)}`;
 
-/** Per series, only the bin of each bucket's 95th percentile, holding all its items: `histPercentile` reads the same value from it as from every bin. */
-function p95Sql(q: SqlText, r: Read): string {
-  const k = seriesCols(r);
-  const counts = `SELECT ${k}, b, sum(n * share) AS items FROM (${placedSql(q, r, r.plan.tier.table, ["n"])}) GROUP BY ${k}, b HAVING items > 1e-9`;
-  const bins = `SELECT ${k}, b, arraySort(groupArray((bin, total))) AS list FROM (${binsSql(q, r)}) WHERE total > 0 GROUP BY ${k}, b`;
-  const rank = "least(items - 1, greatest(0, ceil(0.95 * items) - 1))";
-  const at = `arrayFirstIndex(c -> c > ${rank} + 1e-9, arrayCumSum(arrayMap(x -> x.2, list)))`;
-  return `SELECT ${k}, groupArray((b, list[if(${at} = 0, length(list), ${at})].1, items)) AS v FROM (${bins}) AS x INNER JOIN (${counts}) AS y USING (${k}, b) GROUP BY ${k}`;
+/** The columns of a series' values: count, failures, sum, counters. */
+const valueCols = (r: Read): string[] => ["n", "err", "sum_v", ...KIND_SPEC[r.need.kind].counters.map((_, i) => `c${i}`)];
+
+/** One row per series and page bucket that has items, its values as v0, v1, and so on. */
+function bucketsSql(q: SqlText, r: Read): string {
+  const cols = valueCols(r);
+  const sums = cols.map((c, i) => `sum(${c} * share) AS v${i}`).join(", ");
+  return `SELECT ${seriesCols(r)}, b, ${sums} FROM (${placedSql(q, r, r.plan.tier.table, cols)}) GROUP BY ${seriesCols(r)}, b HAVING v0 > 1e-9`;
 }
 
 /** Per series, its values as [bucket, n, err, sum, counters]. */
-function valuesSql(q: SqlText, r: Read): string {
+const valuesSql = (q: SqlText, r: Read): string =>
+  `SELECT ${seriesCols(r)}, groupArray((b, ${valueCols(r).map((_, i) => `v${i}`).join(", ")})) AS v FROM (${bucketsSql(q, r)}) GROUP BY ${seriesCols(r)}`;
+
+/** Per series, its values and the bin of each bucket's 95th percentile (-1: none), as [bucket, bin, n, err, sum, counters]. One read, as both need the counts. */
+function valuesP95Sql(q: SqlText, r: Read): string {
   const k = seriesCols(r);
-  const cols = ["n", "err", "sum_v", ...KIND_SPEC[r.need.kind].counters.map((_, i) => `c${i}`)];
-  const sums = cols.map((c, i) => `sum(${c} * share) AS v${i}`).join(", ");
-  return `SELECT ${k}, groupArray((b, ${cols.map((_, i) => `v${i}`).join(", ")})) AS v FROM (SELECT ${k}, b, ${sums} FROM (${placedSql(q, r, r.plan.tier.table, cols)}) GROUP BY ${k}, b HAVING v0 > 1e-9) GROUP BY ${k}`;
+  const bins = `SELECT ${k}, b, arraySort(groupArray((bin, total))) AS list FROM (${binsSql(q, r)}) WHERE total > 0 GROUP BY ${k}, b`;
+  const rank = "least(v0 - 1, greatest(0, ceil(0.95 * v0) - 1))";
+  const at = `arrayFirstIndex(c -> c > ${rank} + 1e-9, arrayCumSum(arrayMap(x -> x.2, list)))`;
+  const bin = `if(empty(list), -1, toInt32(list[if(${at} = 0, length(list), ${at})].1))`;
+  const values = valueCols(r).map((_, i) => `v${i}`).join(", ");
+  return `SELECT ${k}, groupArray((b, ${bin}, ${values})) AS v FROM (${bucketsSql(q, r)}) AS x LEFT JOIN (${bins}) AS y USING (${k}, b) GROUP BY ${k}`;
 }
 
 function runText(r: Read, build: (q: SqlText, r: Read) => string): Promise<Row[]> {
@@ -93,19 +100,33 @@ function runText(r: Read, build: (q: SqlText, r: Read) => string): Promise<Row[]
   return r.src.run.all(sql, q.params);
 }
 
+const setValues = (a: Agg, [n, err, sum, ...c]: readonly unknown[]): void => {
+  [a.n, a.err, a.sum] = [num(n), num(err), num(sum)];
+  c.forEach((v, i) => (a.c[i] = num(v)));
+};
+
 /** Runs one read and fills each window's series. */
 async function fill(r: Read, out: readonly SeriesRows[], fresh: () => Agg[]): Promise<void> {
   const { need, src } = r;
-  const wantsHist = need.hist && KIND_SPEC[need.kind].hist;
-  const [rows, hists] = await Promise.all([runText(r, valuesSql), wantsHist ? runText(r, need.hist === "p95" ? p95Sql : histSql) : []]);
+  const hist = KIND_SPEC[need.kind].hist ? need.hist : undefined;
   const keyOf = (x: Row) => (need.split ? shownKey(src, need.kind, x) : "");
-  for (const x of rows) {
-    const list = (out[num(x.win)]!.byKey[keyOf(x)] ??= fresh());
-    for (const [b, n, err, sum, ...c] of pairsOf(x.v)) {
-      const a = list[num(b)]!;
-      [a.n, a.err, a.sum] = [num(n), num(err), num(sum)];
-      c.forEach((v, i) => (a.c[i] = num(v)));
+  const listOf = (x: Row) => (out[num(x.win)]!.byKey[keyOf(x)] ??= fresh());
+  if (hist === "p95") {
+    for (const x of await runText(r, valuesP95Sql)) {
+      const list = listOf(x);
+      for (const [b, bin, ...values] of pairsOf(x.v)) {
+        const a = list[num(b)]!;
+        setValues(a, values);
+        // The bin of the 95th percentile holds all items: `histPercentile` reads the same value from it as from every bin.
+        if (num(bin) >= 0) a.hist![num(bin)] = a.n;
+      }
     }
+    return;
+  }
+  const [rows, hists] = await Promise.all([runText(r, valuesSql), hist ? runText(r, histSql) : []]);
+  for (const x of rows) {
+    const list = listOf(x);
+    for (const [b, ...values] of pairsOf(x.v)) setValues(list[num(b)]!, values);
   }
   for (const x of hists) {
     const list = out[num(x.win)]!.byKey[keyOf(x)];

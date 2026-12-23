@@ -2,6 +2,7 @@
 .wl-infra-page > .wl-panel, .wl-infra-page > .wl-grid, .wl-infra-page > .wl-banner { margin: 0 0 18px; }
 .wl-infra-page .wl-page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .wl-infra-page .wl-panel-head .wl-tabbar { margin: 0; }
+.wl-infra-page .wl-panel-head > :first-child { margin-right: auto; }
 
 .wl-meter { display: inline-flex; align-items: center; gap: 8px; min-width: 120px; font-variant-numeric: tabular-nums; }
 .wl-meter-track { position: relative; flex: 1; min-width: 60px; max-width: 110px; height: 6px; border-radius: 999px; background: var(--wl-surface-3); overflow: hidden; }

@@ -60,6 +60,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Services, Hosts, and Kubernetes: the tables work like the others.** Search, filters (kind and status; cluster,
+  namespace, and phase), and Export sit in the table's card, and the server sorts and pages. Search now also finds
+  workloads and nodes.
 - **The main tables work the same way.** Requests, Traces, Errors, Database, Logs, and Users share one table: a mark
   on every column that sorts, the same edges and page buttons, and sorting on the server over every row. The "Order"
   boxes are gone, as a click on a column does the same; older links with `sort=` still work. Users can be exported.

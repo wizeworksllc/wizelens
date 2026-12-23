@@ -6,3 +6,5 @@ export * from "./hosts.js";
 export * from "./kube-pods.js";
 export * from "./kube-nodes.js";
 export * from "./kube.js";
+export * from "./lists.js";
+export * from "./pages.js";

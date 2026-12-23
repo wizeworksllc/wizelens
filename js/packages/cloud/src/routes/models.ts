@@ -1,4 +1,4 @@
-import { activeTags, alignNow, APDEX_PAGES, type Executor, hostsModelOf, INFRA_PARAMS, ISSUE_PAGES, isPageName, isStructuredSearch, isTimeRange, kubeModelOf, LIST_SEARCH_KIND, type ModelOf, type PageContext, type PageName, pageContext, pageListOf, runPage, runPageBase, type SearchQuery, searchTraceIds, SETTLE_BEHIND_MS, TIME_RANGES, type TimeRange, type TimeWindow } from "@wizeworks/lens-core/internal";
+import { activeTags, alignNow, APDEX_PAGES, type Executor, INFRA_PARAMS, infraFound, type InfraPageName, infraPageOf, infraReadParams, ISSUE_PAGES, isPageName, isStructuredSearch, isTimeRange, LIST_SEARCH_KIND, type ModelOf, type PageContext, type PageName, pageContext, pageListOf, runPage, runPageBase, type SearchQuery, searchTraceIds, SETTLE_BEHIND_MS, TIME_RANGES, type TimeRange, type TimeWindow } from "@wizeworks/lens-core/internal";
 import type { CloudApp, Ctx } from "../app.js";
 import { fail, sendJson } from "../http/http.js";
 import type { Router } from "../http/router.js";
@@ -13,6 +13,8 @@ const CACHE_MAX = 500;
 /** What a list page found is kept this long for the dashboard, also when new data arrives: a click on sort, a filter, or a page picks from it at once. */
 const FOUND_MS = 60_000;
 const FOUND_MAX = 20;
+/** Hosts and Kubernetes: just under the 30 seconds after which the dashboard asks again. */
+const INFRA_MS = 25_000;
 const DAY_MS = 86_400_000;
 const RESERVED = new Set(["project", "org", "range", "env"]);
 type Cache = Map<string, { atMs: number; value: Promise<unknown>; projects: readonly string[] }>;
@@ -99,19 +101,20 @@ async function metrics(ctx: Ctx, r: ReadScope): Promise<void> {
 }
 
 /** `GET api/models/hosts` and `api/models/kubernetes`: host and Kubernetes metrics with the services on them. */
-async function infra(ctx: Ctx, r: ReadScope, page: "hosts" | "kubernetes"): Promise<void> {
+async function infra(ctx: Ctx, r: ReadScope, page: InfraPageName): Promise<void> {
   const range = metricRange(ctx, (await scopeRetentionMs(ctx.app, r.projects)) / DAY_MS);
   const now = alignNow(ctx.app.config.now());
   const env = ctx.url.searchParams.get("env") || undefined;
   const params = Object.fromEntries(INFRA_PARAMS.flatMap((k) => (ctx.url.searchParams.get(k) ? [[k, ctx.url.searchParams.get(k)!.slice(0, 300)]] : [])));
   const ids = [...r.scope.projects].sort();
-  const key = JSON.stringify([ids, page, range, env, params, now]);
-  const value = shared(key, ctx.app.config.now(), ids, async () => {
-    const data = await ctx.app.telemetry.infraData({ scope: r.scope, env }, range, params, now);
+  const own = infraReadParams(params);
+  const key = JSON.stringify([ids, page, range, env, own]);
+  const found = await keep(foundLists, INFRA_MS, FOUND_MAX, key, ctx.app.config.now(), ids, async () => {
+    const data = await ctx.app.telemetry.infraData({ scope: r.scope, env }, range, own, now);
     const registry = [...(await servicesOf(ctx.app.db, r.projects.map((p) => p.id), ctx.app.config.now())).values()].flat().filter((s) => !env || (s.environment ?? "") === env);
-    return page === "hosts" ? hostsModelOf(data, registry) : kubeModelOf(data, registry);
+    return infraFound(page, data, registry);
   });
-  sendJson(ctx.res, 200, await value);
+  sendJson(ctx.res, 200, infraPageOf(found, params));
 }
 
 /** `GET api/models/<page>?project=&range=&env=&...`: one page's numbers, from the stats tables of one project or all of an organization's. */

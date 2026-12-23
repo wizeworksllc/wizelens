@@ -171,8 +171,8 @@ export function takeSignInBack(): string | null {
   }
 }
 
-/** URL keys of a table paged in the browser ("hosts.page", "hosts.size"). Models never see them. */
-export const CLIENT_PAGING = /\.(page|size)$/;
+/** URL keys page models never see: of a table paged in the browser ("keys.page"), and of the host and pod lists ("podspage"), which the infrastructure models read. */
+export const CLIENT_PAGING = /\.(page|size)$|^(hosts|pods|workloads|nodes)(page|size|sort)$|^gone$/;
 
 /** Change query values on the current route without a new history entry. Null removes a value. */
 export function setQuery(updates: Record<string, string | number | null | undefined>): void {

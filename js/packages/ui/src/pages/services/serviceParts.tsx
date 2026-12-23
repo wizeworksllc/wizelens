@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { Box, Cog, Database, Globe, Inbox, Monitor } from "lucide-react";
-import { isLocalAddress, type ServiceKind, type ServiceRow, type ServiceStatus, serviceDoc } from "@wizeworks/lens-core/internal";
+import { isLocalAddress, type PageInfo, type ServiceKind, type ServiceRow, type ServiceStatus, serviceDoc } from "@wizeworks/lens-core/internal";
 import { fmtCount, fmtMs, fmtPct } from "../../format";
 import { decodeParam, hrefTo, setQuery } from "../../routes";
 import { DotText, type Tone } from "../../ui/Badges";
@@ -52,27 +52,27 @@ export function KindName({ row }: { row: ServiceRow }) {
 const phoneLine = (r: ServiceRow) => `${fmtCount(r.requests)} ${r.kind === "database" ? "queries" : "requests"} · ${fmtPct(r.errorRate)} errors · avg ${fmtMs(r.avgMs)}`;
 
 const COLUMNS: Column<ServiceRow>[] = [
-  { key: "name", header: "Service", cell: (r) => <span className="wl-who"><KindName row={r} /><small className="wl-phone-line">{phoneLine(r)}</small></span>, sort: (r) => r.name },
-  { key: "status", header: "Status", cell: (r) => <StatusText status={r.status} />, sort: (r) => r.errorRate },
-  { key: "requests", header: "Requests", num: true, hideSm: true, cell: (r) => fmtCount(r.requests), sort: (r) => r.requests },
-  { key: "errors", header: "Errors", num: true, hideSm: true, cell: (r) => fmtCount(r.errors), sort: (r) => r.errors },
-  { key: "rate", header: "Error rate", num: true, hideSm: true, cell: (r) => fmtPct(r.errorRate), sort: (r) => r.errorRate },
-  { key: "avg", header: "Avg latency", num: true, hideSm: true, cell: (r) => fmtMs(r.avgMs), sort: (r) => r.avgMs ?? 0 },
-  { key: "p95", header: "p95", num: true, hideSm: true, cell: (r) => fmtMs(r.p95Ms), sort: (r) => r.p95Ms ?? 0 },
+  { key: "name", header: "Service", cell: (r) => <span className="wl-who"><KindName row={r} /><small className="wl-phone-line">{phoneLine(r)}</small></span>, sort: true },
+  { key: "status", header: "Status", cell: (r) => <StatusText status={r.status} />, sort: true },
+  { key: "requests", header: "Requests", num: true, hideSm: true, cell: (r) => fmtCount(r.requests), sort: true },
+  { key: "errors", header: "Errors", num: true, hideSm: true, cell: (r) => fmtCount(r.errors), sort: true },
+  { key: "rate", header: "Error rate", num: true, hideSm: true, cell: (r) => fmtPct(r.errorRate), sort: true },
+  { key: "avg", header: "Avg latency", num: true, hideSm: true, cell: (r) => fmtMs(r.avgMs), sort: true },
+  { key: "p95", header: "p95", num: true, hideSm: true, cell: (r) => fmtMs(r.p95Ms), sort: true },
 ];
 
-/** Every service, database, and outside host. A click opens its details. */
-export function ServiceTable({ rows, selectedKey }: { rows: ServiceRow[]; selectedKey: string | null }) {
+/** One page of the services, databases, and outside hosts the filters keep. A click opens its details. */
+export function ServiceTable({ rows, paging, selectedKey }: { rows: ServiceRow[]; paging: PageInfo; selectedKey: string | null }) {
   const groupTags = useGroupTags();
   return (
     <Table
-      paging={{ noun: "services", key: "services" }}
+      served={{ info: paging, noun: "services" }}
       columns={withTags(COLUMNS, "name", (r) => groupTags("services", serviceDoc(r.name)))}
       rows={rows}
       rowKey={(r) => r.key}
       selectedKey={selectedKey}
       onRowClick={(r) => setQuery({ service: r.key === selectedKey ? null : r.key })}
-      empty={<Empty title="No services yet">Services show up here when they handle a request in this time range.</Empty>}
+      empty={<Empty title="No services match">Services show up here when they handle a request in this time range and match the filters.</Empty>}
     />
   );
 }

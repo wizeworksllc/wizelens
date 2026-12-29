@@ -29,3 +29,13 @@ export const ZONE_SET_MIGRATION = `
 ALTER TABLE mail_prefs ADD COLUMN zone_set BOOLEAN NOT NULL DEFAULT FALSE;
 UPDATE mail_prefs SET zone_set = TRUE WHERE time_zone <> 'UTC';
 `;
+
+// One digest email covers all projects, so a send is claimed per person. Digests that went out before the upgrade count as sent.
+export const DIGEST_MAILS_MIGRATION = `
+ALTER TABLE mail_prefs ADD COLUMN weekly_new BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE TABLE digest_mails (
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE, period TEXT NOT NULL, period_key TEXT NOT NULL,
+  sent_ms DOUBLE PRECISION NOT NULL, PRIMARY KEY (user_id, period, period_key)
+);
+INSERT INTO digest_mails SELECT user_id, period, period_key, max(sent_ms) FROM digest_sends GROUP BY user_id, period, period_key;
+`;

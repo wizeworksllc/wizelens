@@ -1079,8 +1079,9 @@ retention, and the audit log.
   (`audit.noticed`, `FOR UPDATE SKIP LOCKED`, so instances never send twice) and emails owners and admins once per batch. Project
   health watches projects with data in 58 of the 72 hours before their last data, and tells managers after 2 quiet hours and when
   data is back (`project_health`). Digests (daily, weekly on Mondays, monthly on the 1st) go out at the person's local hour; each
-  send is claimed first in `digest_sends`. `GET` and `PATCH api/me/notifications` read and change `{ team, health, digests,
-  timeZone, digestHour, projects: [{ projectId, daily, weekly, monthly }] }`. `GET api/mail/unsubscribe?token=` shows a stop
+  is one email for all the person's picked projects, claimed first in `digest_mails` (one row per person, period, and date;
+  `digest_sends` is the old per-project table, no longer written). On Mondays the daily digest goes inside the weekly one. `GET` and `PATCH api/me/notifications` read and change `{ team, health, digests,
+  weeklyNew, timeZone, digestHour, projects: [{ projectId, daily, weekly, monthly }] }`. `GET api/mail/unsubscribe?token=` shows a stop
   button; `POST` (also the RFC 8058 one-click call) turns that mail off. The token is signed with the auth secret.
 - **Sign-up**: the first account needs the one-time setup token the cloud prints at start (`#/setup?token=`, header
   `x-wizelens-setup-token`; set it with `--setup-token` for several instances). After that, people sign up with an open invite for

@@ -34,7 +34,7 @@ function WhenRow({ n, busy, save }: { n: Notifications; busy: boolean; save: (p:
   );
 }
 
-/** Which emails this person gets: security notices (always), team and health notices, and digests per project. */
+/** Which emails this person gets: security notices (always), team and health notices, and which projects are in each digest. */
 export function NotificationsPanel() {
   const a = useAction();
   const [n, setN] = useState<Notifications | null>(null);
@@ -53,7 +53,9 @@ export function NotificationsPanel() {
           {managesAny && <Check label="Project health: a busy project stops sending data" checked={n.health} disabled={a.busy} onChange={(e) => save({ health: e.target.checked })} />}
           <Check label="Digests" checked={n.digests} disabled={a.busy} onChange={(e) => save({ digests: e.target.checked })} />
           <WhenRow n={n} busy={a.busy} save={save} />
+          <p className="wl-muted wl-small">Each digest is one email for all the projects you pick here. On Mondays the daily one is inside the weekly one.</p>
           <DigestTable rows={n.projects} disabled={a.busy || !n.digests} onChange={(r, p, on) => save({ projects: [{ projectId: r.projectId, [p]: on }] })} />
+          <Check label="Put new projects in the weekly digest" checked={n.weeklyNew} disabled={a.busy || !n.digests} onChange={(e) => save({ weeklyNew: e.target.checked })} />
         </div>
       )}
     </Panel>

@@ -98,7 +98,7 @@ shared project's part.
 **Devices** lists where you are signed in, with sign-out per device. Breached passwords are refused (on Postgres), and
 sign-in tries are limited per address.
 
-**Account → Emails** sets digests per project (daily, weekly, or monthly, at your hour and time zone; weekly is on by
-default), project health emails (a busy project went quiet for 2 hours, and when it is back), and, for owners and admins,
+**Account → Emails** sets your digests: one daily, weekly, or monthly email for all the projects you pick, at your hour and time
+zone (weekly is on by default, and on Mondays the daily one is inside it), project health emails (a busy project went quiet for 2 hours, and when it is back), and, for owners and admins,
 team change emails. Security emails are always on: password or email changed, two-step sign-in on or off, a passkey added
 or removed, new backup codes, and a sign-in on a new browser. Team, health, and digest emails have a one-click stop link.

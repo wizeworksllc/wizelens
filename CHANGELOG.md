@@ -60,6 +60,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: one digest email for all your projects.** The daily, weekly, and monthly digests each come as one email, not one
+  per project. It says how many projects need a look (an alert fired, or the error rate went up by 0.5 points or more), lists
+  every project in one table, and gives errors, slow endpoints, and insights for the ones that need it. On Mondays the daily
+  digest is inside the weekly one. The stop link stops that digest for every project. Average time and SQL queries are no
+  longer in it. **Account → Emails** can keep new projects out of the weekly digest.
 - **Hub and cloud: the dashboard no longer loads whole traces in the background.** It loaded up to 300 with all their
   spans every 5 seconds, for the bell, the logo dot, and search. The host now works these out (`api/models/bell`) and
   sends the few lines they show. The bell groups errors as the Errors page does, over every request of the day.

@@ -2,7 +2,7 @@ import type { Ctx } from "../app.js";
 import { requireUser } from "../auth/principal.js";
 import { fail, readJsonBody, sendJson } from "../http/http.js";
 import type { Router } from "../http/router.js";
-import { DEFAULT_DIGEST, DIGEST_PERIODS, type DigestPeriod, digestPrefsOf, type MailPrefs, prefsOf, saveDigestPref, savePrefs } from "../repo/mail-prefs.js";
+import { DIGEST_PERIODS, type DigestChoice, digestPrefsOf, type MailPrefs, prefsOf, saveDigestPref, savePrefs } from "../repo/mail-prefs.js";
 import { VISIBLE_TO_MEMBER } from "../repo/project-roles.js";
 
 const validZone = (tz: string) => {
@@ -21,8 +21,8 @@ async function projectsOf(ctx: Ctx, userId: string) {
      WHERE m.user_id = $1 AND ${VISIBLE_TO_MEMBER} ORDER BY o.name, p.name`,
     [userId],
   );
-  const prefs = await digestPrefsOf(ctx.app.db, userId);
-  return rows.map((r) => ({ projectId: r.id, project: r.name, orgId: r.org_id, org: r.org, role: r.role, ...(prefs.get(r.id) ?? DEFAULT_DIGEST) }));
+  const choice = await digestPrefsOf(ctx.app.db, userId);
+  return rows.map((r) => ({ projectId: r.id, project: r.name, orgId: r.org_id, org: r.org, role: r.role, ...choice(r.id) }));
 }
 
 /** `GET api/me/notifications`: which emails this person gets. Security notices are always on, so they are not listed. */
@@ -33,7 +33,7 @@ async function show(ctx: Ctx): Promise<void> {
 
 function prefsPatch(b: Record<string, unknown>): Partial<MailPrefs> {
   const out: Partial<MailPrefs> = {};
-  for (const k of ["team", "health", "digests"] as const) if (typeof b[k] === "boolean") out[k] = b[k];
+  for (const k of ["team", "health", "digests", "weeklyNew"] as const) if (typeof b[k] === "boolean") out[k] = b[k];
   if (b.timeZone !== undefined) out.timeZone = typeof b.timeZone === "string" && validZone(b.timeZone) ? b.timeZone : fail(400, "Pick a time zone such as America/Los_Angeles.");
   if (b.digestHour !== undefined) out.digestHour = Number.isInteger(b.digestHour) && Number(b.digestHour) >= 0 && Number(b.digestHour) <= 23 ? Number(b.digestHour) : fail(400, "Pick an hour from 0 to 23.");
   return out;
@@ -49,7 +49,7 @@ async function change(ctx: Ctx): Promise<void> {
   if (projects.some((p) => typeof p?.projectId !== "string" || !visible.has(p.projectId))) fail(404, "Project not found.");
   if (Object.keys(patch).length) await savePrefs(ctx.app.db, user.id, patch);
   for (const p of projects) {
-    const periods = Object.fromEntries(DIGEST_PERIODS.filter((k) => typeof p[k] === "boolean").map((k) => [k, p[k] as boolean])) as Partial<Record<DigestPeriod, boolean>>;
+    const periods = Object.fromEntries(DIGEST_PERIODS.filter((k) => typeof p[k] === "boolean").map((k) => [k, p[k] as boolean])) as Partial<DigestChoice>;
     await saveDigestPref(ctx.app.db, user.id, p.projectId as string, periods);
   }
   await show(ctx);

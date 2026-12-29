@@ -53,19 +53,19 @@ export function AccountArt({ seen }: { seen: boolean }) {
 
 const CADENCE = ["Daily", "Weekly", "Monthly"];
 
-/** A project digest: the cadence flips, and the numbers count up. */
+/** A digest of all projects: the cadence flips, and the numbers count up. */
 export function MailArt({ seen }: { seen: boolean }) {
   const i = useStep(seen, 3, 2400, 1);
   return (
     <div className="wl-ct-mail">
       <div className="wl-ct-mail-tabs">{CADENCE.map((c, j) => <span key={c} className={j === i ? "wl-on" : undefined}>{c}</span>)}</div>
-      <b>Shop · {CADENCE[i]} digest · 9:00 your time</b>
+      <b>All projects · {CADENCE[i]} digest · 9:00 your time</b>
       <div className="wl-ct-mail-stats">
         <div><strong><Num value={seen ? 1.24 : 0} decimals={2} suffix="M" /></strong><span>requests</span></div>
         <div><strong><Num value={seen ? 0.4 : 0} decimals={1} suffix="%" /></strong><span>error rate</span></div>
         <div><strong><Num value={seen ? 212 : 0} decimals={0} suffix=" ms" /></strong><span>p95</span></div>
       </div>
-      <p>Top error: TypeError in checkout-web · 214 times</p>
+      <p>Top error: TypeError in Shop · 214 times</p>
     </div>
   );
 }

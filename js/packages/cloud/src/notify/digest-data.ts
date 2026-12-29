@@ -11,18 +11,20 @@ export interface DigestData {
   empty: boolean;
   requests: Headline;
   errorRate: Headline;
-  avgMs: Headline;
-  sqlQueries: Headline;
   p95Ms: number | null;
   errors: { type: string; message: string; count: number }[];
   slowest: { endpoint: string; p95Ms: number; count: number }[];
   insights: { title: string; occurrences: number }[];
-  alertsFired: number;
+  /** Alert rules that fired, by name, most first. */
+  alerts: { name: string; count: number }[];
 }
 
-async function alertsFired(q: Queryable, projectId: string, from: number, to: number): Promise<number> {
-  const [row] = await q.query<{ n: number }>("SELECT count(*)::int AS n FROM alert_events WHERE project_id = $1 AND kind = 'fired' AND time_ms >= $2 AND time_ms < $3", [projectId, from, to]);
-  return row?.n ?? 0;
+async function alertsFired(q: Queryable, projectId: string, from: number, to: number): Promise<DigestData["alerts"]> {
+  return q.query<{ name: string; count: number }>(
+    `SELECT r.name, count(*)::int AS count FROM alert_events e JOIN alert_rules r ON r.id = e.rule_id
+     WHERE e.project_id = $1 AND e.kind = 'fired' AND e.time_ms >= $2 AND e.time_ms < $3 GROUP BY r.id, r.name ORDER BY 2 DESC, 1`,
+    [projectId, from, to],
+  );
 }
 
 /** The digest's numbers, or null when the organization keeps data for less time than the digest covers. */
@@ -39,12 +41,10 @@ export async function digestData(q: Queryable, t: TelemetryStore, project: { id:
     empty: !h.total.value && !h.total.previous,
     requests: h.total,
     errorRate: h.errorRate,
-    avgMs: h.avgDuration,
-    sqlQueries: h.sqlQueries,
     p95Ms: overview.timing.find((t) => t.key === "request")?.p95 ?? null,
     errors: errors.groups.slice(0, 5).map((g) => ({ type: g.type, message: g.message, count: g.count })),
     slowest: await t.slowestEndpoints(scope, { from, to }, 5, 5),
     insights: overview.insights.map((i) => ({ title: i.title, occurrences: i.occurrences })),
-    alertsFired: await alertsFired(q, project.id, from, to),
+    alerts: await alertsFired(q, project.id, from, to),
   };
 }

@@ -10,10 +10,14 @@ export const theme = {
   accentText: "#ffffff",
   factsBg: "#f6f7f9",
   tone: { neutral: "#2563eb", good: "#22c55e", warn: "#f4b400", bad: "#e63946" },
+  /** The same tones, dark enough to read as text on white. */
+  toneText: { neutral: "#2563eb", good: "#15803d", warn: "#8a5a00", bad: "#c22030" },
   sans: 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
   radius: "12px",
   width: 560,
+  /** For emails with sections and a table. */
+  wideWidth: 600,
   /** The mark with its center dot in the tone color. The site build makes these (site/scripts/og/build.mjs). */
   markUrl: {
     neutral: "https://wizelens.com/brand/mail-neutral.png",

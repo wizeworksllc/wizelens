@@ -10,6 +10,7 @@ async function labelOf(ctx: Ctx, scope: StopScope): Promise<string> {
   if (scope === "team") return "emails about team changes";
   if (scope === "health") return "emails when a project goes quiet";
   if (scope === "digests") return "every digest";
+  if (!scope.projectId) return `the ${scope.period} digest`;
   const [p] = await ctx.app.db.query<{ name: string }>("SELECT name FROM projects WHERE id = $1", [scope.projectId]);
   return `the ${scope.period} digest for ${p?.name ?? "this project"}`;
 }

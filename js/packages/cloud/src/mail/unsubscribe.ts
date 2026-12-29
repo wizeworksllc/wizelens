@@ -8,12 +8,12 @@ export const UNSUBSCRIBE_PATH = "api/mail/unsubscribe";
 const keyOf = (secret: string) => createHmac("sha256", secret).update("wizelens-unsubscribe").digest();
 const mac = (secret: string, payload: string) => createHmac("sha256", keyOf(secret)).update(payload).digest();
 
-const scopeText = (s: StopScope) => (typeof s === "object" ? `digest:${s.projectId}:${s.period}` : s);
+const scopeText = (s: StopScope) => (typeof s === "object" ? ["digest", s.projectId, s.period].filter(Boolean).join(":") : s);
 
 function scopeOf(text: string): StopScope | null {
   if (text === "team" || text === "health" || text === "digests") return text;
-  const m = /^digest:([^:]+):([a-z]+)$/.exec(text);
-  return m && DIGEST_PERIODS.includes(m[2] as DigestPeriod) ? { projectId: m[1]!, period: m[2] as DigestPeriod } : null;
+  const m = /^digest:(?:([^:]+):)?([a-z]+)$/.exec(text);
+  return m && DIGEST_PERIODS.includes(m[2] as DigestPeriod) ? { ...(m[1] ? { projectId: m[1] } : {}), period: m[2] as DigestPeriod } : null;
 }
 
 export function signStop(secret: string, userId: string, scope: StopScope): string {

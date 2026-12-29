@@ -20,6 +20,8 @@ export interface Notifications {
   team: boolean;
   health: boolean;
   digests: boolean;
+  /** New projects go in the weekly digest. */
+  weeklyNew: boolean;
   timeZone: string;
   /** False until the person picks a zone or this app sends the browser's. */
   zoneSet: boolean;
@@ -27,7 +29,7 @@ export interface Notifications {
   projects: DigestRow[];
 }
 
-export type NotificationsPatch = Partial<Pick<Notifications, "team" | "health" | "digests" | "timeZone" | "digestHour">> & {
+export type NotificationsPatch = Partial<Pick<Notifications, "team" | "health" | "digests" | "weeklyNew" | "timeZone" | "digestHour">> & {
   projects?: ({ projectId: string } & Partial<Record<DigestPeriod, boolean>>)[];
 };
 

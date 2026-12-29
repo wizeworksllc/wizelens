@@ -65,9 +65,10 @@ What the cloud sends, beyond sign-in links and invites:
   organization is told to every member.
 - **Project health**, to owners and admins: a project that sends data in most hours went quiet for 2 hours, and when it is back.
 - **Alerts**, from alert rules.
-- **Digests**, per person and project: daily, weekly (Mondays), and monthly (the 1st), at the person's hour and time zone. Weekly
-  is on by default. Each has requests, error rate, average and p95 time, SQL queries, alerts fired, top errors, the slowest
-  endpoints, and insights. Projects with no traffic get none.
+- **Digests**: daily, weekly (Mondays), and monthly (the 1st), at the person's hour and time zone. Each is one email for all the
+  projects the person picks; weekly is on by default. It has totals and a table of every project (requests, errors, p95,
+  status), then top errors, slowest endpoints, and insights for each project that needs a look: an alert fired, or its error
+  rate went up by 0.5 points or more. On Mondays the daily digest is inside the weekly one. No traffic at all, no email.
 
 Team, health, and digest emails carry a one-click stop link (`List-Unsubscribe`, RFC 8058). People pick all of it on the Account
 page. `pnpm --filter @wizeworks/lens-cloud email:preview <folder>` writes every email to HTML and text.

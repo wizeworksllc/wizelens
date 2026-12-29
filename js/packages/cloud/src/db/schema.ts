@@ -4,7 +4,7 @@ import { BASE_MIGRATIONS } from "./schema-base.js";
 import { LOGS_MIGRATION } from "./schema-logs.js";
 import { BILLING_MIGRATION } from "./schema-billing.js";
 import { MAIL_MIGRATION } from "./schema-mail.js";
-import { NOTIFY_MIGRATION, ZONE_SET_MIGRATION } from "./schema-notify.js";
+import { DIGEST_MAILS_MIGRATION, NOTIFY_MIGRATION, ZONE_SET_MIGRATION } from "./schema-notify.js";
 import { ISSUES_MIGRATION } from "./schema-issues.js";
 import { OAUTH_MIGRATION } from "./schema-oauth.js";
 import { SAVED_MIGRATION, SAVED_ORG_MIGRATION, SHARE_NOTE_MIGRATION } from "./schema-saved.js";
@@ -63,6 +63,7 @@ export const MIGRATIONS: readonly string[] = [
   UI_PREFS_MIGRATION,
   SSO_CHECKS_MIGRATION,
   RATES_MIGRATION,
+  DIGEST_MAILS_MIGRATION,
 ];
 
 export const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS wizelens_migrations (version INTEGER PRIMARY KEY, applied_ms DOUBLE PRECISION NOT NULL)`;

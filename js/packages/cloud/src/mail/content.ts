@@ -9,7 +9,23 @@ export type Block =
   /** Numbers side by side, each with how it changed. */
   | { kind: "stats"; items: Stat[] }
   /** A titled list, for example the slowest endpoints. */
-  | { kind: "list"; title: string; items: { text: string; meta?: string }[] };
+  | { kind: "list"; title: string; items: { text: string; meta?: string }[] }
+  /** Rows under column names. `phoneHide` is a column phones leave out. */
+  | { kind: "table"; head: string[]; rows: Cell[][]; phoneHide?: number };
+
+export interface Cell {
+  text: string;
+  url?: string;
+  tone?: Tone;
+}
+
+/** A titled part of a long email, with a line above it. */
+export interface EmailSection {
+  title: string;
+  /** Where its "Open" link goes. */
+  url?: string;
+  blocks: Block[];
+}
 
 export interface Stat {
   label: string;
@@ -29,6 +45,8 @@ export interface EmailContent {
   /** The status dot next to the logo: blue for account mail, red when an alert fires, green when it resolves. */
   tone: Tone;
   blocks: Block[];
+  /** Parts after the first blocks. An email with sections is a little wider. */
+  sections?: EmailSection[];
   action?: { label: string; url: string };
   /** Why the person got this email. */
   footer: string;

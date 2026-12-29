@@ -65,6 +65,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Changed
 
+- **Cloud: one digest email for all your projects.** The daily, weekly, and monthly digests each come as one email, not one
+  per project. It says how many projects need a look (an alert fired, or the error rate went up by 0.5 points or more), lists
+  every project in one table, and gives errors, slow endpoints, and insights for the ones that need it. On Mondays the daily
+  digest is inside the weekly one. The stop link stops that digest for every project. Average time and SQL queries are no
+  longer in it. **Account → Emails** can keep new projects out of the weekly digest.
 - **Charts: release names stay inside their chart.** A commit id shows its first 7 letters, and a name with no room is left out.
   Before, a long one ran over the next card. The tooltip still has the whole name.
 - **Cloud: one ClickHouse read for the same series over several windows.** The Problems page reads this week and the weeks

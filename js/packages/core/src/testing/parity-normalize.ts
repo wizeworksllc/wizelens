@@ -87,6 +87,8 @@ const TIES: Record<string, (m: Obj) => void> = {
     delete (m.chart as Obj).prev;
   },
   services: (m) => {
+    // The table's page is new; the legacy model sent only the rows.
+    for (const k of ["list", "paging"]) delete m[k];
     m.rows = sortBy(m.rows, num("requests"), str("key"));
     // Edges come busiest first now (legacy: as first seen), and only stats tables give their p95.
     m.edges = sortBy((m.edges as Obj[]).map(({ p95Ms: _p, ...e }) => e), str("from"), str("to"));
@@ -105,6 +107,8 @@ export function normalizeModel(page: string, model: unknown): Obj {
     // Settling and sampling vary by host; custom windows and compare are new since the legacy models.
     for (const k of ["settling", "sampled", "custom", "compare", "releases", "pageViews"]) delete (m.meta as Obj)[k];
   }
+  // Where the main list sits is new since the legacy models.
+  delete m.paging;
   stripRequests(m);
   TIES[page]?.(m);
   return m;

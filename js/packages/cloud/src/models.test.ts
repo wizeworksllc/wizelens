@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { Cloud } from "./server.js";
 import { setupOwner, startCloud } from "./test/cloud.js";
 import { span } from "./test/db.js";
@@ -41,4 +41,18 @@ it("answers a named range at its retention edge at any minute of the hour", asyn
   expect((await owner.call("GET", `api/models/overview?project=${projectId}&range=30d`)).status).toBe(200);
   const from = now - 31 * DAY;
   expect((await owner.call("GET", `api/models/overview?project=${projectId}&from=${from}&to=${now}`)).status).toBe(400);
+});
+
+it("sorts, filters, and pages problems without reading the database again", async () => {
+  let url: string;
+  ({ cloud, url } = await startCloud({ now: () => NOW }));
+  const { owner, projectId } = await setupOwner(cloud, url);
+  const reads = vi.spyOn(cloud.app.telemetry, "executor");
+  const get = (query: string) => owner.call<{ paging: { size: number; sort: unknown } }>("GET", `api/models/problems?project=${projectId}&range=24h${query}`);
+  expect((await get("")).body.paging).toMatchObject({ size: 15, sort: null });
+  expect((await get("&sort=-start&size=30&q=pay")).body.paging).toMatchObject({ size: 30, sort: { key: "start", desc: true } });
+  expect(reads).toHaveBeenCalledTimes(1);
+  // Sensitivity changes what counts as a problem, so it reads again.
+  await get("&sensitivity=high");
+  expect(reads).toHaveBeenCalledTimes(2);
 });

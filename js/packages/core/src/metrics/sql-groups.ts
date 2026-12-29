@@ -1,17 +1,18 @@
-// The metrics page on ClickHouse: the database turns every series into one row per metric, service, and page bucket, and sends only those.
+// The metrics page: the database turns every series into one row per metric, service, and page bucket, and sends only those. The SQL here is ClickHouse's; sql-groups-rows.ts has the others'.
 import { planSeries, planTotals, type Segment, type Tier } from "../scale/window.js";
 import type { TimeWindow } from "../stats/common.js";
 import { emptyGroupBuckets, METRIC_BUCKETS, METRIC_SPARK_BUCKETS, type MetricGroupBuckets, type MetricGroupData, placeMetricBucket } from "./from-rollups.js";
 import { metricHistOfColumns } from "./ingest.js";
 import { scaleMetricRow } from "./rollup.js";
 import { displayOf, mergeHistogram } from "./series.js";
-import { MetricArgs, metricOwnerWhere, type MetricSql, type MetricSqlScope, metricTable } from "./sql-args.js";
+import { MetricArgs, type MetricDialect, metricOwnerWhere, type MetricSql, type MetricSqlScope, metricTable } from "./sql-args.js";
 import { chMetricSeries, chSpread } from "./sql-ch.js";
+import { rowGroupBucketsSql, rowGroupHistsSql, rowGroupTotalsSql } from "./sql-groups-rows.js";
 import type { MetricRows, MetricSteps } from "./sql-read.js";
 
 type Plan = { tier: Tier; mode: "sql" | "split" };
 type Which = "spark" | "line";
-interface Want {
+export interface Want {
   which: Which;
   n: number;
   plan: Plan;
@@ -120,11 +121,22 @@ export interface MetricGroupPick {
   keep(name: string): boolean;
 }
 
+/** The three grouped reads in a database's own SQL. */
+function groupSqlOf(d: MetricDialect) {
+  if (d === "ch") return { totals: metricGroupTotalsSql, buckets: metricGroupBucketsSql, hists: metricGroupHistsSql };
+  return {
+    totals: (s: MetricSqlScope, segments: readonly Segment[]) => rowGroupTotalsSql(d, s, segments),
+    buckets: (s: MetricSqlScope, w: TimeWindow, want: Want) => rowGroupBucketsSql(d, s, w, want),
+    hists: (s: MetricSqlScope, w: TimeWindow, tier: Tier) => rowGroupHistsSql(d, s, w, tier),
+  };
+}
+
 /** Every metric in the window, grouped, and the services that sent any. `pick` narrows what gets charts, not the services. */
-export function* metricGroupSteps(scope: MetricSqlScope, w: TimeWindow, now: number, pick: MetricGroupPick): MetricSteps<{ groups: MetricGroupData[]; services: string[] }> {
+export function* metricGroupSteps(d: MetricDialect, scope: MetricSqlScope, w: TimeWindow, now: number, pick: MetricGroupPick): MetricSteps<{ groups: MetricGroupData[]; services: string[] }> {
   const segments = planTotals(w, now, Number.POSITIVE_INFINITY);
+  const sql = groupSqlOf(d);
   if (!segments.length) return { groups: [], services: [] };
-  const [totals] = yield [metricGroupTotalsSql(scope, segments)];
+  const [totals] = yield [sql.totals(scope, segments)];
   const all = totals!.map(groupOf);
   const groups = pick.service ? all.filter((g) => g.service === pick.service) : all;
   const names = (display: string) => [...new Set(groups.filter((g) => pick.keep(g.name) && displayOf(g) === display).map((g) => g.name))];
@@ -135,12 +147,12 @@ export function* metricGroupSteps(scope: MetricSqlScope, w: TimeWindow, now: num
   const mine = { ...scope, service: pick.service };
   const jobs: { q: MetricSql; fill: (rows: MetricRows) => void }[] = [];
   const valued = [...values, ...rates];
-  if (valued.length) jobs.push({ q: metricGroupBucketsSql({ ...mine, names: valued }, w, spark), fill: (rows) => fillValues(byId, rows, "spark") });
+  if (valued.length) jobs.push({ q: sql.buckets({ ...mine, names: valued }, w, spark), fill: (rows) => fillValues(byId, rows, "spark") });
   // A gauge's newest value is its last point, so only counters need the finer line.
-  if (rates.length) jobs.push({ q: metricGroupBucketsSql({ ...mine, names: rates }, w, line), fill: (rows) => fillValues(byId, rows, "line") });
+  if (rates.length) jobs.push({ q: sql.buckets({ ...mine, names: rates }, w, line), fill: (rows) => fillValues(byId, rows, "line") });
   for (const tier of hists.length ? new Set([spark.plan.tier, line.plan.tier]) : []) {
     const wants = [spark, line].filter((x) => x.plan.tier === tier);
-    jobs.push({ q: metricGroupHistsSql({ ...mine, names: hists }, w, tier), fill: (rows) => fillHists(byId, rows, w, wants) });
+    jobs.push({ q: sql.hists({ ...mine, names: hists }, w, tier), fill: (rows) => fillHists(byId, rows, w, wants) });
   }
   const rows = jobs.length ? yield jobs.map((j) => j.q) : [];
   jobs.forEach((j, i) => j.fill(rows[i]!));

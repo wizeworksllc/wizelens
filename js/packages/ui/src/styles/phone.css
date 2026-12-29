@@ -1,5 +1,4 @@
-/* A phone puts the numbers first: stat cards two to a row, and filters behind one button (ui/FilterPanel.tsx). */
-.wl-filters-toggle { display: none; }
+/* A phone puts the numbers first: stat cards two to a row. */
 @media (max-width: 720px) {
   .wl-grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .wl-stat { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; padding: 12px 14px; }
@@ -8,11 +7,6 @@
   .wl-stat-label { font-size: 13px; }
   .wl-stat-value { font-size: 22px; }
   .wl-delta-none { display: none; }
-  .wl-filters { gap: 10px; padding: 12px; }
-  .wl-filters-toggle { display: inline-flex; flex: none; }
-  .wl-filters:not(.wl-filters-open) > :is(.wl-select, .wl-check, .wl-btn:not(.wl-filters-toggle)) { display: none; }
-  .wl-filters > :is(.wl-query, .wl-input) { order: -1; flex: 1 1 0; min-width: 0; }
-  .wl-filters-open > .wl-select { flex: 1 1 calc(50% - 5px); min-width: 0; }
   .wl-form-row-half > .wl-field { flex-basis: 100%; }
   .wl-form-row > .wl-check { margin-top: 0; }
   /* A detail page's numbers come before its buttons. */

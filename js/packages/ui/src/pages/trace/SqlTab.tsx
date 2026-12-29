@@ -1,10 +1,35 @@
 import { useMemo } from "react";
-import { busyMs, queryText } from "@wizeworks/lens-core/internal";
+import { busyMs, queryText, type Span, type Trace } from "@wizeworks/lens-core/internal";
 import { fmtMs } from "../../format";
 import { Empty } from "../../ui/Panel";
 import { badgesFor, FindingBadges, rowClass, ServiceChip, type TabProps } from "./tabParts";
-import { pressable } from "../../ui/pressable";
+import { type Column, Table } from "../../ui/Table";
 import { SqlParams, SqlText } from "./SqlParts";
+
+const systemOf = (s: Span) => String(s.attributes["db.system.name"] ?? "");
+const rowsOf = (s: Span) => s.attributes["db.response.returned_rows"];
+
+function QueryCell({ span: s, kinds }: { span: Span; kinds: ReturnType<typeof badgesFor> }) {
+  return (
+    <div className="wl-sql-query">
+      <FindingBadges kinds={kinds.get(s.spanId)} />
+      <SqlText sql={queryText(s)} />
+      {s.attributes["wizelens.db.parameters"] != null && <SqlParams raw={String(s.attributes["wizelens.db.parameters"])} sql={queryText(s)} />}
+    </div>
+  );
+}
+
+function columns(trace: Trace, spans: Span[], kinds: ReturnType<typeof badgesFor>): Column<Span>[] {
+  const place = new Map(spans.map((s, i) => [s.spanId, i + 1]));
+  return [
+    { key: "n", header: "#", num: true, className: "wl-muted", sort: (s) => place.get(s.spanId)!, cell: (s) => place.get(s.spanId) },
+    { key: "query", header: "Query", cardTitle: true, className: "wl-sql-cell", sort: queryText, cell: (s) => <QueryCell span={s} kinds={kinds} /> },
+    { key: "service", header: "Service", sort: (s) => s.service, cell: (s) => <ServiceChip service={s.service} trace={trace} /> },
+    { key: "system", header: "Database", className: "wl-muted", sort: systemOf, cell: (s) => <>{systemOf(s) || "–"}{s.attributes["wizelens.db.adapter"] != null && <small> via {String(s.attributes["wizelens.db.adapter"])}</small>}</> },
+    { key: "rows", header: "Rows", num: true, sort: (s) => Number(rowsOf(s) ?? -1), cell: (s) => String(rowsOf(s) ?? "–") },
+    { key: "duration", header: "Duration", num: true, sort: (s) => s.durationMs, cell: (s) => <strong>{fmtMs(s.durationMs)}</strong> },
+  ];
+}
 
 export function SqlTab(props: TabProps) {
   const { trace, findings, onSelect } = props;
@@ -32,24 +57,16 @@ export function SqlTab(props: TabProps) {
           </span>
         )}
       </div>
-      <ol className="wl-sql-list">
-        {spans.map((s, i) => (
-          <li key={s.spanId} className={`wl-sql-item ${rowClass(s, props)}`} {...pressable(() => onSelect(s.spanId))}>
-            <div className="wl-sql-meta">
-              <span className="wl-muted">#{i + 1}</span>
-              <ServiceChip service={s.service} trace={trace} />
-              <span className="wl-muted">{String(s.attributes["db.system.name"] ?? "")}</span>
-              {s.attributes["wizelens.db.adapter"] != null && <span className="wl-muted">via {String(s.attributes["wizelens.db.adapter"])}</span>}
-              <FindingBadges kinds={badges.get(s.spanId)} />
-              <span className="wl-spacer" />
-              {s.attributes["db.response.returned_rows"] != null && <span className="wl-muted">{String(s.attributes["db.response.returned_rows"])} rows</span>}
-              <strong>{fmtMs(s.durationMs)}</strong>
-            </div>
-            <SqlText sql={queryText(s)} />
-            {s.attributes["wizelens.db.parameters"] != null && <SqlParams raw={String(s.attributes["wizelens.db.parameters"])} sql={queryText(s)} />}
-          </li>
-        ))}
-      </ol>
+      <Table
+        key={trace.traceId}
+        paging={{ noun: "queries", key: "sql", size: 50 }}
+        columns={columns(trace, spans, badges)}
+        rows={spans}
+        rowKey={(q) => q.spanId}
+        rowClass={(q) => rowClass(q, props)}
+        onRowClick={(q) => onSelect(q.spanId)}
+        find={{ placeholder: "Find a query", text: (q) => [queryText(q), q.service, systemOf(q)] }}
+      />
     </>
   );
 }

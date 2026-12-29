@@ -3,8 +3,6 @@
 .wl-errors-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .wl-errors-left .wl-panel + .wl-panel { margin-top: 0; }
 .wl-err-full { margin: 4px 0 14px; }
-.wl-err-list .wl-table th:first-child, .wl-err-list .wl-table td:first-child { padding-left: 20px; }
-.wl-err-list .wl-table th:last-child, .wl-err-list .wl-table td:last-child { padding-right: 20px; }
 /* Wide: the details stay in view while the list scrolls. Narrow: they come right after the list, before Errors by Service. */
 @media (min-width: 1201px) { .wl-errors-bottom > .wl-err-details { position: sticky; top: calc(var(--wl-topbar-h) + 16px); max-height: calc(100vh - var(--wl-topbar-h) - 32px); overflow-y: auto; } }
 @media (max-width: 1200px) {
@@ -15,11 +13,10 @@
   .wl-errors-left > :nth-child(2) { order: 3; }
 }
 
-.wl-errors-page .wl-err-text { max-width: 260px; }
-.wl-errors-page .wl-err-endpoint { max-width: 180px; }
-.wl-errors-page .wl-err-text span, .wl-errors-page .wl-err-endpoint span { display: block; }
+.wl-errors-page .wl-err-text span { display: block; }
+.wl-errors-page .wl-err-text .wl-err-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 /* In a phone card the message and endpoint use the card's full width. */
-@media (max-width: 560px) { .wl-errors-page :is(.wl-err-text, .wl-err-endpoint) { max-width: none; } }
+@media (max-width: 560px) { .wl-errors-page .wl-err-text { max-width: none; } }
 .wl-err-change { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
 .wl-err-change svg { width: 14px; height: 14px; }
 

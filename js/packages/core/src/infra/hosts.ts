@@ -65,21 +65,33 @@ function detailOf(d: MetricData, row: HostRow, list: readonly Series[], services
   };
 }
 
-/** The Hosts page from infrastructure data and the service registry. `q` filters hosts by name or service; `host` picks one. */
-export function hostsModelOf(d: MetricData, registry: readonly HubService[]): HostsModel {
+const summaryOf = (rows: readonly HostRow[]): HostsModel["summary"] => ({ hosts: rows.length, cpu: avgOf(rows.map((r) => r.cpu)), mem: avgOf(rows.map((r) => r.mem)), services: new Set(rows.flatMap((r) => r.services)).size });
+
+/** Every host, before the `q` filter; `host` picks one. */
+export function hostsFound(d: MetricData, registry: readonly HubService[]): HostsModel {
   const hosts = groupBy(d.series.filter((s) => HOST_NAMES.has(s.name)), (s) => attrOf(s, "host.name"));
   const nodes = new Set(named(d.series, KUBE.nodeCpu).concat(named(d.series, KUBE.nodeMem)).map((s) => attrOf(s, "k8s.node.name")));
   const pods = podsOf(d.series, registry);
   const podNames = new Map(pods.filter((p) => p.node).map((p) => [p.name, p.node]));
   const livePods = (node: string) => pods.filter((p) => p.node === node && isLive(p)).map((p) => p.key);
-  const q = (d.params.q ?? "").toLowerCase();
   const all = [...hosts].map(([name, list]) => rowOf(name, list, nodes, servicesOn(registry, name, podNames)));
-  const rows = all.filter((r) => !q || r.name.toLowerCase().includes(q) || r.services.some((s) => s.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  const rows = [...all].sort((a, b) => a.name.localeCompare(b.name));
   const pick = d.params.host ? all.find((r) => r.name === d.params.host) : undefined;
   return {
     meta: { range: d.range, window: d.window },
-    summary: { hosts: rows.length, cpu: avgOf(rows.map((r) => r.cpu)), mem: avgOf(rows.map((r) => r.mem)), services: new Set(rows.flatMap((r) => r.services)).size },
+    summary: summaryOf(rows),
     hosts: rows,
     selected: pick ? detailOf(d, pick, hosts.get(pick.name)!, servicesOn(registry, pick.name, podNames), livePods(pick.name)) : null,
   };
 }
+
+/** The hosts whose name or services match `q`. */
+export function hostsFiltered(m: HostsModel, params: Readonly<Record<string, string>>): HostsModel {
+  const q = (params.q ?? "").trim().toLowerCase();
+  if (!q) return m;
+  const hosts = m.hosts.filter((r) => r.name.toLowerCase().includes(q) || r.services.some((s) => s.toLowerCase().includes(q)));
+  return { ...m, hosts, summary: summaryOf(hosts) };
+}
+
+/** The Hosts page from infrastructure data and the service registry. `q` filters hosts by name or service; `host` picks one. */
+export const hostsModelOf = (d: MetricData, registry: readonly HubService[]): HostsModel => hostsFiltered(hostsFound(d, registry), d.params);

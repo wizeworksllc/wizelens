@@ -25,7 +25,7 @@ export function RecentRequestsPanel({ rows }: { rows: readonly RequestItem[] }) 
   const shown = useMemo(() => rows.slice(0, MAX_ROWS), [rows]);
   const tagsOf = useRowTags("requests", shown, traceRow);
   return (
-    <Panel title="Recent Requests" action={<ViewAll href={hrefTo("requests")} />}>
+    <Panel flush title="Recent Requests" action={<ViewAll href={hrefTo("requests")} />}>
       <Table
         columns={withTags(COLUMNS, "path", tagsOf)}
         rows={shown}

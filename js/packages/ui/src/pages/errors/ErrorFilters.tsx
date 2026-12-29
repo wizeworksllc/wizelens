@@ -8,7 +8,6 @@ import { FilterChips } from "../../ui/FilterChips";
 import { ServiceSelect } from "../../ui/ServiceSelect";
 import { useSearchText } from "../../ui/useSearchText";
 
-const SORTS: [string, string][] = [["recent", "Most recent"], ["count", "Most frequent"]];
 const STATUSES: [string, string][] = [["unresolved", "Unresolved"], ["resolved", "Resolved"], ["ignored", "Ignored"], ["all", "All Statuses"]];
 
 /** The current value first when the options miss it, so a linked filter still shows. */
@@ -16,7 +15,7 @@ const withCurrent = (list: string[], current: string) => (current && !list.inclu
 
 const pathOf = (endpoint: string) => endpoint.replace(/^[A-Z]+ /, "");
 
-/** Service, status, release, type, endpoint, critical, new, text, and order of the exception list. */
+/** Service, status, release, type, endpoint, critical, new, and text of the exception list. */
 export function ErrorFilters({ stats }: { stats: ErrorsModel }) {
   const f = stats.filter;
   const [text, setText] = useSearchText(f.q, { page: null, group: null });
@@ -33,7 +32,6 @@ export function ErrorFilters({ stats }: { stats: ErrorsModel }) {
       {releases.length > 0 && <Select label="Release" value={f.release} onChange={set("release")} options={[["", "Any Release"], ...releases.map((v): [string, string] => [v, `New in ${v}`])]} />}
       <Select label="Error type" value={f.type} onChange={set("type")} options={[["", "All Types"], ...types.map((t): [string, string] => [t, t])]} />
       <Select label="Endpoint" value={f.endpoint} onChange={set("endpoint")} options={[["", "All Endpoints"], ...endpoints.map((e): [string, string] => [e, pathOf(e)])]} />
-      <Select label="Order" value={f.sort} onChange={set("sort")} options={SORTS} />
       <SearchInput value={text} onChange={setText} placeholder="Search errors by type or message…" />
       <Check label="Critical only" checked={f.critical} onChange={flag("critical")} />
       <Check label="New only" checked={f.fresh} onChange={flag("new")} />

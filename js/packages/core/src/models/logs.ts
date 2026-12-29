@@ -6,6 +6,7 @@ import { SPARK_BUCKETS } from "../stats/overview.js";
 import type { LogLevel } from "../types.js";
 import { CHART_BUCKETS } from "./database.js";
 import { META_NEEDS, type ModelMeta, type ModelParams, metaOf, pageParams, scoped } from "./input.js";
+import { listPaging, mainSort, NEWEST, type PageInfo } from "./paged.js";
 import { aggByKey, counts, groupNeed, listNeed, listOf, rowsOf, type Series, seriesNeed, sumSeries, uniqueNeeds } from "./read.js";
 
 /** Levels shown as one color in the volume chart. */
@@ -25,6 +26,7 @@ export interface LogsModel {
   matching: number;
   page: number;
   pageSize: number;
+  paging: PageInfo;
   starts: number[];
   volume: Record<string, Series>;
   cards: { total: number; warnings: number; errors: number; critical: number };
@@ -73,14 +75,16 @@ function changeOf(cur: Counts, prev: Counts): LogsModel["change"] {
   return { total: change(cur.total, prev.total), warnings: change(cur.warnings, prev.warnings), errors: change(cur.errors, prev.errors), critical: change(cur.critical, prev.critical) };
 }
 
-/** The Logs page. Params: the filter (`logFilterOf`), page, size. The cards and charts follow the service. */
+const logSort = (p: ModelParams) => mainSort(p, ["time", "level"], NEWEST);
+
 /** Requests of one user the Logs page reads lines from. */
 const USER_TRACES = 1000;
 
 /** The table's lines: by the filter, and only these traces when a search or a user picked them. */
 const rowsNeed = (ctx: PageContext, f: LogFilter, ids: readonly string[] | undefined): Need =>
-  listNeed("rows", "logs", "cur", { filter: ids ? { ...logListFilterOf({ ...f, query: ctx.searchIds ? "" : f.query }), traceIds: ids } : logListFilterOf(f), page: pageParams(ctx.params, 30) });
+  listNeed("rows", "logs", "cur", { filter: ids ? { ...logListFilterOf({ ...f, query: ctx.searchIds ? "" : f.query }), traceIds: ids } : logListFilterOf(f), sort: logSort(ctx.params), page: pageParams(ctx.params, 30) });
 
+/** The Logs page. Params: the filter (`logFilterOf`), sort (time or level), page, size. The cards and charts follow the service. */
 export const logsPage: PageDef<LogsModel> = {
   needs: (ctx) => {
     const f = logFilterOf(ctx.params);
@@ -115,6 +119,7 @@ export const logsPage: PageDef<LogsModel> = {
       matching: list.total ?? list.items.length,
       page: list.page,
       pageSize: list.pageSize,
+      paging: listPaging(list, logSort(d.params)),
       starts: bucketStarts(d.window, CHART_BUCKETS),
       volume: Object.fromEntries(VOLUME_GROUPS.map((g) => [g.key, counts(sumSeries(d, "volume", CHART_BUCKETS, g.levels))])),
       cards,

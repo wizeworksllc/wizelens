@@ -1,4 +1,5 @@
 // ClickHouse schema setup: the database, then every table and view. Statements are idempotent, so each start runs them all.
+import { shrinkBlocks } from "./grain.js";
 import { type ChClient, chClient } from "./http.js";
 import { ATTR_DDL, ATTR_VIEWS } from "./schema-attrs.js";
 import { FACT_ALTERS, FACT_DDL } from "./schema-facts.js";
@@ -41,6 +42,7 @@ export async function migrateClickHouse(url: string, client: ChClient, o: { ttl?
   const [had] = await client.query<{ n: number }>("SELECT count() AS n FROM system.tables WHERE database = currentDatabase() AND name = 'trace_hours_mv'");
   const unindexed = await client.query<{ name: string }>(UNINDEXED, [TRACE_INDEXED]);
   for (const sql of CH_SCHEMA) await client.command(o.ttl === false ? withoutTtl(sql) : sql);
+  await shrinkBlocks(client);
   // Once, when the view is new: count the traces written before it. Sketches merge, so a trace the view also saw counts once.
   if (!Number(had?.n)) await client.command(`INSERT INTO trace_hours_t (project_id, org_id, loose, bucket_ms, env, ids, expire_ms) ${TRACE_HOURS_SELECT}`);
   // Once, when the trace index is new: build it for the parts written before it, in the background.

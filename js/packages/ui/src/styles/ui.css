@@ -83,7 +83,10 @@ a.wl-stat-link:hover { border-color: var(--wl-line-strong); box-shadow: var(--wl
 .wl-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .wl-table th { padding: 10px 12px; border-bottom: 1px solid var(--wl-line); color: var(--wl-fg-2); font-weight: 550; text-align: left; white-space: nowrap; }
 .wl-table th button { border: 0; background: none; padding: 0; cursor: pointer; font-weight: 550; display: inline-flex; align-items: center; gap: 4px; }
-.wl-table th button svg { width: 14px; height: 14px; }
+.wl-table th button svg { flex: none; width: 14px; height: 14px; }
+/* A faint mark shows that a column sorts, before anybody clicks it. */
+.wl-table th[aria-sort="none"] button svg { color: var(--wl-muted); opacity: 0.55; }
+.wl-table th[aria-sort="none"] button:is(:hover, :focus-visible) svg { opacity: 1; }
 .wl-table td { padding: 11px 12px; border-bottom: 1px solid var(--wl-line); vertical-align: middle; }
 .wl-table tr:last-child td { border-bottom: 0; }
 .wl-table tbody tr.wl-clickable { cursor: pointer; }
@@ -131,7 +134,20 @@ a.wl-stat-link:hover { border-color: var(--wl-line-strong); box-shadow: var(--wl
 .wl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .wl-path-chip { padding: 2px 8px; border: 1px solid var(--wl-line); border-radius: 6px; font: 12.5px var(--wl-mono); background: var(--wl-surface-2); white-space: nowrap; }
 
-.wl-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; padding: 16px; }
+/* The width of the table's card decides how the filters show, so a half-width table and a phone look the same. */
+.wl-filter-bar { position: relative; z-index: 4; container-type: inline-size; }
+.wl-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 20px 12px; }
+.wl-filter-bar:first-child .wl-filters { padding-top: 16px; }
+/* The search box is first at every width. */
+.wl-filters > :is(.wl-query, .wl-input) { order: -1; }
+.wl-filters > .wl-filters-toggle { display: none; }
+@container (max-width: 720px) {
+  .wl-filters > .wl-filters-toggle { display: inline-flex; flex: none; }
+  .wl-filters:not(.wl-filters-open) > :is(.wl-select, .wl-check, .wl-btn:not(.wl-filters-toggle)) { display: none; }
+  /* The search box and the button fill the first line, so the filters open under them. */
+  .wl-filters > :is(.wl-query, .wl-input) { flex: 1 1 calc(100% - 150px); min-width: 0; }
+  .wl-filters-open > .wl-select { flex: 1 1 calc(50% - 5px); min-width: 0; }
+}
 .wl-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
 .wl-filter-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 420px; padding: 4px 8px 4px 10px; border: 1px solid var(--wl-line-strong); border-radius: 999px; background: var(--wl-surface-2); color: var(--wl-fg); font: inherit; font-size: 13px; cursor: pointer; }
 .wl-filter-chip:hover { border-color: var(--wl-accent); }

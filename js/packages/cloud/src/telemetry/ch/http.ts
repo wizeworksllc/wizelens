@@ -1,4 +1,5 @@
 // A small ClickHouse client over its HTTP interface: queries with typed parameters, commands, and JSON-rows inserts.
+import { randomUUID } from "node:crypto";
 import { type Limiter, sharedLimiter } from "./limiter.js";
 
 export interface ChOptions {
@@ -101,6 +102,25 @@ export function traceClickHouse(t: ChTracer | null): void {
 
 const paramsOf = (params: readonly unknown[]) => Object.fromEntries(params.map((v, i) => [`param_p${i + 1}`, paramText(v)]));
 
+/** ClickHouse refuses an address over 1 MB, and URL encoding can triple a text: parameters longer than this go in the body. */
+const URL_PARAMS_MAX = 32_000;
+
+/** The statement and its parameters as form fields. Built by hand: FormData changes line breaks, which SQL texts have. */
+function formOf(sql: string, fields: Record<string, string>): { body: string; type: string } {
+  const edge = `wl-${randomUUID()}`;
+  const part = ([name, value]: [string, string]) => `--${edge}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+  return { body: `${Object.entries({ query: sql, ...fields }).map(part).join("")}--${edge}--\r\n`, type: `multipart/form-data; boundary=${edge}` };
+}
+
+/** A read: short parameters in the address, long ones in the body. */
+function read(e: Endpoint, sql: string, params: readonly unknown[], timeoutMs: number): Promise<string> {
+  const fields = paramsOf(params);
+  const size = Object.values(fields).reduce((n, v) => n + v.length, 0);
+  if (size <= URL_PARAMS_MAX) return call(e, sql, fields, timeoutMs, true);
+  const { body, type } = formOf(sql, fields);
+  return call({ ...e, headers: { ...e.headers, "Content-Type": type } }, body, {}, timeoutMs, true);
+}
+
 /** A client for one database. Nothing connects until the first call. */
 export function chClient(o: ChOptions): ChClient {
   const e: Endpoint = { ...endpointOf(o.url), settings: o.settings, limiter: o.limiter ?? sharedLimiter() };
@@ -108,7 +128,7 @@ export function chClient(o: ChOptions): ChClient {
   return {
     database: e.database,
     async query<T>(sql: string, params: readonly unknown[] = []) {
-      const text = await tracer(sql, params, () => call(e, `${sql}\nFORMAT JSONEachRow`, paramsOf(params), timeout, true));
+      const text = await tracer(sql, params, () => read(e, `${sql}\nFORMAT JSONEachRow`, params, timeout));
       return text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as T);
     },
     async command(sql, params = [], settings = {}) {

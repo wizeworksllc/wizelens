@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Span } from "@wizeworks/lens-core/internal";
 import type { Cloud } from "./server.js";
 import { Client, invite, joinWithInvite, type Me, setupOwner, startCloud } from "./test/cloud.js";
+import { projectMetrics } from "./routes/metrics.js";
+import { tenantScope } from "./telemetry/store.js";
 import { span } from "./test/db.js";
 
 type Rows = { rows: { name?: string; service?: string; project?: string }[]; total?: number };
@@ -79,5 +81,21 @@ describe("All projects", () => {
 
   it("asks for the organization", async () => {
     expect((await owner.call("GET", "api/models/requests?project=all&range=1h")).status).toBe(400);
+  });
+});
+
+describe("Metrics of all projects", () => {
+  it("reads one project's service when its name carries the project", async () => {
+    const now = Date.now();
+    const point = (value: number) => ({ timeMs: now - 60_000, service: "api", name: "jobs", kind: "gauge" as const, unit: "", description: "", attributes: {}, value });
+    for (const [id, value] of [[pa1, 5], [pa2, 70]] as const) {
+      await cloud.app.telemetry.write(id, { sender: { service: "api" }, via: "otlp", spans: [], logs: [], remotes: [], metrics: [point(value)] }, now);
+    }
+    const scope = tenantScope(orgA, [pa1, pa2], { [pa1]: shop, [pa2]: "Admin" });
+    const lastOf = async (service: string) => (await projectMetrics(cloud.app.telemetry, scope, "1h", { service }, { now })).catalog.map((m) => [m.name, m.series]);
+    expect(await lastOf("api · Admin")).toEqual([["jobs", 1]]);
+    expect(await lastOf("api")).toEqual([["jobs", 2]]);
+    const page = (await owner.call<{ catalog: { name: string }[] }>("GET", `api/models/metrics?${all(orgA)}&range=1h&service=${encodeURIComponent("api · Admin")}`)).body;
+    expect(page.catalog.map((m) => m.name)).toEqual(["jobs"]);
   });
 });

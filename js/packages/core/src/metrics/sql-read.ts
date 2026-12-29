@@ -126,19 +126,18 @@ function bucketQueries(d: MetricDialect, scope: MetricSqlScope, w: TimeWindow, s
 /** The page's window, as every metric read uses it. */
 const pageWindow = (range: TimeRange, now: number, params: Readonly<Record<string, string>>): TimeWindow => snapWindow(periodWindow(range, now, params), now);
 
-/** The metrics page data, as SQL steps. `now` is aligned by the host. ClickHouse groups the series itself. */
+/** The metrics page data, as SQL steps. `now` is aligned by the host. The database groups the series. */
 export function* metricPageSteps(d: MetricDialect, scope: MetricSqlScope, range: TimeRange, now: number, params: Readonly<Record<string, string>>): MetricSteps<MetricData> {
-  if (d !== "ch") return yield* metricSeriesSteps(d, scope, range, now, params);
   const window = pageWindow(range, now, params);
   const q = (params.q ?? "").toLowerCase();
   const runtime = new Set(RUNTIME_METRICS.flatMap((x) => x.names));
-  const groups = metricGroupSteps(scope, window, now, { service: params.service || undefined, keep: (n) => !q || n.toLowerCase().includes(q) || runtime.has(n) || n === params.metric });
+  const groups = metricGroupSteps(d, scope, window, now, { service: params.service || undefined, keep: (n) => !q || n.toLowerCase().includes(q) || runtime.has(n) || n === params.metric });
   if (!params.metric) return { range, window, params, series: [], ...(yield* groups) };
   const [all, one] = yield* bothMetricSteps(groups, metricSeriesSteps(d, { ...scope, names: [params.metric] }, range, now, params));
   return { range, window, params, series: one.series, ...all };
 }
 
-/** Every series of the scope with its buckets, for databases that do not group, and for one chosen metric. */
+/** Every series of the scope with its buckets, for one chosen metric. */
 function* metricSeriesSteps(d: MetricDialect, scope: MetricSqlScope, range: TimeRange, now: number, params: Readonly<Record<string, string>>): MetricSteps<MetricData> {
   const w = pageWindow(range, now, params);
   const segments = planTotals(w, now, Number.POSITIVE_INFINITY);

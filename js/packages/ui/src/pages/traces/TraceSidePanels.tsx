@@ -53,7 +53,7 @@ function color(kind: LayerKind | "owner", key: string, names: string[]): string 
 export function CriticalSpansPanel({ critical }: { critical: readonly CriticalSpan[] }) {
   const services = [...new Set(critical.map((s) => s.service))];
   return (
-    <Panel title="Critical Spans">
+    <Panel flush title="Critical Spans">
       <Table
         paging={{ noun: "spans", key: "critical", size: 6 }}
         rows={critical}

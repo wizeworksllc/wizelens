@@ -69,9 +69,9 @@ function SecurityBody({ m, wanted }: { m: SecurityModel; wanted: string | null }
     <>
       <Cards m={m} />
       <OwaspGrid categories={m.categories} selected={category} note={scanNote(m, now)} />
-      <Filters issues={m.hasIssues} releases={m.releases.map((r) => r.version)} />
       <div className={`wl-grid${wanted ? " wl-grid-side" : ""}`}>
         <Panel flush title={`Risks (${fmtCount(m.matching)})`} action={<ExportButton page="security" disabled={m.matching === 0} />}>
+          <Filters issues={m.hasIssues} releases={m.releases.map((r) => r.version)} />
           <SecurityList groups={m.groups} issues={m.issues} selected={m.selected?.key ?? null} now={now} filtered={m.matching !== m.totals.count} paging={m.paging} />
         </Panel>
         {wanted && (m.selected ? <SecurityDetail group={m.selected} info={m.issues[m.selected.key]} users={m.selectedUsers} now={now} /> : <Panel><Empty title="This risk is not in the selected time range" /></Panel>)}

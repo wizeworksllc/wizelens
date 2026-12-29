@@ -46,7 +46,7 @@ export function ServicesPanel({ rows, range }: { rows: readonly ServiceRow[]; ra
   const groupTags = useGroupTags();
   const cols = withTags(columns(range), "name", (s) => groupTags("services", serviceDoc(s.name)));
   return (
-    <Panel title="Services" action={<ViewAll href={hrefTo("services")} />}>
+    <Panel flush title="Services" action={<ViewAll href={hrefTo("services")} />}>
       <Table
         columns={cols}
         rows={rows.slice(0, MAX_ROWS)}

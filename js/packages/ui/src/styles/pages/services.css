@@ -43,8 +43,6 @@
 .wl-svc-name { min-width: 0; word-break: break-word; }
 .wl-svc-status { font-size: 14px; font-weight: 600; letter-spacing: 0; }
 .wl-svc-head .wl-stats { margin-bottom: 0; }
-.wl-svc-page .wl-panel-flush .wl-table th:first-child, .wl-svc-page .wl-panel-flush .wl-table td:first-child { padding-left: 20px; }
-.wl-svc-page .wl-panel-flush .wl-table th:last-child, .wl-svc-page .wl-panel-flush .wl-table td:last-child { padding-right: 20px; }
 .wl-svc-page .wl-svc-ep-name { max-width: 520px; }
 .wl-svc-page .wl-svc-wide { max-width: 320px; }
 .wl-svc-page .wl-svc-mid { max-width: 180px; }

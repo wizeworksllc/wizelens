@@ -68,7 +68,7 @@ export function SharesSection({ orgId, project }: { orgId: string; project: { id
           <button type="button" className="wl-btn wl-btn-danger" onClick={() => void revokeMany()}>Revoke</button>
         </SelectionBar>
         {error && <div className="wl-banner wl-banner-error wl-panel-banner">{error}</div>}
-        <Table paging={{ noun: "links", key: "links" }} columns={columns} rows={shares} rowKey={(s) => s.id} select={select} empty={<Empty title="No shared links">Open a trace and use Share, or use the link button at the top of a page.</Empty>} />
+        <Table paging={{ noun: "links", key: "links" }} find={{ placeholder: "Find a shared link", text: (s) => [s.note, s.project] }} columns={columns} rows={shares} rowKey={(s) => s.id} select={select} empty={<Empty title="No shared links">Open a trace and use Share, or use the link button at the top of a page.</Empty>} />
       </Panel>
       {dialog}
     </>

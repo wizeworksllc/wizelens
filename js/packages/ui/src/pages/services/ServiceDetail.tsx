@@ -5,6 +5,7 @@ import { TagChips } from "../../ui/TagChips";
 import { fmtCount, fmtMs, fmtPct } from "../../format";
 import { setQuery } from "../../routes";
 import { Empty, KeyValues, Panel } from "../../ui/Panel";
+import { type Column, Table } from "../../ui/Table";
 import { TimeChart } from "../../ui/TimeChart";
 import { KIND_LABEL, KindName, serviceHref, StatusText } from "./serviceParts";
 import { blankInGaps, useSendGaps } from "./useSendGaps";
@@ -14,31 +15,18 @@ function EndpointList({ items, row }: { items: EndpointStat[]; row: ServiceRow }
   const kind = row.kind;
   const groupTags = useGroupTags();
   const tagsOf = (e: EndpointStat) => (kind === "api" || kind === "worker" ? groupTags("endpoints", endpointDoc(row.name, e.name)) : []);
-  if (items.length === 0) return <Empty>Nothing recorded in this range.</Empty>;
-  return (
-    <table className="wl-table wl-table-cards wl-svc-endpoints">
-      <thead>
-        <tr>
-          <th>{kind === "database" ? "Query" : kind === "external" ? "Call" : "Endpoint"}</th>
-          <th className="wl-num">Count</th>
-          <th className="wl-num">Avg</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((e) => (
-          <tr key={e.name}>
-            <td className="wl-mono wl-small wl-wrap">
-              {e.name}
-              {e.errors > 0 && <span className="wl-text-error"> · {e.errors} failed</span>}
-              <TagChips tags={tagsOf(e)} />
-            </td>
-            <td data-label="Count" className="wl-num">{fmtCount(e.count)}</td>
-            <td data-label="Avg" className="wl-num">{fmtMs(e.avgMs)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  const columns: Column<EndpointStat>[] = [
+    {
+      key: "name",
+      header: kind === "database" ? "Query" : kind === "external" ? "Call" : "Endpoint",
+      className: "wl-mono wl-small wl-wrap",
+      sort: (e) => e.name,
+      cell: (e) => <>{e.name}{e.errors > 0 && <span className="wl-text-error"> · {e.errors} failed</span>}<TagChips tags={tagsOf(e)} /></>,
+    },
+    { key: "count", header: "Count", num: true, sort: (e) => e.count, cell: (e) => fmtCount(e.count) },
+    { key: "avg", header: "Avg", num: true, sort: (e) => e.avgMs ?? -1, cell: (e) => fmtMs(e.avgMs) },
+  ];
+  return <div className="wl-svc-endpoints"><Table columns={columns} rows={items} rowKey={(e) => e.name} defaultSort={{ key: "count", desc: true }} empty={<Empty>Nothing recorded in this range.</Empty>} /></div>;
 }
 
 function EdgeList({ title, edges, side }: { title: string; edges: ServiceEdge[]; side: "from" | "to" }) {

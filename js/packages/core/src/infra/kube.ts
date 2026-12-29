@@ -81,7 +81,7 @@ function summaryOf(nodes: readonly NodeRow[], listed: readonly PodRow[], workloa
 
 /** Pods the filters keep: namespace, workload, service, and a name search. */
 function keepPod(p: PodRow, params: Readonly<Record<string, string>>): boolean {
-  const q = (params.q ?? "").toLowerCase();
+  const q = (params.q ?? "").trim().toLowerCase();
   if (params.ns && p.namespace !== params.ns) return false;
   if (params.workload && `${p.namespace}/${p.workload}` !== params.workload) return false;
   if (params.service && !p.services.includes(params.service)) return false;
@@ -103,8 +103,8 @@ function details(d: MetricData, kube: readonly Series[], nodes: NodeRow[], pods:
   return { node, pod };
 }
 
-/** The Kubernetes page from infrastructure data and the service registry. `cluster` narrows to one cluster; `node` and `pod` pick one. */
-export function kubeModelOf(d: MetricData, registry: readonly HubService[]): KubeModel {
+/** Every node, workload, and pod, before the list filters. `cluster` narrows to one cluster; `node` and `pod` pick one. */
+export function kubeFound(d: MetricData, registry: readonly HubService[]): KubeModel {
   const all = d.series.filter(isKube);
   const clusters = [...new Set(all.map((s) => attrOf(s, "k8s.cluster.name")).filter(Boolean))].sort();
   const cluster = d.params.cluster ?? "";
@@ -112,16 +112,25 @@ export function kubeModelOf(d: MetricData, registry: readonly HubService[]): Kub
   const hosts = new Set(d.series.filter((s) => HOST_NAMES.has(s.name)).map((s) => attrOf(s, "host.name")));
   const allPods = podsOf(kube, registry);
   const nodes = nodesOf(kube, allPods, hosts);
-  const workloads = workloadsOf(kube, allPods).filter((w) => !d.params.ns || w.namespace === d.params.ns);
-  const pods = allPods.filter((p) => keepPod(p, d.params));
+  const workloads = workloadsOf(kube, allPods);
   return {
     meta: { range: d.range, window: d.window },
     clusters,
     namespaces: [...new Set(allPods.map((p) => p.namespace).filter(Boolean))].sort(),
-    summary: summaryOf(nodes, pods, workloads),
+    summary: summaryOf(nodes, allPods, workloads),
     nodes,
     workloads,
-    pods,
+    pods: allPods,
     ...details(d, kube, nodes, allPods, registry),
   };
 }
+
+/** The pods and workloads the filters keep, and the numbers over them. */
+export function kubeFiltered(m: KubeModel, params: Readonly<Record<string, string>>): KubeModel {
+  const workloads = m.workloads.filter((w) => !params.ns || w.namespace === params.ns);
+  const pods = m.pods.filter((p) => keepPod(p, params));
+  return { ...m, workloads, pods, summary: summaryOf(m.nodes, pods, workloads) };
+}
+
+/** The Kubernetes page from infrastructure data and the service registry, every row of each list. */
+export const kubeModelOf = (d: MetricData, registry: readonly HubService[]): KubeModel => kubeFiltered(kubeFound(d, registry), d.params);

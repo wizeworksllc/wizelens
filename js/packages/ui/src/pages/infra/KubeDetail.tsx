@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Box, Cpu, Layers, MemoryStick, RotateCcw, Server } from "lucide-react";
-import { type ContainerRow, type NodeDetail, type PodDetail, quoteText } from "@wizeworks/lens-core/internal";
+import { type ContainerRow, type KubePage, type NodeDetail, type PodDetail, quoteText } from "@wizeworks/lens-core/internal";
 import { useData } from "../../data/hooks";
-import { useInfraModel } from "../../data/infra";
+import { listParams, useInfraModel } from "../../data/infra";
 import { fmtAgo, fmtCount } from "../../format";
-import { hrefTo } from "../../routes";
+import { hrefTo, useRoute } from "../../routes";
 import { breakable } from "../../ui/breakable";
 import { DotText } from "../../ui/Badges";
 import { Empty, Panel } from "../../ui/Panel";
@@ -44,7 +44,7 @@ function Frame({ state, what, found, children }: { state: { loading: boolean; er
   );
 }
 
-function NodeBody({ d, now }: { d: NodeDetail; now: number }) {
+function NodeBody({ d, m, now }: { d: NodeDetail; m: KubePage; now: number }) {
   const r = d.row;
   const facts: [string, ReactNode][] = [["Cluster", r.cluster || DASH], ["Pods", fmtCount(r.pods)], ["Last seen", fmtAgo(r.lastSeenMs, now)]];
   if (r.host) facts.push(["Host", <a key="h" href={hostHref(r.name)}>Disks and network</a>]);
@@ -60,7 +60,7 @@ function NodeBody({ d, now }: { d: NodeDetail; now: number }) {
       </div>
       <Charts d={d} />
       <Panel title="Pods" flush>
-        <PodsTable rows={d.pods} onNode empty="No pods on this node in this range." />
+        <PodsTable m={m} onNode empty="No pods on this node in this range." />
       </Panel>
       <ServicesPanel services={d.services} now={now} empty="No service reports a pod on this node as where it runs." />
     </>
@@ -69,10 +69,11 @@ function NodeBody({ d, now }: { d: NodeDetail; now: number }) {
 
 /** One node: usage over time, its pods, and the services in them. */
 export function KubeNodePage({ name }: { name: string }) {
-  const state = useInfraModel("kubernetes", { node: name });
+  const { query } = useRoute();
+  const state = useInfraModel("kubernetes", { node: name, gone: query.get("gone") ?? undefined, ...listParams(query, "pods") });
   const { updatedMs } = useData();
   const d = state.model?.node?.row.name === name ? state.model.node : null;
-  return <Frame state={state} what={name} found={!!d}>{d && <NodeBody d={d} now={updatedMs} />}</Frame>;
+  return <Frame state={state} what={name} found={!!d}>{d && state.model && <NodeBody d={d} m={state.model} now={updatedMs} />}</Frame>;
 }
 
 const CONTAINER_COLUMNS: Column<ContainerRow>[] = [

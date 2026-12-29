@@ -4,12 +4,11 @@ import { fmtCount, fmtMs } from "../../format";
 import { PageHeader } from "../../ui/Panel";
 import { StatCard } from "../../ui/StatCard";
 import { OperationsPanel, SlowQueriesPanel } from "./DbCharts";
-import { DbFilters } from "./DbFilters";
 import { QueryPage } from "./QueryPage";
 import { checksHref, decodeParam, hrefTo, useRoute } from "../../routes";
 import { useData } from "../../data/hooks";
 import { TableHotspotsPanel, TopQueriesPanel } from "./DbTables";
-import { InsightCards } from "./InsightCards";
+import { TopInsights } from "./TopInsights";
 import type { DatabaseModel } from "@wizeworks/lens-core/internal";
 import { usePageModel } from "../../data/models";
 import { ModelState } from "../../ui/ModelState";
@@ -61,7 +60,6 @@ export function AllQueries() {
 function DatabaseBody({ stats }: { stats: DatabaseModel }) {
   return (
     <>
-      <DbFilters stats={stats} />
       <DbStatCards stats={stats} />
       <div className="wl-grid wl-grid-2">
         <SlowQueriesPanel stats={stats} />
@@ -73,7 +71,7 @@ function DatabaseBody({ stats }: { stats: DatabaseModel }) {
       <div className="wl-grid">
         <TableHotspotsPanel stats={stats} />
       </div>
-      <InsightCards insights={stats.insights} area="database" />
+      <TopInsights insights={stats.insights} area="database" />
     </>
   );
 }

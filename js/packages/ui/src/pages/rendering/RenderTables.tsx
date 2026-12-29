@@ -4,6 +4,7 @@ import { navigate, routeHref, traceHref } from "../../routes";
 import { CountBadge, DotText, ImpactBadge, type Tone } from "../../ui/Badges";
 import { Empty, Panel } from "../../ui/Panel";
 import { type Column, Table } from "../../ui/Table";
+import { RenderSearch } from "./RenderSearch";
 
 const ISSUE: Record<RouteIssue, { tone: Tone; label: string }> = {
   none: { tone: "success", label: "None" },
@@ -51,6 +52,7 @@ const COMPONENT_COLUMNS: Column<ComponentRow>[] = [
 export function RouteTable({ routes, paging }: { routes: RouteRow[]; paging: PageInfo }) {
   return (
     <Panel flush title={`Pages & Routes (${fmtCount(paging.total)})`}>
+      <RenderSearch />
       <Table
         columns={ROUTE_COLUMNS}
         rows={routes}
@@ -73,6 +75,7 @@ export function ComponentTable({ components, paging, hasReact }: { components: C
   );
   return (
     <Panel flush title={`Component Hotspots (${fmtCount(paging.total)})`}>
+      {hasReact && <RenderSearch />}
       <Table
         columns={COMPONENT_COLUMNS}
         rows={components}

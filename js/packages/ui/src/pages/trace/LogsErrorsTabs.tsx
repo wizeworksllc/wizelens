@@ -1,11 +1,11 @@
-import { errorInfo, isErrorSpan, releaseOf, type Span, type Trace } from "@wizeworks/lens-core/internal";
+import { errorInfo, isErrorSpan, levelRank, releaseOf, type Span, type Trace } from "@wizeworks/lens-core/internal";
 import { fmtMs } from "../../format";
-import { usePagedRows } from "../../ui/PagedRows";
 import { Empty } from "../../ui/Panel";
 import { ErrorStack } from "../errors/ResolvedStack";
 import { shortCategory } from "../logs/LogParts";
 import { ServiceChip } from "./tabParts";
 import { pressable } from "../../ui/pressable";
+import { type Column, Table } from "../../ui/Table";
 import { StackBox } from "../../ui/StackBox";
 
 interface Props {
@@ -13,41 +13,30 @@ interface Props {
   onSelect: (spanId: string) => void;
 }
 
+type LogLine = Trace["logs"][number];
+
+const logColumns = (trace: Trace): Column<LogLine>[] => [
+  { key: "at", header: "At", num: true, className: "wl-muted", sort: (l) => l.timeMs, cell: (l) => `+${fmtMs(l.timeMs - trace.startMs)}` },
+  { key: "level", header: "Level", sort: (l) => levelRank(l.level), cell: (l) => <span className={`wl-lvl wl-lvl-${l.level}`}>{l.level}</span> },
+  { key: "service", header: "Service", sort: (l) => l.service, cell: (l) => <ServiceChip service={l.service} trace={trace} /> },
+  { key: "category", header: "Category", className: "wl-muted wl-small", sort: (l) => l.category, cell: (l) => <span title={l.category}>{shortCategory(l.category)}</span> },
+  { key: "message", header: "Message", className: "wl-wrap", cell: (l) => l.message },
+];
+
 export function LogsTab({ trace, onSelect }: Props) {
-  const shown = usePagedRows(trace.logs, { noun: "lines", key: "tracelogs", reset: trace.traceId });
-  if (trace.logs.length === 0) return <Empty>No logs were written during this request. Fastify's own "incoming request" and "request completed" lines are not kept: the timeline shows the request.</Empty>;
+  const ids = new Map(trace.logs.map((l, i) => [l, String(i)]));
   return (
-    <>
-      <div className="wl-table-wrap">
-        <table className="wl-table wl-table-cards">
-          <thead>
-            <tr>
-              <th className="wl-num">At</th>
-              <th>Level</th>
-              <th>Service</th>
-              <th>Category</th>
-              <th>Message</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.rows.map((l, i) => (
-              <tr key={i} className={l.spanId ? "wl-clickable" : undefined} {...(l.spanId ? pressable(() => onSelect(l.spanId!)) : {})}>
-                <td className="wl-num wl-muted">+{fmtMs(l.timeMs - trace.startMs)}</td>
-                <td data-label="Level">
-                  <span className={`wl-lvl wl-lvl-${l.level}`}>{l.level}</span>
-                </td>
-                <td data-label="Service">
-                  <ServiceChip service={l.service} trace={trace} />
-                </td>
-                <td data-label="Category" className="wl-muted wl-small" title={l.category}>{shortCategory(l.category)}</td>
-                <td data-label="Message" className="wl-wrap">{l.message}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {shown.pager}
-    </>
+    <Table
+      key={trace.traceId}
+      paging={{ noun: "lines", key: "tracelogs" }}
+      columns={logColumns(trace)}
+      rows={trace.logs}
+      rowKey={(l) => ids.get(l)!}
+      canOpen={(l) => !!l.spanId}
+      onRowClick={(l) => l.spanId && onSelect(l.spanId)}
+      find={{ placeholder: "Find a log line", text: (l) => [l.level, l.service, l.category, l.message] }}
+      empty={<Empty>No logs were written during this request. Fastify's own "incoming request" and "request completed" lines are not kept: the timeline shows the request.</Empty>}
+    />
   );
 }
 

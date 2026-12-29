@@ -7,7 +7,7 @@ import { bucketStarts, percentChange } from "../stats/common.js";
 import { type DbSummary, OPERATIONS, type OperationRow, type QueryRow, type TableRow } from "../stats/database.js";
 import type { InsightGroup } from "../stats/insights.js";
 import { SPARK_BUCKETS } from "../stats/overview.js";
-import { type QueryFilter, queryFilterOf, queryListNeed, queryOfKey, QUERY_PAGE_SIZE } from "./database-filter.js";
+import { type QueryFilter, queryFilterOf, queryListNeed, queryOfKey, queryListPage, QUERY_PAGE_SIZE } from "./database-filter.js";
 import { META_NEEDS, type ModelMeta, type ModelParams, metaOf, pageParams, scoped } from "./input.js";
 import { groupPage, type PageInfo } from "./paged.js";
 import { insightGroupsOf, insightNeeds, shownInsightNeeds, shownInsights } from "./insight-groups.js";
@@ -32,6 +32,7 @@ export interface DatabaseModel {
   filter: QueryFilter;
   page: number;
   size: number;
+  paging: PageInfo;
   /** Databases, as the Services page names them, for the database filter. */
   databases: string[];
   /** One page of the tables (URL key "tbl"), most queries first or in the `tblsort` column's order. */
@@ -149,6 +150,7 @@ export const databasePage: PageDef<DatabaseModel> = {
       queryShapes: groupCount(d, "db.q"),
       filter: queryFilterOf(d.params),
       ...pageParams(d.params, QUERY_PAGE_SIZE),
+      paging: queryListPage(d.params).paging(groupCount(d, "db.q")),
       databases: rowsOf(d, "dbs").map((r) => r.key.slice(3)).sort(),
       tables: tablesOf(d),
       tableCount: groupCount(d, "db.t"),

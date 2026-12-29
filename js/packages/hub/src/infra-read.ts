@@ -1,10 +1,8 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { alignNow, type HostsModel, hostsModelOf, INFRA_PARAMS, infraSteps, type KubeModel, kubeModelOf, type MetricData, type MetricRows, runMetricSync, type TimeRange } from "@wizeworks/lens-core/internal";
+import { alignNow, type HostsPage, INFRA_PARAMS, infraFound, infraPageOf, type InfraPageName, infraSteps, type KubePage, type MetricData, type MetricRows, runMetricSync, type TimeRange } from "@wizeworks/lens-core/internal";
 import { type MetricScope, rangeOf } from "./metrics-read.js";
 import { sqlScopeOf } from "./scale-exec.js";
 import { listServices } from "./store-read.js";
-
-export type InfraPage = "hosts" | "kubernetes";
 
 /** Parameters the infrastructure models read; the range and scope are taken out. */
 export function infraParams(p: URLSearchParams): Record<string, string> {
@@ -28,9 +26,9 @@ function registryOf(db: DatabaseSync, scope: MetricScope, now: number) {
 }
 
 /** `api/models/hosts` and `api/models/kubernetes`. */
-export function infraPage(db: DatabaseSync, page: InfraPage, p: URLSearchParams, now: number): HostsModel | KubeModel {
+export function infraPage(db: DatabaseSync, page: InfraPageName, p: URLSearchParams, now: number): HostsPage | KubePage {
   const scope = { project: p.get("project") || undefined, env: p.get("env") || undefined };
-  const data = infraData(db, rangeOf(p.get("range")), scope, infraParams(p), now);
-  const registry = registryOf(db, scope, now);
-  return page === "hosts" ? hostsModelOf(data, registry) : kubeModelOf(data, registry);
+  const params = infraParams(p);
+  const data = infraData(db, rangeOf(p.get("range")), scope, params, now);
+  return infraPageOf(infraFound(page, data, registryOf(db, scope, now)), params);
 }

@@ -7,10 +7,11 @@ import { metricBucketsSql, metricEndsSql, metricTotalsSql } from "../metrics/sql
 import type { MetricPoint } from "../metrics/types.js";
 import { planSeries, planTotals, snapWindow } from "../scale/window.js";
 import { type TimeRange, windowOf } from "../stats/common.js";
+import { INFRA_LIST_PARAMS } from "./lists.js";
 import { CHART_METRICS, HOST, INFRA_METRICS, KUBE } from "./names.js";
 
 /** Parameters both pages read: `host`, `node`, `pod` ("namespace/name") pick the entity drawn as lines. */
-export const INFRA_PARAMS = ["host", "node", "pod", "cluster", "ns", "workload", "service", "q"] as const;
+export const INFRA_PARAMS: readonly string[] = ["host", "node", "pod", "cluster", ...INFRA_LIST_PARAMS];
 
 const NODE_CHARTS = new Set<string>([...KUBE.nodeCpu, KUBE.nodeMem, KUBE.nodeNet]);
 const POD_CHARTS = new Set<string>([...KUBE.podCpu, KUBE.podMem, KUBE.podNet]);

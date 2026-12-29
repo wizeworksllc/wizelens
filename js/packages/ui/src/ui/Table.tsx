@@ -1,11 +1,13 @@
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { type PageInfo, slicePage } from "@wizeworks/lens-core/internal";
 import { setQuery } from "../routes";
 import { Pager } from "./Controls";
+import { Empty } from "./Panel";
 import { sortQuery, type TablePaging, urlPaging, useTablePaging } from "./paging";
 import { pressable } from "./pressable";
 import { useScrollFocus } from "./scrollFocus";
+import { type TableFind, useFind } from "./TableFind";
 
 export interface Column<T> {
   key: string;
@@ -14,8 +16,8 @@ export interface Column<T> {
   /** Right-aligned numbers. */
   num?: boolean;
   className?: string;
-  /** Makes the column sortable by this value. */
-  sort?: (row: T) => number | string;
+  /** Makes the column sortable: by this value in the browser, or `true` when only the server sorts. */
+  sort?: true | ((row: T) => number | string);
   /** Hidden on a phone, where another cell repeats what it holds. */
   hideSm?: boolean;
   /** What a screen reader hears for a blank header; "Actions" when not set. */
@@ -46,6 +48,12 @@ export interface TableProps<T> {
   paging?: TablePaging;
   /** Sorted and paged by the server: `rows` is the page it sent. Header clicks and page buttons go to the URL. */
   served?: { info: PageInfo; noun: string };
+  /** Search over the rows, shown when the list is long. For lists the browser holds whole. */
+  find?: TableFind<T>;
+  /** More classes for a row, for example one that failed. */
+  rowClass?: (row: T) => string;
+  /** Rows a click opens; all of them when left out. */
+  canOpen?: (row: T) => boolean;
   /** A few short columns that fit a phone: it stays a table there instead of becoming cards. */
   narrow?: boolean;
 }
@@ -99,7 +107,7 @@ function PickOne({ id, select }: { id: string; select: TableSelect }) {
 function useSorted<T>(rows: readonly T[], columns: Column<T>[], sort: { key: string; desc: boolean } | null): readonly T[] {
   return useMemo(() => {
     const col = sort && columns.find((c) => c.key === sort.key);
-    if (!sort || !col?.sort) return rows;
+    if (!sort || typeof col?.sort !== "function") return rows;
     const get = col.sort;
     const dir = sort.desc ? -1 : 1;
     return [...rows].sort((a, b) => {
@@ -114,12 +122,12 @@ function HeaderCell<T>({ col, sort, onSort }: { col: Column<T>; sort: { key: str
   const cls = [col.num ? "wl-num" : "", col.hideSm ? "wl-hide-sm" : "", col.className?.includes("wl-cell-actions") ? "wl-cell-actions" : ""].join(" ").trim() || undefined;
   if (!col.sort) return <th className={cls}>{col.header === "" ? <span className="wl-sr-only">{col.srHeader ?? "Actions"}</span> : col.header}</th>;
   const active = sort?.key === col.key;
-  const Arrow = active && sort?.desc ? ArrowDown : ArrowUp;
+  const Arrow = !active ? ChevronsUpDown : sort?.desc ? ArrowDown : ArrowUp;
   return (
     <th className={cls} aria-sort={active ? (sort?.desc ? "descending" : "ascending") : "none"}>
       <button type="button" onClick={() => onSort(col.key)}>
         {col.header}
-        {active && <Arrow aria-hidden="true" />}
+        <Arrow aria-hidden="true" />
       </button>
     </th>
   );
@@ -131,7 +139,7 @@ interface BodyProps<T> extends TableProps<T> {
   onSort: (key: string) => void;
 }
 
-function TableBody<T>({ columns, shown, rowKey, onRowClick, selectedKey, detail, select, sort, onSort, narrow }: BodyProps<T>) {
+function TableBody<T>({ columns, shown, rowKey, onRowClick, selectedKey, detail, select, sort, onSort, narrow, rowClass, canOpen }: BodyProps<T>) {
   const wrap = useRef<HTMLDivElement>(null);
   useScrollFocus(wrap, "table, scrolls sideways");
   return (
@@ -149,10 +157,11 @@ function TableBody<T>({ columns, shown, rowKey, onRowClick, selectedKey, detail,
           {shown.map((row) => {
             const key = rowKey(row);
             const open = key === selectedKey;
-            const cls = [onRowClick ? "wl-clickable" : "", open ? "wl-selected" : "", select?.picked.has(key) ? "wl-picked" : ""].join(" ").trim();
+            const opens = !!onRowClick && (canOpen?.(row) ?? true);
+            const cls = [opens ? "wl-clickable" : "", open ? "wl-selected" : "", select?.picked.has(key) ? "wl-picked" : "", rowClass?.(row) ?? ""].join(" ").trim();
             return (
               <Fragment key={key}>
-                <tr className={cls || undefined} {...(onRowClick ? pressable(() => onRowClick(row)) : {})}>
+                <tr className={cls || undefined} {...(opens ? pressable(() => onRowClick(row)) : {})}>
                   {select && <PickOne id={key} select={select} />}
                   {columns.map((c) => (
                     <td key={c.key} data-label={labelOf(c)} className={[c.num ? "wl-num" : "", c.hideSm ? "wl-hide-sm" : "", c.cardTitle ? "wl-card-title" : "", c.className ?? ""].join(" ").trim() || undefined}>
@@ -178,8 +187,9 @@ function TableBody<T>({ columns, shown, rowKey, onRowClick, selectedKey, detail,
 export function Table<T>(props: TableProps<T>) {
   const { columns, rows, empty, defaultSort, paging, served } = props;
   const [own, setOwn] = useState(defaultSort ?? null);
-  const sorted = useSorted(rows, columns, served ? null : own);
   const pg = useTablePaging(paging);
+  const { found, box, text } = useFind(rows, props.find, () => paging && pg.onPage(1));
+  const sorted = useSorted(found, columns, served ? null : own);
   const sort = served ? served.info.sort : own;
   const ownSort = (key: string) => (setOwn((s) => (s?.key === key ? { key, desc: !s.desc } : { key, desc: true })), paging && pg.onPage(1));
   const onSort = served ? (key: string) => setQuery(sortQuery(served.info, key)) : ownSort;
@@ -187,8 +197,10 @@ export function Table<T>(props: TableProps<T>) {
   const shown = paging ? slicePage(sorted, pg.page, pg.size) : { rows: sorted, page: 1 };
   return (
     <>
+      {box}
+      {text && found.length === 0 && <Empty title="Nothing matches">Change or clear the search.</Empty>}
       <TableBody {...props} shown={shown.rows} sort={sort} onSort={onSort} />
-      {paging && <Pager page={shown.page} pageSize={pg.size} total={rows.length} noun={paging.noun} onPage={pg.onPage} onPageSize={pg.onPageSize} />}
+      {paging && <Pager page={shown.page} pageSize={pg.size} total={found.length} noun={paging.noun} onPage={pg.onPage} onPageSize={pg.onPageSize} />}
       {served && <Pager page={served.info.page} pageSize={served.info.size} total={served.info.total} noun={served.noun} {...urlPaging(served.info.key)} />}
     </>
   );

@@ -1,3 +1,4 @@
+import type { ListDef } from "../scale/list-def.js";
 import type { Executor, PageContext, PageDef, SyncExecutor } from "../scale/needs.js";
 import { computePage, computePageSync, type ModelOfDef } from "../scale/run.js";
 import { badgesPage } from "./badges.js";
@@ -117,6 +118,13 @@ const defOf = <P extends PageName>(page: P) => PAGES[page] as PageDef<ModelOf<P>
 
 /** One page's model with a database executor. */
 export const runPage = <P extends PageName>(page: P, ctx: PageContext, ex: Executor): Promise<ModelOf<P>> => computePage(defOf(page), ctx, ex);
+
+/** A page's list part when its filters only pick from what it found, else null. */
+export const pageListOf = <P extends PageName>(page: P): ListDef<ModelOf<P>> | null => defOf(page).list ?? null;
+
+/** What a list page found, before its filters: `list.view` makes the model of it. */
+export const runPageBase = <P extends PageName>(page: P, list: ListDef<ModelOf<P>>, ctx: PageContext, ex: Executor): Promise<unknown> =>
+  computePage<unknown>({ ...defOf(page), model: (d) => list.base(d), list: undefined }, ctx, ex);
 
 /** One page's model with the memory executor. */
 export const runPageSync = <P extends PageName>(page: P, ctx: PageContext, ex: SyncExecutor): ModelOf<P> => computePageSync(defOf(page), ctx, ex);

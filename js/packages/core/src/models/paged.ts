@@ -1,5 +1,5 @@
 // Server paging and sorting for lists a page model sends one page of.
-import type { AggOrder } from "../scale/needs.js";
+import type { AggOrder, ListRows } from "../scale/needs.js";
 import { type ModelParams, pageParams, slicePage } from "./input.js";
 
 /** A column to sort by, high first when `desc`. */
@@ -26,6 +26,19 @@ export function sortParam(p: ModelParams, key: string, columns: readonly string[
   return columns.includes(name) ? { key: name, desc } : fallback;
 }
 
+/** The sort of a page's main list. A bare name is high first unless `desc=0`, as links made before the "-" say. */
+export function mainSort(p: ModelParams, columns: readonly string[], fallback: SortSpec): SortSpec {
+  const raw = p.sort?.trim() ?? "";
+  const name = raw.replace(/^-/, "");
+  return columns.includes(name) ? { key: name, desc: raw.startsWith("-") || p.desc !== "0" } : fallback;
+}
+
+/** The order of a list of requests, traces, or log lines at first. */
+export const NEWEST: SortSpec = { key: "time", desc: true };
+
+/** Where a page of fact rows sits, for the main list of a page. */
+export const listPaging = (list: ListRows, sort: SortSpec): PageInfo => ({ key: "", total: list.total ?? list.items.length, page: list.page, size: list.pageSize, sort });
+
 export type SortValue<T> = (row: T) => number | string;
 
 /** Impact as a number to sort by. */
@@ -50,9 +63,10 @@ export function pagedRows<T>(rows: readonly T[], p: ModelParams, key: string, de
   return { rows: shown.rows, paging: { key, total: rows.length, page: shown.page, size, sort } };
 }
 
-/** The order of one page of rollup groups, and where it sits. `orders` maps column names to group orders. */
+/** The order of one page of rollup groups, and where it sits. `orders` maps column names to group orders; key "" is the page's main list. */
 export function groupPage(p: ModelParams, key: string, defaultSize: number, orders: Record<string, AggOrder>, fallback: SortSpec): { order: { by: AggOrder; desc: boolean; limit: number; offset: number }; paging: (total: number) => PageInfo } {
-  const sort = sortParam(p, key, Object.keys(orders), fallback) ?? fallback;
+  const names = Object.keys(orders);
+  const sort = key === "" ? mainSort(p, names, fallback) : (sortParam(p, key, names, fallback) ?? fallback);
   const { page, size } = pageParams(p, defaultSize, key);
   const order = { by: orders[sort.key] ?? "n", desc: sort.desc, limit: size, offset: (page - 1) * size };
   return { order, paging: (total) => ({ key, total, page, size, sort }) };

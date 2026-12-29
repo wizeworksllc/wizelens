@@ -4,9 +4,7 @@ import { decodeParam, useRoute } from "../../routes";
 import { RoutePage } from "./RoutePage";
 import { PageHeader } from "../../ui/Panel";
 import { RenderSetup } from "./RenderSetup";
-import { SearchInput } from "../../ui/Controls";
 import { StatCard } from "../../ui/StatCard";
-import { useSearchText } from "../../ui/useSearchText";
 import { PhasePanel, RouteChartPanel } from "./RenderCharts";
 import { ComponentTable, RouteTable } from "./RenderTables";
 import { DeviceTable } from "./DeviceTable";
@@ -25,16 +23,6 @@ function Cards({ data }: { data: RenderingModel }) {
       <StatCard icon={Zap} label="Hydration Time" value={fmtMs(cards.hydration.value)} change={cards.hydration.change} upIsGood={false} compareLabel={compareLabel} series={cards.hydration.series} note={cards.hydration.value === null ? "None: no UI framework seen" : undefined} />
       <StatCard icon={TriangleAlert} danger label="Component Issues" value={fmtCount(cards.issues.value)} change={cards.issues.change} upIsGood={false} compareLabel={compareLabel} series={cards.issues.series} />
     </div>
-  );
-}
-
-/** Text that narrows the route and component tables. */
-function RenderSearch() {
-  const [text, setText] = useSearchText(useRoute().query.get("q") ?? "", { rtpage: null, cmppage: null });
-  return (
-    <section className="wl-panel wl-filters">
-      <SearchInput value={text} onChange={setText} placeholder="Search routes and components…" />
-    </section>
   );
 }
 
@@ -61,7 +49,6 @@ export function AllRendering() {
             <PhasePanel m={data} />
           </div>
           <DeviceTable devices={data.devices} total={data.views} />
-          <RenderSearch />
           <div className="wl-grid">
             <RouteTable routes={data.routes} paging={data.routePaging} />
             <ComponentTable components={data.components} paging={data.componentPaging} hasReact={data.hasReact} />

@@ -5,16 +5,17 @@ import { detectAnomalies } from "../anomaly/detect.js";
 import { type Problem, problemsOf } from "../anomaly/problems.js";
 import { type BaselineMode, baselineModeOf } from "../anomaly/shifts.js";
 import type { ServiceRowInfo } from "../scale/facts-services.js";
+import type { ListDef } from "../scale/list-def.js";
 import type { PageData, PageDef } from "../scale/needs.js";
 import { bucketStarts } from "../stats/common.js";
 import { isClusterDependency } from "../stats/in-cluster.js";
-import { type ModelMeta, metaOf } from "./input.js";
+import { type ModelMeta, type ModelParams, metaOf } from "./input.js";
+import type { PageInfo } from "./paged.js";
+import { PROBLEM_LIST_PARAMS, problemRows } from "./problems-list.js";
 import { errorsOf, keyBucketsOf, problemFollowUp, problemGrid, problemNeeds, samplesOf, versionsSeenOf } from "./problems-read.js";
 import { rowsOf } from "./read.js";
 import { edgesOfRows, serviceRowsId } from "./service-rows.js";
 
-/** Problems listed at most, ongoing and newest first. */
-export const PROBLEMS_MAX = 50;
 /** Anomalies at most this far apart (or two buckets, if longer) can be one problem. */
 export const PROBLEM_NEAR_MS = 15 * 60_000;
 
@@ -25,9 +26,10 @@ export interface ProblemsModel {
   sensitivity: Sensitivity;
   starts: number[];
   bucketMs: number;
-  /** The listed problems. Without the `details` parameter they come without anomalies and with their main cause only: `selected` has all. */
+  /** One page of the problems that match the filters. Without the `details` parameter they come without anomalies and with their main cause only: `selected` has all. */
   problems: Problem[];
-  /** Problems before the limit. */
+  paging: PageInfo;
+  /** Problems before the table's filters. */
   total: number;
   ongoing: number;
   anomalies: number;
@@ -62,10 +64,13 @@ function rowInfoOf(d: PageData): (row: string) => ServiceRowInfo | null {
   };
 }
 
-/** What a list shows of a problem: 50 whole ones are close to a megabyte. */
-const listed = (p: Problem): Problem => ({ ...p, anomalies: [], causes: p.cause ? [p.cause] : [] });
+/** Every problem in the range, whole: what the table and one opened problem are picked from. */
+interface ProblemsFound extends Pick<ProblemsModel, "meta" | "baseline" | "sensitivity" | "starts" | "bucketMs"> {
+  nearMs: number;
+  found: Problem[];
+}
 
-function problemsModel(d: PageData): ProblemsModel {
+function problemsFound(d: PageData): ProblemsFound {
   const mode = baselineModeOf(d);
   const { window, buckets, bucketMs } = problemGrid(d);
   const starts = bucketStarts(window, buckets);
@@ -75,26 +80,29 @@ function problemsModel(d: PageData): ProblemsModel {
   const nearMs = Math.max(2 * bucketMs, PROBLEM_NEAR_MS);
   const found = problemsOf(anomalies, { versions: versionsSeenOf(d), errors: errorsOf(d, d), map: callMapOf(edgesOfRows(d)), nearMs, bucketMs }, d.options.scope);
   const samples = samplesOf(d, mode);
+  return { meta: metaOf(d), baseline: { mode, samples, learning: samples < MIN_SAMPLES }, sensitivity, starts, bucketMs, nearMs, found };
+}
+
+function problemsView({ found, nearMs, ...shared }: ProblemsFound, params: ModelParams): ProblemsModel {
   // The chosen service (the top bar filter) keeps the problems it is part of.
-  const all = d.params.service ? found.filter((p) => involves(p, d.params.service!)) : found;
+  const all = params.service ? found.filter((p) => involves(p, params.service!)) : found;
   return {
-    meta: metaOf(d),
-    baseline: { mode, samples, learning: samples < MIN_SAMPLES },
-    sensitivity,
-    starts,
-    bucketMs,
-    problems: d.params.details ? all.slice(0, PROBLEMS_MAX) : all.slice(0, PROBLEMS_MAX).map(listed),
+    ...shared,
+    ...problemRows(all, params),
     total: all.length,
     ongoing: all.filter((p) => p.ongoing).length,
     anomalies: all.reduce((t, p) => t + p.anomalyCount, 0),
     services: new Set(all.flatMap((p) => p.services.map((s) => s.row))).size,
-    selected: findProblem(found, d.params, nearMs),
+    selected: findProblem(found, params, nearMs),
   };
 }
 
-/** The Problems page. Params: service (the chosen service), sensitivity (high, medium, low), details (1: whole problems in the list), and from a link problem (an id), at (ms), and focus (a service). */
+const list: ListDef<ProblemsModel> = { params: PROBLEM_LIST_PARAMS, base: problemsFound, view: (base, params) => problemsView(base as ProblemsFound, params) };
+
+/** The Problems page. Params: service (the chosen service), sensitivity (high, medium, low), the table's status, metric, cause, q, page, size, and sort, details (1: whole problems in the list), and from a link problem (an id), at (ms), and focus (a service). */
 export const problemsPage: PageDef<ProblemsModel> = {
   needs: () => problemNeeds(),
   followUp: problemFollowUp,
-  model: problemsModel,
+  model: (d) => problemsView(problemsFound(d), d.params),
+  list,
 };

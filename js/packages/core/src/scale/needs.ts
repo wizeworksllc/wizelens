@@ -7,6 +7,7 @@ import type { Compare } from "../stats/period.js";
 import type { LogLevel, Trace } from "../types.js";
 import { type Agg, avgOfAgg } from "./agg.js";
 import { type RollupKind, splitKey } from "./kinds.js";
+import type { ListDef } from "./list-def.js";
 
 /** The page's window (cur), the one before it (prev), all kept data (all), the week before cur (before), cur moved back whole days or weeks, or a fixed span. */
 export type WindowRef = "cur" | "prev" | "all" | "before" | `cur-${number}d` | `cur-${number}w` | TimeWindow;
@@ -27,7 +28,8 @@ export interface KeyFilter {
   exclude?: readonly string[];
 }
 
-export type AggOrder = "n" | "err" | "sum" | "avg" | "lastMs" | "c0" | "c1" | "c2" | "c3" | "c4" | "c5";
+/** "rate" is failures per item. */
+export type AggOrder = "n" | "err" | "rate" | "sum" | "avg" | "lastMs" | "c0" | "c1" | "c2" | "c3" | "c4" | "c5";
 
 /** Rollup groups of one kind over a window: one row per key. */
 export interface GroupNeed {
@@ -185,6 +187,8 @@ export interface PageDef<M> {
   needs(ctx: PageContext): Need[];
   followUp?(ctx: PageContext, first: NeedResults): Need[];
   model(d: PageData): M;
+  /** Lets a host keep `base` for a short time, so sorting or paging does not read the database again. */
+  list?: ListDef<M>;
 }
 
 /** Runs needs against a database. */
@@ -233,6 +237,7 @@ export function keyMatches(key: string, f: KeyFilter | undefined): boolean {
 /** The value a group order sorts by. Avg is null for empty rows, which sort last. */
 export function orderValue(a: Agg, by: AggOrder): number {
   if (by === "avg") return avgOfAgg(a) ?? -Infinity;
+  if (by === "rate") return a.n ? a.err / a.n : 0;
   if (by === "n" || by === "err" || by === "sum" || by === "lastMs") return a[by];
   return a.c[Number(by.slice(1))] ?? 0;
 }

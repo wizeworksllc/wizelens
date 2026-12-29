@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { pageParams, PAGE_SIZES, slicePage } from "./input.js";
-import { groupPage, pagedRows, sortParam } from "./paged.js";
+import { groupPage, mainSort, pagedRows, sortParam } from "./paged.js";
 
 const rows = Array.from({ length: 40 }, (_, i) => i + 1);
+
+it("reads a main list's sort from new links and from older ones", () => {
+  const sort = (p: Record<string, string>) => mainSort(p, ["time", "avg"], { key: "time", desc: true });
+  expect(sort({ sort: "-avg" })).toEqual({ key: "avg", desc: true });
+  expect(sort({ sort: "avg" })).toEqual({ key: "avg", desc: true });
+  expect(sort({ sort: "avg", desc: "0" })).toEqual({ key: "avg", desc: false });
+  expect(sort({ sort: "nope", desc: "0" })).toEqual({ key: "time", desc: true });
+  expect(sort({})).toEqual({ key: "time", desc: true });
+});
 
 describe("paging", () => {
   it("reads one list's page and size, or a named list's", () => {

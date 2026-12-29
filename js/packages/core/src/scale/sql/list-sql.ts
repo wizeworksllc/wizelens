@@ -95,7 +95,8 @@ const TABLES: Record<ListNeed["table"], TableSql> = {
     time: "start_ms",
     where: traceWhere,
     order: (d, need) => {
-      if (need.sort.key === "duration") return `duration_ms ${need.sort.desc ? "DESC" : "ASC"}, start_ms DESC, ${tid(d)} ASC`;
+      const col = { duration: "duration_ms", path: collate(d, "path"), status: collate(d, "status") }[need.sort.key];
+      if (col) return `${col} ${need.sort.desc ? "DESC" : "ASC"}, start_ms DESC, ${tid(d)} ASC`;
       return need.sort.desc ? `start_ms DESC, ${tid(d)} ASC` : `start_ms ASC, ${tid(d)} DESC`;
     },
     item: traceItemOfRow,
@@ -111,7 +112,7 @@ const TABLES: Record<ListNeed["table"], TableSql> = {
       ...(f.logOrigin ? [`${f.logOrigin === "outside" ? "" : "NOT "}(${q.startsWith("trace_id", LOOSE_TRACE_PREFIX)})`] : []),
       ...textWhere(q, "fact_logs", f.q),
     ],
-    order: (d, need) => (need.sort.desc ? `time_ms DESC, ${tid(d)} ASC, idx ASC` : `time_ms ASC, ${tid(d)} DESC, idx DESC`),
+    order: (d, need) => (need.sort.key === "level" ? `level_rank ${need.sort.desc ? "DESC" : "ASC"}, time_ms DESC, ${tid(d)} ASC, idx ASC` : need.sort.desc ? `time_ms DESC, ${tid(d)} ASC, idx ASC` : `time_ms ASC, ${tid(d)} DESC, idx DESC`),
     item: logRowOfRow,
   },
   critical: {

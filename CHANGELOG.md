@@ -4,6 +4,11 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Security
+
+- **Packages with known security problems are updated.** Better Auth 1.7.31, Nodemailer 10.6.11, and the packages behind
+  the MCP server and SAML sign-in (hono, fast-uri, cross-spawn, fast-xml-parser), with the build and test tools.
+
 ### Added
 
 - **Website analytics are optional.** On wizelens.com, Google Analytics loads only after you agree. Use
@@ -65,6 +70,32 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   every project in one table, and gives errors, slow endpoints, and insights for the ones that need it. On Mondays the daily
   digest is inside the weekly one. The stop link stops that digest for every project. Average time and SQL queries are no
   longer in it. **Account → Emails** can keep new projects out of the weekly digest.
+- **Charts: release names stay inside their chart.** A commit id shows its first 7 letters, and a name with no room is left out.
+  Before, a long one ran over the next card. The tooltip still has the whole name.
+- **Cloud: one ClickHouse read for the same series over several windows.** The Problems page reads this week and the weeks
+  before it together, not one by one. In a test its 7-day reads took 1.1 s of database time, before 2.3 s.
+- **Cloud: the Problems page reads counts and slow times together.** Two ClickHouse reads became one. In a test the page's
+  database time went down by a quarter.
+- **Cloud: shorter ClickHouse queries for examples, histograms, and trace ids.** The condition that picks the shown rows is
+  written once, not once per table part, so ClickHouse plans less. In a test the bell's read took 194 ms, before 494 ms.
+- **Cloud: smaller index blocks for the ClickHouse totals.** Pages read less of the rollup and histogram tables. The first
+  start swaps the older tables for new ones; no row is lost, but pages can miss numbers for a moment while it runs.
+- **The last lists use the shared table.** A trace's queries, HTTP calls, logs, and messages, a service's busiest
+  endpoints, and the Database page's top insights are tables with the same look; those of a trace sort by column. Lists of
+  more than 15 rows (members, invites, checks, SLOs, tags, dashboards, and more) get a search box.
+- **Services, Hosts, and Kubernetes: the tables work like the others.** Search, filters (kind and status; cluster,
+  namespace, and phase), and Export sit in the table's card, and the server sorts and pages. Search now also finds
+  workloads and nodes.
+- **The main tables work the same way.** Requests, Traces, Errors, Database, Logs, and Users share one table: a mark
+  on every column that sorts, the same edges and page buttons, and sorting on the server over every row. The "Order"
+  boxes are gone, as a click on a column does the same; older links with `sort=` still work. Users can be exported.
+- **Search and filters sit in the card of their table.** They fit the width of that card: in a narrow one, the filters
+  open from one button.
+- **Postgres and SQLite: the database groups the metrics too.** The Metrics page got a row for every series; now it gets one per
+  metric, service, and point, like on ClickHouse. In a test with 1,000 series, 24 hours took 0.8 s, before 1.2 s.
+- **Problems is a table.** Search it, filter by service, status, metric, or cause, sort by any column, page through
+  it, and export it. The server does that work and keeps what it found for a minute, so a click does not read the
+  database again.
 - **Hub and cloud: the dashboard no longer loads whole traces in the background.** It loaded up to 300 with all their
   spans every 5 seconds, for the bell, the logo dot, and search. The host now works these out (`api/models/bell`) and
   sends the few lines they show. The bell groups errors as the Errors page does, over every request of the day.
@@ -106,6 +137,9 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Metrics with a service picked on "All projects" no longer says "No metrics".** The page did not know the service by its name with the project.
+- **Cloud: a page asks for its numbers once when you open it.** The project written into the address bar after a click
+  changed the order of the request, so each page loaded twice.
 - **Cloud: "Stats are catching up" no longer counts traces that are done.** When two services sent parts of one trace
   at almost the same moment, the older part could be saved last, and its older time was noted as "stats done up to
   here". The trace then looked unfinished for up to 6 hours, though its numbers were right. The newest time now wins.
@@ -114,6 +148,8 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
   smaller too.
 - **The Database, Insights, and Security pages send only what they show.** They sent every insight of the range (3.5 MB for a
   day on a big cloud); now the listed ones and the counts.
+- **The Database page works with very long queries.** On ClickHouse it failed with error 500 when the queries on the page were
+  over about 1 MB together, because their texts went in the address of the read. Long parameters now go in its body.
 - **Overview, Database, and Traces read less.** They read the example and all endpoints of every insight, now and in
   the period before, to show three. Now only of those three. A slow page also rests before it reloads for new data.
 - **The Problems list sends only what it shows.** Each problem in it came with all its anomalies and causes; now an opened

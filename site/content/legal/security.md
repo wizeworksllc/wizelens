@@ -1,7 +1,7 @@
 ---
 title: Security
 description: How to report a security problem in WizeLens, what WizeLens finds in your app, and how the software and WizeLens Cloud keep your data safe.
-updated: October 21, 2026
+updated: December 31, 2026
 ---
 
 ## Report a problem
@@ -58,6 +58,10 @@ with names and versions only. See [Security](/docs/security/) in the docs.
   adds and removes people from your identity provider.
 - **Sessions.** The sign-in cookie is HttpOnly, and secure on https. Every change from a browser needs a header another site
   cannot send.
+- **The iPhone, iPad, and watch apps.** You sign in on the cloud's own page, so the app never sees your password. The page gives
+  the app a code that works once, for 2 minutes, and only for the app that asked (PKCE). The app's session is in the device's
+  keychain, and you can end it from your account like any other device. Changing an alert from a notification needs an unlocked
+  device.
 - **Each organization sees only its own data.** Reads run under Postgres row-level security, keyed to the organization.
 - **Encrypted secrets.** Two-step sign-in secrets, backup codes, and uptime-check header values are stored encrypted with the
   cloud's auth secret. Traffic to app.wizelens.com uses TLS.
@@ -65,8 +69,8 @@ with names and versions only. See [Security](/docs/security/) in the docs.
 
 ## Where WizeLens Cloud runs
 
-WizeLens Cloud at app.wizelens.com runs on Microsoft Azure in the United States (the Central US region). Stripe handles
-billing, Resend sends email, OSV checks package names and versions, and Have I Been Pwned checks password hash prefixes. See
+WizeLens Cloud at app.wizelens.com runs on Microsoft Azure in the United States (the Central US region), behind
+Cloudflare. Stripe handles billing, Resend sends email, Apple delivers app notifications, OSV checks package names and versions, and Have I Been Pwned checks password hash prefixes. See
 [Privacy](/privacy/#wizelens-cloud-at-appwizelenscom) for what each one gets.
 
 ## Supported versions

@@ -26,6 +26,7 @@ import { stopRoute } from "./mail/stop-route.js";
 import { UNSUBSCRIBE_PATH } from "./mail/unsubscribe.js";
 import { RESEND_WEBHOOK_PATH, resendWebhook } from "./mail/webhook.js";
 import { CSP_REPORT_PATH, cspReport, dashboardCspHeaders } from "./http/csp.js";
+import { openPush } from "./push/options.js";
 import { openTelemetry } from "./telemetry/index.js";
 import { allRoutes } from "./routes/index.js";
 import { browserKeyOf, ingestBrowser } from "./routes/browser.js";
@@ -155,6 +156,7 @@ export async function createCloud(options: CloudOptions = {}): Promise<Cloud> {
     version: CLOUD_VERSION,
     startedMs: config.now(),
     mailer,
+    push: openPush(config),
     billing,
     secrets: wiring.secrets,
     get auth(): WizeAuth {
@@ -199,6 +201,7 @@ async function closeCloud(server: ReturnType<typeof createServer>, app: CloudApp
   await app.queue.close();
   await app.billing.usage.flush().catch((err: unknown) => console.error("[wizelens-cloud] usage flush failed:", err));
   await app.mailer.close();
+  app.push?.close();
   await app.telemetry.close();
   await app.db.close();
 }

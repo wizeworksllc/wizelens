@@ -1,5 +1,7 @@
 /* Touch screens: every control at least 44 px high, so a thumb hits the one it aims at. */
 @media (pointer: coarse) {
+  /* iOS zooms the page into a field with smaller text, and the form then runs off the screen. */
+  input, select, textarea { font-size: 16px !important; }
   .wl-top-btn, .wl-icon-btn, .wl-search-box { height: 44px; min-width: 44px; }
   .wl-btn { height: 44px; }
   .wl-menu-item, .wl-option { min-height: 44px; }

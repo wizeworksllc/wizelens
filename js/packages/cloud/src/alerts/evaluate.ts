@@ -23,6 +23,7 @@ import {
 import { deliver, type Notice, type Outbox } from "@wizeworks/lens-hub/internal";
 import type { CloudApp } from "../app.js";
 import { alertMail } from "../mail/templates.js";
+import { pushAlert } from "../push/alert-push.js";
 import { addEvent } from "../repo/alert-events.js";
 import { enabledRules, saveEvaluation } from "../repo/alerts.js";
 import { zonesOf } from "../repo/mail-prefs.js";
@@ -110,7 +111,8 @@ async function outboxOf(app: CloudApp, projectId: string): Promise<Outbox> {
 /** Send a notice and keep it as an event, with the problem it names. */
 export async function notify(app: CloudApp, rule: AlertRule, state: AlertNoticeState, value: number | null, now: number, anomaly?: AnomalyAlertValue): Promise<string> {
   const notice = await noticeOf(app, rule, state, value, now, anomaly);
-  const delivery = await deliver(rule.channels, notice, await outboxOf(app, rule.projectId));
+  const [sent, pushed] = await Promise.all([outboxOf(app, rule.projectId).then((out) => deliver(rule.channels, notice, out)), pushAlert(app, rule, notice)]);
+  const delivery = pushed ? (rule.channels.length ? `${sent}; ${pushed}` : pushed) : sent;
   const problem = notice.problem ? { id: notice.problem.id, title: notice.problem.title, url: notice.problem.url } : null;
   await addEvent(app.db, rule, { kind: state, value, message: notice.message, timeMs: now, delivery, problem });
   return delivery;

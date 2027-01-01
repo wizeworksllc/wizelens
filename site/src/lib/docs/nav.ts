@@ -59,6 +59,7 @@ export const DOC_GROUPS: DocGroup[] = [
       { slug: "problems", title: "Problems" },
       { slug: "alerts", title: "Alerts" },
       { slug: "uptime", title: "Uptime checks" },
+      { slug: "apps", title: "iPhone, iPad, and Watch" },
       { slug: "slos", title: "SLOs and Apdex" },
       { slug: "dashboards", title: "Dashboards" },
       { slug: "tags", title: "Tags" },

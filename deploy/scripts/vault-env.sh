@@ -26,6 +26,19 @@ for name in "${optional[@]}"; do
   if value=$(read_secret "$name"); then printf '%s=%s\n' "$name" "$value" >> "$OUT/cloud.env"; echo "optional secret present: $name"; fi
 done
 
+# Alert notices in the iPhone and iPad apps (APNs): all three or none. The .p8 key is stored on one line, with \n for its line ends.
+apns=(WIZELENS_CLOUD_APNS_KEY WIZELENS_CLOUD_APNS_KEY_ID WIZELENS_CLOUD_APNS_TEAM_ID)
+apns_lines=()
+for name in "${apns[@]}"; do
+  if value=$(read_secret "$name"); then apns_lines+=("$name=${value//$'\n'/\\n}"); fi
+done
+if [ ${#apns_lines[@]} -eq ${#apns[@]} ]; then
+  printf '%s\n' "${apns_lines[@]}" >> "$OUT/cloud.env"
+  echo "app notices: APNs secrets present"
+elif [ ${#apns_lines[@]} -gt 0 ]; then
+  echo "::warning::Only ${#apns_lines[@]} of the 3 APNs secrets are in $VAULT (${apns[*]//_/-}); app notices stay off."
+fi
+
 # Billing (Stripe): all three or none. None keeps billing off; a partial set would stop the cloud, so it is skipped with a warning.
 stripe=(WIZELENS_CLOUD_STRIPE_SECRET_KEY WIZELENS_CLOUD_STRIPE_WEBHOOK_SECRET WIZELENS_CLOUD_STRIPE_PRICES)
 stripe_lines=()

@@ -1,6 +1,7 @@
 import type { DBTransactionAdapter } from "better-auth";
 import { APIError } from "better-auth/api";
 import type { Queryable } from "../db/db.js";
+import { APP_SESSION_PATH } from "./app-sign-in.js";
 
 // "Require single sign-on" on a proven domain: people at that domain sign in only through the provider. Owners keep their password, to get in when the provider is down.
 
@@ -84,9 +85,9 @@ export interface HookCtx {
   };
 }
 
-/** Before any new session (passkey, two-step, a verified email): one made outside the provider's routes is refused too. */
+/** Before any new session (passkey, two-step, a verified email): one made outside the provider's routes is refused too. The app's comes from a live session that passed this already. */
 export async function guardSession(userId: string, ctx: HookCtx | null): Promise<void> {
-  const list = ctx?.request && !ctx.path?.startsWith("/sso/") ? requiredOf.get(ctx.request) : undefined;
+  const list = ctx?.request && !ctx.path?.startsWith("/sso/") && ctx.path !== APP_SESSION_PATH ? requiredOf.get(ctx.request) : undefined;
   if (!ctx || !list?.length) return;
   const email = (await ctx.context.internalAdapter.findUserById(userId))?.email ?? "";
   const r = list.find((x) => x.domain === email.toLowerCase().split("@")[1]);

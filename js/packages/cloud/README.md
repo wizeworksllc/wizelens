@@ -36,6 +36,7 @@ WIZELENS_TOKEN=wl_ik_...
 | `--smtp-url <url>` | `WIZELENS_CLOUD_SMTP_URL` | none: or mail over SMTP (`smtp://user:pass@host:587` or `smtps://…:465`) |
 | `--mail-from <address>` | `WIZELENS_CLOUD_MAIL_FROM` | `WizeLens <no-reply@<public host>>` |
 | `--mail-reply-to <address>` | `WIZELENS_CLOUD_MAIL_REPLY_TO` | none: replies go to the sender |
+| (environment only) | `WIZELENS_CLOUD_APNS_KEY`, `WIZELENS_CLOUD_APNS_KEY_ID`, `WIZELENS_CLOUD_APNS_TEAM_ID` | none: alert notifications in your own build of the iPhone and iPad apps. All three, or none; `WIZELENS_CLOUD_APNS_TOPIC` is its bundle id |
 | `--trust-proxy` | `WIZELENS_CLOUD_TRUST_PROXY=true` | off (client address from the last `X-Forwarded-For` entry) |
 | `--setup-token <text>` | `WIZELENS_CLOUD_SETUP_TOKEN` | random, printed at start while no account exists |
 | `--[no-]check-pwned-passwords` | `WIZELENS_CLOUD_CHECK_PWNED_PASSWORDS=true\|false` | on with Postgres, off with PGlite |

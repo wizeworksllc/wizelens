@@ -52,11 +52,19 @@ __pycache__/
 appsettings.*.local.json
 *.pfx
 *.pem
+*.p8
 *.key
 
 # ─── Logs ──────────────────────────────────────────────
 /logs/
 *.log
+
+# ─── Apple apps ────────────────────────────────────────
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcresult
 
 # ─── OS and editors ────────────────────────────────────
 .DS_Store

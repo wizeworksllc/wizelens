@@ -2,12 +2,13 @@ import { availableParallelism } from "node:os";
 import { DEFAULT_REDACT_KEYS, FACT_N_PLUS_ONE, FACT_SLOW_QUERY_MS } from "@wizeworks/lens-core/internal";
 import { type BillingConfig, type BillingOptions, resolveBilling } from "./billing/options.js";
 import type { Mail } from "./mail/mailer.js";
+import { type PushOptions, pushOptionsOf } from "./push/options.js";
 import type { StoreProofs } from "./routes/store-proofs.js";
 import { checkRole, type Role } from "./roles.js";
 
 export type SignupMode = "open" | "invite";
 
-export interface CloudOptions extends BillingOptions {
+export interface CloudOptions extends BillingOptions, PushOptions {
   /** "postgres://...", "pglite:<folder>", or "memory". Default "pglite:./.wizelens-cloud". */
   database?: string;
   /** Scale mode: telemetry in ClickHouse, `http(s)://user:password@host:8123/database`. Accounts stay in `database`. */
@@ -88,7 +89,7 @@ export interface CloudOptions extends BillingOptions {
   jobs?: boolean;
 }
 
-type Optional = "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs" | "queueMaxMb" | "selfToken" | "selfEndpoint";
+type Optional = keyof PushOptions | "stripeSecretKey" | "stripeWebhookSecret" | "stripePrices" | "stripeClient" | "uiDir" | "clickhouseUrl" | "publicUrl" | "mcpUrl" | "smtpUrl" | "resendApiKey" | "resendWebhookSecret" | "mailReplyTo" | "sendMail" | "fetchClientMetadata" | "authSecret" | "setupToken" | "checkPwnedPasswords" | "pagerDutyUrl" | "dnsServers" | "storeProofs" | "queueMaxMb" | "selfToken" | "selfEndpoint";
 export type CloudConfig = Required<Omit<CloudOptions, Optional>> & Pick<CloudOptions, Optional> & { secureCookies: boolean; billing: BillingConfig };
 
 /** Mail links must use the public address: a link built from the request's Host header could point anywhere. */
@@ -142,6 +143,7 @@ export function resolveConfig(o: CloudOptions = {}): CloudConfig {
     alertIntervalMs: o.alertIntervalMs ?? 60_000,
     allowPrivateTargets: o.allowPrivateTargets ?? false,
     pagerDutyUrl: o.pagerDutyUrl,
+    ...pushOptionsOf(o),
     smtpUrl: o.smtpUrl,
     resendApiKey: o.resendApiKey,
     resendWebhookSecret: o.resendWebhookSecret,

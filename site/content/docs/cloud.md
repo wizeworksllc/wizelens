@@ -59,6 +59,7 @@ Everything the local dashboard does, plus:
 - **History:** pages come from stats tables, never a sample, so 7- and 30-day pages answer in under a second. Traces are
   kept 30 days by default (1 to 400); see [Data retention](/docs/teams/#project-settings).
 - **Alerts** to Slack, Teams, Discord, PagerDuty, webhooks, and email, with reminders and an "above normal" mode. See [Alerts](/docs/alerts/).
+- **Apps** for iPhone, iPad, and Apple Watch. See [the apps](/docs/apps/).
 - **Uptime checks** and public status pages. See [Uptime checks](/docs/uptime/).
 - **Errors** you can assign, resolve, and ignore, and [tags](/docs/tags/) shared by the team. See [Errors](/docs/errors/).
 - **Security** risks and vulnerable packages, checked against OSV. See [Security](/docs/security/).
@@ -144,6 +145,7 @@ apps**; admins see everyone's under **People & access → Connected apps**. See 
 | `--smtp-url <url>` | `WIZELENS_CLOUD_SMTP_URL` | none: mail over SMTP, `smtp://user:pass@host:587` or `smtps://…:465`. Needs `--public-url` |
 | `--mail-from <address>` | `WIZELENS_CLOUD_MAIL_FROM` | the sender, such as `WizeLens <a@b.com>` |
 | `--mail-reply-to <address>` | `WIZELENS_CLOUD_MAIL_REPLY_TO` | none: where replies go |
+| (environment only) | `WIZELENS_CLOUD_APNS_KEY`, `WIZELENS_CLOUD_APNS_KEY_ID`, `WIZELENS_CLOUD_APNS_TEAM_ID` | none: alert notifications in your own build of the iPhone and iPad apps. All three, or none; `WIZELENS_CLOUD_APNS_TOPIC` is its bundle id |
 | `--trust-proxy` | `WIZELENS_CLOUD_TRUST_PROXY=true` | off: read the client address from the last `X-Forwarded-For` entry (your own proxy only) |
 | `--setup-token <text>` | `WIZELENS_CLOUD_SETUP_TOKEN` | random: the first account's token, printed at start while no account exists |
 | `--check-pwned-passwords`, `--no-check-pwned-passwords` | `WIZELENS_CLOUD_CHECK_PWNED_PASSWORDS=true\|false` | on with Postgres, off with PGlite: refuse breached passwords |

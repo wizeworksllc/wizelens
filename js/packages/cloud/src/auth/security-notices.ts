@@ -9,7 +9,7 @@ import { changeOf } from "./email-token.js";
 type DbHooks = NonNullable<BetterAuthOptions["databaseHooks"]>;
 type HookCtx = Parameters<NonNullable<NonNullable<DbHooks["user"]>["update"]>["after"] & {}>[1];
 
-const BROWSERS: [RegExp, string][] = [[/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome\//, "Chrome"], [/Safari\//, "Safari"]];
+const BROWSERS: [RegExp, string][] = [[/^WizeLens\//, "WizeLens app"], [/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome\//, "Chrome"], [/Safari\//, "Safari"]];
 const SYSTEMS: [RegExp, string][] = [[/iPhone|iPad/, "iOS"], [/Android/, "Android"], [/Windows/, "Windows"], [/Mac OS X|Macintosh/, "macOS"], [/CrOS/, "ChromeOS"], [/Linux/, "Linux"]];
 
 /** "Chrome on Windows". Versions are left out, so a browser update is not a new device. */

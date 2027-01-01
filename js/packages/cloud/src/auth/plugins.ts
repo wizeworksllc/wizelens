@@ -6,6 +6,7 @@ import { cimdPlugin } from "./cimd.js";
 import { oauthPlugin } from "./oauth.js";
 import { grantPlugin } from "./oauth-grant.js";
 import { devicesPlugin } from "./devices.js";
+import { appSignInPlugin } from "./app-sign-in.js";
 import { type AuthDeps, appLink } from "./deps.js";
 import { ac, authRoles } from "./roles.js";
 import { orgSchema, passkeySchema, twoFactorSchema } from "./schema-names.js";
@@ -62,6 +63,7 @@ export const authPlugins = (deps: AuthDeps): BetterAuthPlugin[] => [
   cimdPlugin(deps),
   grantPlugin(deps.db),
   devicesPlugin(),
+  appSignInPlugin(),
   scimPlugin(deps),
   ...(deps.stripe ? [stripePlugin(deps, deps.stripe)] : []),
   ...(deps.checkPwned ? [haveIBeenPwned()] : []),

@@ -11,6 +11,16 @@ All notable changes to WizeLens. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- **Apps for iPhone, iPad, and Apple Watch.** Native apps (in `apple/`) for WizeLens Cloud, hosted or your own: what is
+  wrong now, alerts, problems, errors with their stack and traces, and uptime. Acknowledge or mute an alert, and resolve or
+  ignore an error. You sign in on the cloud's own page, so passkeys, two-step codes, and single sign-on work.
+  They are not in the App Store yet: build them from the source.
+- **Cloud: alert notices in the apps.** A fired, resolved, or reminder notice also goes to the devices where you turned it
+  on, and you can acknowledge or mute from the lock screen or the watch. You choose the projects. The cloud needs an APNs
+  key: `WIZELENS_CLOUD_APNS_KEY`, `WIZELENS_CLOUD_APNS_KEY_ID`, and `WIZELENS_CLOUD_APNS_TEAM_ID` (all three, or none).
+- **The privacy policy covers the apps,** and lists Apple (app notifications) and Cloudflare (network) among the services that
+  handle data for WizeLens Cloud.
+- **Dashboard: iPhones no longer zoom into a form field.** Fields on touch screens have 16 px text.
 - **Website analytics are optional.** On wizelens.com, Google Analytics loads only after you agree. Use
   **Analytics settings** in the footer to change your choice or clear the site's analytics cookies.
 - **Cloud: the dashboard sends a Content-Security-Policy, report-only for now.** Pages below `/_wizelens/` carry

@@ -8,6 +8,7 @@ import type { CloudConfig } from "./config.js";
 import type { Db } from "./db/db.js";
 import type { RouteCtx } from "./http/router.js";
 import type { Mailer } from "./mail/mailer.js";
+import type { Apns } from "./push/apns.js";
 import type { IngestQueue } from "./queue/index.js";
 import type { SettingsCache } from "./repo/settings.js";
 import type { TelemetryStore } from "./telemetry/store.js";
@@ -23,6 +24,8 @@ export interface CloudApp {
   version: string;
   startedMs: number;
   mailer: Mailer;
+  /** Notices to the iPhone and iPad apps; null without an APNs key. */
+  push: Apns | null;
   /** The auth secrets, newest first, for signed mail links. */
   secrets: readonly AuthSecret[];
   /** Better Auth. Ready once the cloud listens (its address goes into links and cookie checks). */

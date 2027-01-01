@@ -70,6 +70,12 @@ Usage: wizelens-cloud [options]
                             Webhook URL: <public-url>/_wizelens/api/auth/stripe/webhook
   --stripe-prices <json>    Price and meter ids, as stripe-setup        (WIZELENS_CLOUD_STRIPE_PRICES)
                             prints them.
+  WIZELENS_CLOUD_APNS_KEY   Alert notices in the iPhone and iPad apps: the
+                            text of an APNs .p8 key (one line, with \\n, is
+                            fine), with its WIZELENS_CLOUD_APNS_KEY_ID and
+                            your WIZELENS_CLOUD_APNS_TEAM_ID. For your own
+                            build of the app, WIZELENS_CLOUD_APNS_TOPIC is
+                            its bundle id. Default com.wizelens.app.
   WIZELENS_CLOUD_STORE_PROOFS  Files AI stores fetch to prove the address is
                             ours, served at /.well-known/<name>: a JSON
                             object of openai-apps-challenge,
@@ -157,6 +163,11 @@ export function optionsFromArgs(argv: string[], env: NodeJS.ProcessEnv): CloudOp
     checkPwnedPasswords: pwnedOf(a, env),
     ssoOrigins: list(text(a["sso-origins"], env.WIZELENS_CLOUD_SSO_ORIGINS)),
     dnsServers: list(text(a["dns-servers"], env.WIZELENS_CLOUD_DNS_SERVERS)),
+    // No flags: the key belongs in the environment, not in the process list.
+    apnsKey: text(env.WIZELENS_CLOUD_APNS_KEY),
+    apnsKeyId: text(env.WIZELENS_CLOUD_APNS_KEY_ID),
+    apnsTeamId: text(env.WIZELENS_CLOUD_APNS_TEAM_ID),
+    apnsTopic: text(env.WIZELENS_CLOUD_APNS_TOPIC),
     storeProofs: storeProofsOf(env.WIZELENS_CLOUD_STORE_PROOFS),
     stripeSecretKey: text(a["stripe-secret-key"], env.WIZELENS_CLOUD_STRIPE_SECRET_KEY),
     stripeWebhookSecret: text(a["stripe-webhook-secret"], env.WIZELENS_CLOUD_STRIPE_WEBHOOK_SECRET),

@@ -1195,6 +1195,8 @@ retention, and the audit log.
 | POST | `api/auth/wizelens/oauth-grant` | Signed in within 15 minutes: `{ organizationId, allProjects, projectIds, oauth_query }` from the consent page. Answers `{ id }` |
 | GET / DELETE | `api/me/apps[/{id}]` | Signed in: the apps this person connected (`{ apps: [{ id, app, clientId, orgId, orgName, userEmail, allProjects, projects, createdMs, usedMs }] }`), or end one |
 | GET / DELETE | `api/orgs/{org}/apps[/{id}]` | Admin: every app connected in the organization, or end one |
+| POST | `api/auth/wizelens/app-code`, `api/auth/wizelens/app-session` | The iPhone and iPad apps' sign-in; see "Apps" |
+| GET / PUT / DELETE / PATCH / POST | `api/me/push`, `…/test` | Signed in: alert notices on this device; see "Apps" |
 | GET | `api/orgs/{org}/usage` | Any member: `{ billing, plan, includedGb, maxRetentionDays, month, monthGb, days[{ day, gb, bytes, spans, logs, points }], overageUsd, projectedGb, projectedOverageUsd, spendCapUsd, blocked, reason, subscription, plans[] }` (see "Plans and billing") |
 | PATCH | `api/orgs/{org}/billing` | Owner, billing on, Team or Business: `{ spendCapUsd: whole dollars or null }` |
 | GET | `api/orgs/{org}/audit/export?format=csv\|json` | Any role, plan with audit export (402 otherwise): the whole log as a download; writes `audit.export`. Columns `time_utc, who, who_email, action, about, detail`: people by name and email (also former members), projects and keys by name |
@@ -1323,6 +1325,23 @@ alerts above 46 ms)`. A notice carries `baseline: { normal, upper }` for these r
 `problem: { id, title, cause, url }` (or null): the problem near that time on the Problems page (on the breaching service, for
 above normal rules), with the suspected cause in one sentence and a dashboard link (`#/problems?project=&problem=&at=&service=`).
 Slack and email show it; events keep it (`problem: { id, title, url } | null` in `GET api/projects/{project}/alerts`).
+
+### Apps
+
+The iPhone, iPad, and watch apps (`apple/`) use the same routes as the dashboard, with a session cookie they keep in the keychain.
+
+**Sign-in.** The app makes a secret verifier and opens `#/app-sign-in?challenge=&state=&device=` in a browser sheet
+(`challenge`: base64url of the verifier's SHA-256). The person signs in there and agrees. The page posts `{ challenge }` to
+`api/auth/wizelens/app-code` and goes to `wizelens://signed-in?code=&state=`. The app posts `{ code, verifier }` to
+`api/auth/wizelens/app-session`, which answers with a new session's cookie. A code works once, for 2 minutes, and only with its
+verifier. The new session keeps the browser session's sign-in time, so it cannot do more than that one could.
+
+**Notices.** With an APNs key, `PUT api/me/push { token, sandbox }` registers the session's device and `DELETE` removes it; the end
+of the session removes it too. Each answers `{ available, registered, projects: [{ projectId, project, orgId, org, on }] }`.
+`PATCH { projects: [{ projectId, on }] }` turns a project off or on for the person, on all their devices. `POST …/test` sends one
+notice. Fired, resolved, and reminder notices go to everyone who can read the project and did not turn it off, whatever the
+rule's channels are. They pass through Apple with the rule's name, the project's name, and the message, plus
+`wizelens: { orgId, projectId, ruleId, state }`. A newer notice of a rule replaces the older one.
 
 ### Problems
 

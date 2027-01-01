@@ -22,6 +22,7 @@ import { ORGS_MIGRATION, READER_MIGRATION } from "./schema-orgs.js";
 import { PACKAGES_MIGRATION } from "./schema-packages.js";
 import { BROWSER_KEYS_MIGRATION, KEY_EXPOSED_MIGRATION, KEY_REVOKED_USE_MIGRATION } from "./schema-keys.js";
 import { PAGING_MIGRATION } from "./schema-paging.js";
+import { PUSH_MIGRATION } from "./schema-push.js";
 import { SEEN_MIGRATION } from "./schema-seen.js";
 import { RATES_MIGRATION } from "./schema-rates.js";
 
@@ -64,6 +65,7 @@ export const MIGRATIONS: readonly string[] = [
   SSO_CHECKS_MIGRATION,
   RATES_MIGRATION,
   DIGEST_MAILS_MIGRATION,
+  PUSH_MIGRATION,
 ];
 
 export const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS wizelens_migrations (version INTEGER PRIMARY KEY, applied_ms DOUBLE PRECISION NOT NULL)`;

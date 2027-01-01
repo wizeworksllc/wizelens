@@ -6,6 +6,7 @@ import { useData } from "../../data/provider";
 import { SharedTrace } from "../../pages/shared/SharedTrace";
 import { StatusPage } from "../../pages/status/StatusPage";
 import { hrefTo, navigate, type Route, useRoute } from "../../routes";
+import { AppSignIn } from "./AppSignIn";
 import { AuthScreen, SetupScreen } from "./AuthScreen";
 import { InviteScreen } from "./InviteScreen";
 import { NoOrgScreen } from "./NoOrgScreen";
@@ -41,6 +42,8 @@ function accountScreen(route: Route, account: AccountState): ReactNode {
       return <InviteScreen key={token} id={token} state={account} />;
     case "delete-account":
       return <DeleteAccount key={token} token={token} state={account} deleted={route.query.has("done")} />;
+    case "app-sign-in":
+      return <AppSignIn route={route} state={account} />;
     case "oauth":
     case "oauth-consent":
       return <OAuthScreen route={route} state={account} />;

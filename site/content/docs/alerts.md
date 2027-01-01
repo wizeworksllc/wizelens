@@ -75,7 +75,10 @@ Add up to five channels with **Add a channel**:
 | Webhook (JSON) | Any URL that takes a JSON POST |
 | Email to members | Cloud only: the members to send to. Only confirmed emails get it. |
 
-With no channel, the alert shows on the dashboard and in the bell only. A notice goes out when the state changes, and
+In the cloud, people who turned on notifications in the [iPhone or iPad app](/docs/apps/) also get every notice of their
+projects, whatever the channels are.
+
+With no channel, the alert shows on the dashboard, in the bell, and in the apps only. A notice goes out when the state changes, and
 again at each reminder while it keeps firing:
 
 ```text
